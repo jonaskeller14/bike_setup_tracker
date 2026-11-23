@@ -28,6 +28,10 @@ The folder is outside `test/`, so CI and a plain `flutter test` skip it.
   are separate because the timer slows the start down.
 - **startup queries**: each query alone on a fresh connection, to show which
   one dominates.
+- **setup resolution and save**: on a settled app, one `resolveSetups` over
+  the loaded models, then saving one setup: until the repository has
+  re-resolved, and how long the UI isolate was blocked until it settled
+  (same probe as above). Each run starts from a copy of the seeded database.
 - **strava sync**: `setStravaActivities` on a settled app, for one new
   activity and for re-delivering every activity unchanged (what a relaunch
   sync does), plus a full `refreshTaskEntrySnapshots()` (what an import or a
@@ -54,3 +58,4 @@ Medians in ms. Add a row when you change something on the startup path.
 | 2026-10-25 | d932279c + Phase 3 | Windows 11, host VM | – | – | – | – | – | – | – | Startup path unchanged, not re-measured (the machine was under load). Sync: unchanged re-delivery 475 (no longer reloads the Strava window or notifies), one new activity 2859, full snapshot refresh 1603 |
 | 2026-11-23 | 2f496833 | Windows 11, host VM | 11215 | 4113 | 10998 | 24 | 3 | 8705 | 3376 | Before Phase 4, dataset now with 547 feedbacks and 33 test sessions. The machine ran ~3× slower than in October (the old dataset gave the same numbers, so the slowdown isn't the new rows) |
 | 2026-11-23 | 2f496833 + Phase 4 | Windows 11, host VM | 4887 | 4442 | 4693 | 24 | 1 | 4631 | 3520 | Resolve only when setups, bikes, persons or components change; `setups` subscribed before the Strava streams. Same machine state as the row above. The remaining stall is the one resolve (≈ 1.4 s in the app, 0.33 s on the generated models) plus mapping the components and setups rows |
+| 2026-11-23 | ec85e41b + Phase 5 | Windows 11, host VM | 1646 | – | – | 24 | 1 | 679 | 494 | `resolveSetups` scans only the adjustable components that are ever on the setup's bike, via their placement intervals. Same session, alternating runs: HEAD 1823 gate, 1361 blocked, 1146 longest stall. One resolve 1431 → 6.2; saving one setup blocks 3200 → 409 (the rest is re-mapping the `setups` join). The machine was idle this time, so compare with the HEAD numbers in this note, not with the rows above |

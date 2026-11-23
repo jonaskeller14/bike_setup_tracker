@@ -24,6 +24,8 @@ class TimelineInterval {
   });
 
   bool get isNested => parentComponentId != null;
+
+  bool contains(DateTime at) => !at.isBefore(startUTC) && (endUTC == null || at.isBefore(endUTC!));
 }
 
 /// Every component's effective intervals on [bikeId], split whenever the

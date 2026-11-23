@@ -6,9 +6,11 @@ import '../models/component/component.dart';
 import '../models/person.dart';
 import '../models/setup.dart';
 import '../models/setup_history.dart';
+import '../utils/installation_timeline_intervals.dart';
 import 'component_hierarchy_resolver.dart';
 
 typedef AdjustmentProvenance = ({AdjustmentValue value, Setup setup});
+typedef _Placement = ({Component component, List<TimelineInterval> intervals});
 
 class SetupResolutionService {
   /// Sorts setups chronologically and calculates inherited adjustment values.
@@ -22,18 +24,15 @@ class SetupResolutionService {
     final sortedSetupEntries = setups.entries.toList();
     sortedSetupEntries.sort((a, b) => a.value.datetime.compareTo(b.value.datetime));
     final sortedSetups = Map.fromEntries(sortedSetupEntries);
-    final hierarchy = ComponentHierarchyResolver(components);
-    
+    final placements = _placementsByBike(components: components, bikeIds: {for (final s in setups.values) s.bike});
+
     // 2. Determine Current status
     final currentSetupIds = _determineCurrentSetups(setups: sortedSetups.values.toList(), bikes: bikes);
-    
+
     // 3. Global State Pass (Look-back resolution)
     final Map<String, AdjustmentValue> globalLastKnownState = {};
     final Map<String, Map<String, AdjustmentValue>> previousBikeValues = {};
     final Map<String, Map<String, AdjustmentValue>> previousPersonValues = {};
-    
-    // Performance optimization: Pre-group adjustments by their category to avoid repeated component iterations
-    // However, since components move between bikes, we must check bikeAt(T) for each setup.
 
     for (final setup in sortedSetups.values) {
       final bike = bikes[setup.bike];
@@ -42,9 +41,8 @@ class SetupResolutionService {
       // 3.1. Determine relevant adjustment IDs for current setup's bike components
       final bikeAdjustmentIds = <String>{};
       if (bike != null) {
-        // Optimization: only check components that were ever on this bike
-        for (final component in components.values) {
-          if (hierarchy.bikeAt(component.id, setup.datetime) == setup.bike) {
+        for (final (:component, :intervals) in placements[setup.bike] ?? const <_Placement>[]) {
+          if (intervals.any((interval) => interval.contains(setup.datetime))) {
             for (final adjustment in component.adjustments) {
               bikeAdjustmentIds.add(adjustment.id);
             }
@@ -87,6 +85,25 @@ class SetupResolutionService {
         previousPersonValues: previousPersonValues,
       ),
     );
+  }
+
+  /// Per bike, every component with adjustments that is ever on it and when,
+  /// in [components] order, so a setup's bike adjustments come out in the
+  /// same order as a scan over all components would give them.
+  static Map<String, List<_Placement>> _placementsByBike({
+    required Map<String, Component> components,
+    required Set<String> bikeIds,
+  }) {
+    final hierarchy = ComponentHierarchyResolver(components);
+    final adjustable = components.values.where((component) => component.adjustments.isNotEmpty).toList();
+    return {
+      for (final bikeId in bikeIds)
+        bikeId: [
+          for (final MapEntry(key: componentId, value: intervals)
+              in effectiveBikeIntervals(hierarchy, adjustable, bikeId).entries)
+            (component: components[componentId]!, intervals: intervals),
+        ],
+    };
   }
 
   /// The latest non-deleted setup of every non-deleted bike. Assumes [setups] is sorted chronologically.

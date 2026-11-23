@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:bike_setup_tracker/database/app_database.dart';
 import 'package:bike_setup_tracker/models/strava/strava_activity.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
+import 'package:bike_setup_tracker/services/setup_resolution_service.dart';
 import 'package:bike_setup_tracker/services/task_forecast_service.dart';
 import 'package:bike_setup_tracker/services/trash_cleanup_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -143,6 +144,54 @@ void main() {
       debugPrint('  ${name.padRight(28)} ${_fmt(durations[durations.length ~/ 2]).padLeft(7)}');
     }
     debugPrint('  (a full snapshot refresh covers ${entries.length} task entries)');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('setup resolution and save', () async {
+    final editFile = File(p.join(tempDir.path, 'edit.sqlite'));
+    final samples = <Map<String, double>>[];
+    for (var i = 0; i < _runs; i++) {
+      // A copy, so the edit doesn't reach the other tests' data.
+      dbFile.copySync(editFile.path);
+      final database = AppDatabase.forTesting(NativeDatabase.createInBackground(editFile));
+      final repository = AppRepository(database);
+      await repository.initialize();
+      await repository.initialDataLoaded;
+      await _settled(repository);
+      final sample = <String, double>{};
+
+      final resolve = Stopwatch()..start();
+      SetupResolutionService.resolveSetups(
+        setups: repository.setups,
+        bikes: repository.bikes,
+        persons: repository.persons,
+        components: repository.components,
+      );
+      sample['resolveSetups (loaded data)'] = resolve.elapsedMicroseconds / 1000;
+
+      final history = repository.setupHistory;
+      final resolved = Completer<double>();
+      final save = Stopwatch()..start();
+      void onNotify() {
+        if (!resolved.isCompleted && !identical(repository.setupHistory, history)) {
+          resolved.complete(save.elapsedMicroseconds / 1000);
+        }
+      }
+
+      repository.addListener(onNotify);
+      final probe = _StallProbe();
+      await repository.editSetups([repository.setups.values.last.copyWith(name: 'Edited $i')]);
+      sample['save one setup (resolved)'] = await resolved.future;
+      await _settled(repository);
+      probe.stop();
+      sample['save: UI blocked'] = probe.blocked;
+      sample['save: longest stall'] = probe.longest;
+      samples.add(sample);
+
+      repository.removeListener(onNotify);
+      await repository.disposeAndAwaitCancellation();
+      await database.close();
+    }
+    _printMedians('Setup resolution and saving one setup on a settled app, median of $_runs (min-max), ms:', samples);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('strava sync', () async {

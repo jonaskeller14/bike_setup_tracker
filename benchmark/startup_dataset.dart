@@ -6,6 +6,13 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/component_stats.dart';
+import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
+import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
+import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
+import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
+import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/selected_data.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -93,8 +100,9 @@ class _Generation {
 /// A deterministic dataset of a heavy, long-time user, for timing app start:
 /// wear parts replaced on a schedule (most components are retired
 /// generations, some archived), subcomponents up to three levels deep, wheels
-/// swapped between bikes, partial setups, tasks with completion history and
-/// Strava activities. Dates count back from `today`, so task statuses and the
+/// swapped between bikes, partial setups, ride feedback with observations and
+/// comparisons, test sessions, tasks with completion history and Strava
+/// activities. Dates count back from `today`, so task statuses and the
 /// activity-rate lookback look alike on every run.
 class StartupDataset {
   final SelectedData data;
@@ -110,6 +118,8 @@ class StartupDataset {
     'installations': data.components.values.fold(0, (sum, c) => sum + c.installations.length),
     'adjustments': data.components.values.fold(0, (sum, c) => sum + c.adjustments.length),
     'setups': data.setups.length,
+    'feedbacks': data.feedbacks.length,
+    'testSessions': data.testSessions.length,
     'taskRules': data.taskRules.length,
     'taskEntries': data.taskEntries.length,
     'activities': activities.length,
@@ -259,37 +269,108 @@ class StartupDataset {
       return lastValues[adjustment.id] = value;
     }
 
+    // Feedback after about half the rides on a setup, and on every test-session
+    // run. Each lands within two days, well before the next setup.
+    final feedbacks = <RideFeedback>[];
+    void addFeedback(Setup setup, Setup? previous) {
+      final at = setup.datetime.add(Duration(hours: 2 + rng.nextInt(46)));
+      final roll = rng.nextDouble();
+      feedbacks.add(
+        RideFeedback(
+          id: id('feedback'),
+          bike: setup.bike,
+          setupId: setup.id,
+          dateTimeUTC: at,
+          dateTimeLocal: local(at),
+          notes: rng.nextDouble() < 0.2 ? 'Front washed out in flat turns.' : null,
+          observations: {
+            if (roll < 0.4)
+              const FeedbackObservation.flag(NoIssueKey())
+            else
+              for (var n = 0; n < 1 + rng.nextInt(2); n++)
+                FeedbackObservation.flag(IssueKey(pick(FeedbackEnd.values), pick(FeedbackAttribute.values))),
+            if (roll > 0.95)
+              const FeedbackObservation(key: CustomIssueKey('creak'), value: 1, textValue: 'Creaking'),
+          },
+          comparisons: {
+            if (previous != null && rng.nextDouble() < 0.6) ...[
+              FeedbackComparison(
+                referenceSetupId: previous.id,
+                aspect: const OverallAspect(),
+                outcome: rng.nextInt(5) - 2,
+              ),
+              if (rng.nextDouble() < 0.5)
+                FeedbackComparison(
+                  referenceSetupId: previous.id,
+                  aspect: EndAspect(pick(FeedbackEnd.values), pick(FeedbackAttribute.values)),
+                  outcome: rng.nextInt(3) - 1,
+                ),
+            ],
+          },
+        ),
+      );
+    }
+
+    // Now and then a test session tunes the fork over the next few setups. A
+    // session still open at the end stays running.
+    final testSessions = <TestSession>[];
     for (final (i, bike) in bikes.indexed) {
       final person = persons.firstWhere((p) => p.id == bike.person);
+      Setup? previous;
+      TestSession? running;
+      var runsLeft = 0;
       for (var t = bikeStarts[i]; t.isBefore(end); t = t.add(jitter(30 ~/ scale.setupsPerBikePerMonth))) {
+        if (running == null && rng.nextDouble() < 0.04) {
+          final fork = generationsAt(bike, 'fork', t).single.component;
+          running = TestSession(
+            id: id('session'),
+            bike: bike.id,
+            name: 'Fork tuning ${testSessions.length + 1}',
+            method: pick(const [null, PatternSearch(), OrthogonalArray()]),
+            adjustmentIds: [for (final adjustment in fork.adjustments.take(2)) adjustment.id],
+            goal: [EndAspect(FeedbackEnd.front, pick(FeedbackAttribute.values))],
+            startedAtUTC: t,
+            startedAtLocal: local(t),
+          );
+          runsLeft = 3 + rng.nextInt(4);
+        }
         final adjustments = [
           for (final slot in const ['fork', 'shock', 'tireFront', 'tireRear'])
             for (final generation in generationsAt(bike, slot, t)) ...generation.component.adjustments,
         ];
-        setups.add(
-          Setup(
-            id: id('setup'),
-            name: rng.nextDouble() < 0.3 ? 'Setup ${setups.length + 1}' : null,
-            isDeleted: rng.nextDouble() < 0.01,
-            isBookmarked: rng.nextDouble() < 0.05,
-            datetime: t,
-            datetimeLocal: local(t),
-            notes: rng.nextDouble() < 0.2 ? 'Felt harsh on roots, softened compression.' : null,
-            tags: {
-              if (rng.nextDouble() < 0.3) pick(const ['Dry', 'Wet', 'Race', 'Bikepark', 'Baseline']),
-            },
-            bike: bike.id,
-            person: person.id,
-            bikeAdjustmentValues: {
-              for (final adjustment in adjustments)
-                if (rng.nextDouble() < 0.6) adjustment.id: nextValue(adjustment),
-            },
-            personAdjustmentValues: {
-              if (rng.nextDouble() < 0.1) person.adjustments.first.id: NumericalValue(70 + rng.nextDouble() * 10),
-            },
-          ),
+        final setup = Setup(
+          id: id('setup'),
+          name: rng.nextDouble() < 0.3 ? 'Setup ${setups.length + 1}' : null,
+          isDeleted: rng.nextDouble() < 0.01,
+          isBookmarked: rng.nextDouble() < 0.05,
+          datetime: t,
+          datetimeLocal: local(t),
+          notes: rng.nextDouble() < 0.2 ? 'Felt harsh on roots, softened compression.' : null,
+          tags: {
+            if (rng.nextDouble() < 0.3) pick(const ['Dry', 'Wet', 'Race', 'Bikepark', 'Baseline']),
+          },
+          bike: bike.id,
+          person: person.id,
+          bikeAdjustmentValues: {
+            for (final adjustment in adjustments)
+              if (rng.nextDouble() < 0.6) adjustment.id: nextValue(adjustment),
+          },
+          personAdjustmentValues: {
+            if (rng.nextDouble() < 0.1) person.adjustments.first.id: NumericalValue(70 + rng.nextDouble() * 10),
+          },
+          testSessionId: running?.id,
         );
+        setups.add(setup);
+        if (setup.isDeleted) continue;
+        if (running != null || rng.nextDouble() < 0.5) addFeedback(setup, previous);
+        previous = setup;
+        if (running != null && --runsLeft == 0) {
+          final endedAt = setup.datetime.add(const Duration(days: 2));
+          testSessions.add(running.copyWith(endedAtUTC: endedAt, endedAtLocal: local(endedAt)));
+          running = null;
+        }
       }
+      if (running != null) testSessions.add(running);
     }
 
     final taskRules = <TaskRule>[];
@@ -414,6 +495,8 @@ class StartupDataset {
         setups: {for (final s in setups) s.id: s},
         taskRules: {for (final r in taskRules) r.id: r},
         taskEntries: {for (final e in taskEntries) e.id: e},
+        feedbacks: {for (final f in feedbacks) f.id: f},
+        testSessions: {for (final s in testSessions) s.id: s},
       ),
       [
         StravaAthlete(

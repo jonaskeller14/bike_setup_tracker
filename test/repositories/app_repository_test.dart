@@ -1913,6 +1913,139 @@ void main() {
     });
   });
 
+  group("AppRepository - Change propagation", () {
+    late AppDatabase database;
+    late AppRepository repository;
+    final bike = Bike(name: "Geared", person: null, stravaGear: "gear_1");
+    final pressure = NumericalAdjustment(name: "Pressure", notes: null, unit: null);
+    final fork = Component(
+      name: "Fork",
+      componentType: ComponentType.fork,
+      installations: [Installation.sinceBeginning(parent: bike.id)],
+      adjustments: [pressure],
+    );
+
+    Setup buildSetup(DateTime datetime, {Map<String, AdjustmentValue> values = const {}}) => Setup(
+      name: "Setup",
+      tags: const {},
+      datetime: datetime.toUtc(),
+      datetimeLocal: datetime,
+      bike: bike.id,
+      person: null,
+      bikeAdjustmentValues: values,
+      personAdjustmentValues: const {},
+    );
+
+    late Setup reference;
+    late Setup setup;
+
+    setUp(() async {
+      database = AppDatabase.memory();
+      repository = AppRepository(database);
+      await pumpEventQueue();
+      await repository.addBikes([bike]);
+      await repository.addComponents([fork]);
+      reference = buildSetup(DateTime(2026, 5, 1), values: {pressure.id: const NumericalValue(80)});
+      setup = buildSetup(DateTime(2026, 6, 1));
+      await repository.addSetups([reference, setup]);
+      await pumpEventQueue();
+    });
+
+    tearDown(() async {
+      await repository.disposeAndAwaitCancellation();
+      await database.close();
+    });
+
+    test("a feedback edit refreshes ranks and open issues without re-resolving setups", () async {
+      final feedback = RideFeedback(
+        bike: bike.id,
+        setupId: setup.id,
+        dateTimeUTC: DateTime(2026, 6, 2).toUtc(),
+        dateTimeLocal: DateTime(2026, 6, 2),
+        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort))},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 2)},
+      );
+      await repository.addFeedbacks([feedback]);
+      await pumpEventQueue();
+      expect(repository.rankFor(setup.id)?.rank, 1);
+      expect(repository.openIssuesFor(setup.id)?.issues.map((i) => i.aspect), [feedback.issues.single.aspect]);
+      final history = repository.setupHistory;
+
+      final edited = feedback.copyWith(
+        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.grip))},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: -2)},
+      );
+      await repository.editFeedback(edited);
+      await pumpEventQueue();
+
+      expect(repository.rankFor(setup.id)?.rank, 2);
+      expect(repository.rankFor(reference.id)?.rank, 1);
+      expect(repository.openIssuesFor(setup.id)?.issues.map((i) => i.aspect), [edited.issues.single.aspect]);
+      expect(repository.setupHistory, same(history));
+    });
+
+    test("a stats emission updates task status without re-resolving setups", () async {
+      final rule = TaskRule(
+        name: "Wash",
+        tags: const {},
+        association: BikeTaskAssociation(bike.id),
+        interval: const DistanceThreshold(100000),
+      );
+      await repository.addTaskRules([rule]);
+      await repository.addTaskEntries([
+        TaskEntry(
+          name: "Wash",
+          dateTimeUTC: DateTime(2026, 6, 1).toUtc(),
+          dateTimeLocal: DateTime(2026, 6, 1),
+          taskRule: rule.id,
+          association: BikeTaskAssociation(bike.id),
+        ),
+      ]);
+      await pumpEventQueue();
+      expect(repository.getTaskRuleStatus(rule).progress, 0);
+      final history = repository.setupHistory;
+
+      await repository.setStravaActivities([
+        StravaActivity(
+          id: 1,
+          name: "Ride",
+          athlete: 1,
+          sportType: SportType.Ride,
+          startDate: DateTime(2026, 6, 10).toUtc(),
+          startDateLocal: DateTime(2026, 6, 10),
+          gearId: "gear_1",
+          startLat: null,
+          startLon: null,
+          distance: 50000,
+          totalElevationGain: null,
+          movingTime: Duration.zero,
+          elapsedTime: Duration.zero,
+        ),
+      ]);
+      await pumpEventQueue();
+
+      expect(repository.getTaskRuleStatus(rule).progress, closeTo(0.5, 1e-9));
+      expect(repository.setupHistory, same(history));
+    });
+
+    test("a component edit re-resolves setups", () async {
+      expect(repository.setupHistory.previousBikeValuesOf(setup.id), {pressure.id: const NumericalValue(80)});
+
+      final removedAt = DateTime(2026, 5, 15);
+      await repository.editComponents([
+        fork.copyWith(
+          installations: [
+            ...fork.installations,
+            Uninstallation(dateTimeUTC: removedAt.toUtc(), dateTimeLocal: removedAt),
+          ],
+        ),
+      ]);
+      await pumpEventQueue();
+
+      expect(repository.setupHistory.previousBikeValuesOf(setup.id), isEmpty);
+    });
+  });
+
   group("AppRepository - Initial load", () {
     late AppDatabase database;
 

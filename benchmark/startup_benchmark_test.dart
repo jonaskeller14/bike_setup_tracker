@@ -77,15 +77,18 @@ void main() {
 
   test('app start', () async {
     final samples = [for (var i = 0; i < _runs; i++) await _measureStart(open())];
+    _printMedians('App start, median of $_runs (min-max), ms since the repository is created:', samples);
 
-    debugPrint('\nApp start, median of $_runs (min-max), ms since the repository is created:');
-    for (final phase in samples.first.keys) {
-      final values = samples.map((s) => s[phase]!).toList()..sort();
-      debugPrint(
-        '  ${phase.padRight(28)} ${_fmt(values[values.length ~/ 2]).padLeft(7)}'
-        '  (${_fmt(values.first)}-${_fmt(values.last)})',
-      );
-    }
+    // Separate runs: the probe's timer slows the start down, so the timings
+    // above stay comparable with rows from before it existed.
+    final stallSamples = [for (var i = 0; i < _runs; i++) await _measureStart(open(), probeStalls: true)];
+    _printMedians(
+      'UI isolate during start, median of $_runs (min-max), ms (gaps of a ${_probeTick.inMilliseconds} ms timer):',
+      [
+        for (final sample in stallSamples)
+          {for (final key in const ['UI blocked (stalls > 16 ms)', 'longest stall']) key: sample[key]!},
+      ],
+    );
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('startup queries', () async {
@@ -102,6 +105,7 @@ void main() {
       'taskEntries': (db) => db.taskDao.watchAllEntries().first,
       'setups': (db) => db.setupsDao.watchAllSetupsWithValues().first,
       'feedbacks': (db) => db.feedbackDao.watchAllFeedbacksWithChildren().first,
+      'testSessions': (db) => db.feedbackDao.watchAllTestSessions().first,
       'componentStats': (db) => db.stravaDao.watchComponentStats().first,
       'bikeStats': (db) => db.stravaDao.watchBikeStats().first,
       'activityBounds': (db) => db.stravaDao.watchActivityBounds().first,
@@ -194,17 +198,27 @@ void main() {
 
 /// Mirrors `main()` and `LoadingGate`: the repository subscribes on
 /// construction, then the gate awaits `initialize()` and the initial data.
-Future<Map<String, double>> _measureStart(AppDatabase database) async {
+/// With [probeStalls], also records how long the UI isolate was blocked.
+Future<Map<String, double>> _measureStart(AppDatabase database, {bool probeStalls = false}) async {
   final stopwatch = Stopwatch()..start();
   double now() => stopwatch.elapsedMicroseconds / 1000;
+  final probe = probeStalls ? _StallProbe() : null;
 
   final repository = AppRepository(database);
   var notifications = 0;
   var lastNotification = 0.0;
+  // Every resolve builds a new history, so a changed one means setups were
+  // resolved again. Resolves before the setups have loaded cost nothing.
+  var setupResolves = 0;
+  var lastHistory = repository.setupHistory;
   final statsLoaded = Completer<double>();
   void onNotify() {
     notifications++;
     lastNotification = now();
+    if (!identical(repository.setupHistory, lastHistory)) {
+      lastHistory = repository.setupHistory;
+      if (repository.setups.isNotEmpty) setupResolves++;
+    }
     if (!statsLoaded.isCompleted &&
         repository.componentStats.isNotEmpty &&
         repository.bikeStats.isNotEmpty &&
@@ -232,11 +246,58 @@ Future<Map<String, double>> _measureStart(AppDatabase database) async {
   }
   sample['settled (last notification)'] = lastNotification;
   sample['notifications'] = notifications.toDouble();
+  sample['setup resolves (with setups)'] = setupResolves.toDouble();
+  if (probe != null) {
+    probe.stop();
+    sample['UI blocked (stalls > 16 ms)'] = probe.blocked;
+    sample['longest stall'] = probe.longest;
+  }
 
   repository.removeListener(onNotify);
   await repository.disposeAndAwaitCancellation();
   await database.close();
   return sample;
+}
+
+const _probeTick = Duration(milliseconds: 1);
+
+/// A periodic timer that records the gaps between its ticks: a gap is time
+/// the UI isolate spent on other work and could not have produced a frame.
+class _StallProbe {
+  static const _frameBudgetMs = 16;
+
+  final _stopwatch = Stopwatch()..start();
+  late final Timer _timer;
+  double _lastTick = 0;
+
+  /// The sum of the gaps longer than a frame, in ms.
+  double blocked = 0;
+
+  /// The longest gap, in ms.
+  double longest = 0;
+
+  _StallProbe() {
+    _timer = Timer.periodic(_probeTick, (_) {
+      final now = _stopwatch.elapsedMicroseconds / 1000;
+      final gap = now - _lastTick;
+      _lastTick = now;
+      if (gap > _frameBudgetMs) blocked += gap;
+      if (gap > longest) longest = gap;
+    });
+  }
+
+  void stop() => _timer.cancel();
+}
+
+void _printMedians(String title, List<Map<String, double>> samples) {
+  debugPrint('\n$title');
+  for (final phase in samples.first.keys) {
+    final values = samples.map((s) => s[phase]!).toList()..sort();
+    debugPrint(
+      '  ${phase.padRight(28)} ${_fmt(values[values.length ~/ 2]).padLeft(7)}'
+      '  (${_fmt(values.first)}-${_fmt(values.last)})',
+    );
+  }
 }
 
 /// Completes once [repository] has gone [_quietPeriod] without a notification.

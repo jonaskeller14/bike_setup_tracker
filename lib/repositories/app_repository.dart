@@ -53,6 +53,17 @@ import 'filter_controller.dart';
 import 'filtered_view.dart';
 import 'strava_paging_controller.dart';
 
+enum _DataInput { setups, bikes, persons, components, testSessions, feedbacks, taskRules }
+
+enum _Derived {
+  setupResolution, // Resolved setups, current, history, tags, setups by bike
+  testSessions, // Decoded test sessions and their names
+  taskRuleTags,
+  feedbackIndex, // Feedbacks by resolved setup, ranks and open issues
+  feedbackLookups, // Custom issues, activities linked to a feedback
+  sessionProposals, // Strategy suggestions, session progress, strategy references
+}
+
 class AppRepository extends ChangeNotifier {
 
   // ---------------------------------------------------------------------------
@@ -68,6 +79,7 @@ class AppRepository extends ChangeNotifier {
   /// 'notifyListeners() called after dispose()' crashes.
   bool _isDisposed = false;
   bool _pendingDataChange = false;
+  final Set<_DataInput> _pendingInputs = {};
 
   /// Streams whose first emission must arrive before the app is considered
   /// ready. Deep-link handlers (e.g. "Add Setup") read these caches
@@ -340,7 +352,7 @@ class AppRepository extends ChangeNotifier {
     _listenInitial(database.bikesDao.watchAllBikes(), (list) {
       _bikes = {for (var b in list) b.id: b.toModel()};
       _markInitialStreamFired('bikes');
-      _dataChanged();
+      _dataChanged({_DataInput.bikes});
     });
 
     _listenInitial(database.componentsDao.watchAllComponentsWithData(), (list) {
@@ -350,7 +362,7 @@ class AppRepository extends ChangeNotifier {
         installations: c.installations.map((i) => i.toModel()).toList(),
       )};
       _markInitialStreamFired('components');
-      _dataChanged();
+      _dataChanged({_DataInput.components});
     });
 
     _listenInitial(database.personsDao.watchAllPersonsWithData(), (list) {
@@ -358,19 +370,25 @@ class AppRepository extends ChangeNotifier {
         adjustments: p.adjustments.map((a) => a.toModel()).toList(),
       )};
       _markInitialStreamFired('persons');
-      _dataChanged();
+      _dataChanged({_DataInput.persons});
     });
 
     _listenInitial(database.taskDao.watchAllRules(), (list) {
       _taskRules = {for (var r in list) r.id: r.toModel()};
       _markInitialStreamFired('taskRules');
-      _dataChanged();
+      _dataChanged({_DataInput.taskRules});
     });
 
     _listenInitial(database.taskDao.watchAllEntries(), (list) {
       _taskEntries = {for (var e in list) e.id: e.toModel()};
       _markInitialStreamFired('taskEntries');
       _dataChanged();
+    });
+
+    _listenInitial(database.setupsDao.watchAllSetupsWithValues(), (list) {
+      _setups = {for (var s in list) s.setup.id: s.setup.toModel(values: s.values)};
+      _markInitialStreamFired('setups');
+      _dataChanged({_DataInput.setups});
     });
 
     _subscriptions.add(database.stravaDao.watchAllAthletes().listen((list) {
@@ -408,22 +426,16 @@ class AppRepository extends ChangeNotifier {
       _dataChanged();
     }));
 
-    _listenInitial(database.setupsDao.watchAllSetupsWithValues(), (list) {
-      _setups = {for (var s in list) s.setup.id: s.setup.toModel(values: s.values)};
-      _markInitialStreamFired('setups');
-      _dataChanged();
-    });
-
     _subscriptions.add(database.feedbackDao.watchAllFeedbacksWithChildren().listen((list) {
       _feedbacks = {for (var f in list) f.feedback.id: f.toModel()};
-      _dataChanged();
+      _dataChanged({_DataInput.feedbacks});
     }));
 
     // Held raw: the locks and proposals decode by adjustment type, and the
     // components that define the types may arrive after the sessions.
     _subscriptions.add(database.feedbackDao.watchAllTestSessions().listen((list) {
       _testSessionRows = list;
-      _dataChanged();
+      _dataChanged({_DataInput.testSessions});
     }));
 
     // Deleted item streams
@@ -467,16 +479,19 @@ class AppRepository extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _dataChanged() {
+  void _dataChanged([Set<_DataInput> inputs = const {}]) {
     if (_isDisposed) return;
     _taskForecastCache.clear();
     _latestTaskEntryByRuleCache = null;
+    _pendingInputs.addAll(inputs);
     if (_pendingDataChange) return;
     _pendingDataChange = true;
     unawaited(Future.microtask(() {
       if (_isDisposed) return;
       _pendingDataChange = false;
-      _resolveData();
+      final changed = Set.of(_pendingInputs);
+      _pendingInputs.clear();
+      _resolveData(changed);
       _filter();
       notifyListeners();
     }));
@@ -490,37 +505,68 @@ class AppRepository extends ChangeNotifier {
     super.notifyListeners();
   }
 
-  void _resolveData() {
-    _componentHierarchyCache = null;
-    // Drop the lazily built setup and feedback lookup caches
-    _setupsByBikeSorted = null;
-    _feedbacksBySetup = null;
-    _setupRanks = null;
-    _openIssuesBySetup.clear();
-    _customIssues = null;
-    _feedbackActivityIds = null;
-    _suggestions.clear();
-    _progress.clear();
-    _strategyReferences.clear();
+  static Set<_Derived> _invalidatedBy(_DataInput input) => switch (input) {
+    _DataInput.setups || _DataInput.bikes => const {
+      _Derived.setupResolution,
+      _Derived.feedbackIndex,
+      _Derived.sessionProposals,
+    },
+    _DataInput.persons || _DataInput.components => const {
+      _Derived.setupResolution,
+      _Derived.testSessions,
+      _Derived.feedbackIndex,
+      _Derived.sessionProposals,
+    },
+    _DataInput.testSessions => const {_Derived.testSessions, _Derived.sessionProposals},
+    _DataInput.feedbacks => const {_Derived.feedbackIndex, _Derived.feedbackLookups, _Derived.sessionProposals},
+    _DataInput.taskRules => const {_Derived.taskRuleTags},
+  };
 
-    final result = SetupResolutionService.resolveSetups(
-      setups: _setups,
-      bikes: _bikes,
-      persons: _persons,
-      components: _components,
-    );
-    _setups = result.setups;
-    _currentAdjustmentValues = result.globalState;
-    _setupHistory = result.history;
+  void _resolveData(Set<_DataInput> changed) {
+    final derived = changed.expand(_invalidatedBy).toSet();
 
-    final adjustmentTypes = adjustmentTypesOf(components: _components.values, persons: _persons.values);
-    _testSessions = {for (final row in _testSessionRows) row.id: row.toModel(adjustmentTypes: adjustmentTypes)};
+    if (derived.contains(_Derived.setupResolution)) {
+      final result = SetupResolutionService.resolveSetups(
+        setups: _setups,
+        bikes: _bikes,
+        persons: _persons,
+        components: _components,
+      );
+      _setups = result.setups;
+      _currentAdjustmentValues = result.globalState;
+      _setupHistory = result.history;
+      _setupTags = SetupResolutionService.extractAllTags(_setups.values);
+      _setupsByBikeSorted = null;
+    }
 
-    _setupTags = SetupResolutionService.extractAllTags(_setups.values);
-    _testSessionNames =
-        (_testSessions.values.map((session) => session.name ?? SetupFilter.unnamedTestSession).toSet().toList()..sort())
-            .toSet();
-    _taskRuleTags = _taskRules.values.map((tr) => tr.tags).expand((tags) => tags).toSet();
+    if (derived.contains(_Derived.testSessions)) {
+      final adjustmentTypes = adjustmentTypesOf(components: _components.values, persons: _persons.values);
+      _testSessions = {for (final row in _testSessionRows) row.id: row.toModel(adjustmentTypes: adjustmentTypes)};
+      _testSessionNames =
+          (_testSessions.values.map((session) => session.name ?? SetupFilter.unnamedTestSession).toSet().toList()..sort())
+              .toSet();
+    }
+
+    if (derived.contains(_Derived.taskRuleTags)) {
+      _taskRuleTags = _taskRules.values.map((tr) => tr.tags).expand((tags) => tags).toSet();
+    }
+
+    if (derived.contains(_Derived.feedbackIndex)) {
+      _feedbacksBySetup = null;
+      _setupRanks = null;
+      _openIssuesBySetup.clear();
+    }
+
+    if (derived.contains(_Derived.feedbackLookups)) {
+      _customIssues = null;
+      _feedbackActivityIds = null;
+    }
+
+    if (derived.contains(_Derived.sessionProposals)) {
+      _suggestions.clear();
+      _progress.clear();
+      _strategyReferences.clear();
+    }
   }
 
   // ---------------------------------------------------------------------------

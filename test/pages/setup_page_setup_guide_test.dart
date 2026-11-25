@@ -496,6 +496,85 @@ void main() {
       expect(find.widgetWithText(TextField, '77'), findsOneWidget);
       expect(find.widgetWithText(TextField, '70.0'), findsNothing);
     });
+
+    testWidgets('leaves a field cleared before the apply empty', (tester) async {
+      await openExpanded(tester);
+      await tester.tap(pressureRow());
+      await _settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, '77.0'), '');
+      await _settle(tester);
+      await tester.tap(pressureRow());
+      await _settle(tester);
+      expect(find.widgetWithText(TextField, '77.0'), findsOneWidget);
+
+      await tester.tap(pressureRow());
+      await _settle(tester);
+      // Not the previous setup's 70 psi, which the setup would not save.
+      expect(find.widgetWithText(TextField, '70.0'), findsNothing);
+      expect(find.widgetWithText(TextField, '77.0'), findsNothing);
+      expect(find.byTooltip('Not set'), findsNWidgets(2));
+    });
+
+    testWidgets('the snackbar undo leaves a field cleared before the apply empty', (tester) async {
+      await openExpanded(tester);
+      await tester.tap(pressureRow());
+      await _settle(tester);
+      await tester.enterText(find.widgetWithText(TextField, '77.0'), '');
+      await _settle(tester);
+      await tester.tap(pressureRow());
+      await _settle(tester);
+
+      await _undo(tester);
+      await _settle(tester);
+      expect(find.widgetWithText(TextField, '70.0'), findsNothing);
+      expect(find.byTooltip('Not set'), findsNWidgets(2));
+    });
+  });
+
+  group('a new date with a different previous setup', () {
+    Future<void> pickToday(WidgetTester tester) async {
+      final today = DateTime.now();
+      await tester.tap(find.byIcon(Icons.calendar_month));
+      await _settle(tester);
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      await _settle(tester);
+      await tester.enterText(
+        find.descendant(of: find.byType(Dialog), matching: find.byType(TextField)),
+        '${today.month.toString().padLeft(2, '0')}/${today.day.toString().padLeft(2, '0')}/${today.year}',
+      );
+      await tester.tap(find.text('OK'));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await _settle(tester);
+    }
+
+    Future<void> openBeforeTheSetup(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(tester, forkHasValues: true, openedAt: DateTime.now().subtract(const Duration(days: 10)));
+      expect(find.widgetWithText(TextField, '70.0'), findsNothing, reason: 'No setup precedes the opening date');
+      await pickToday(tester);
+      expect(find.text('Yes'), findsOneWidget, reason: 'Asks whether to reset to the new previous values');
+    }
+
+    testWidgets('shows the reset values in the fields', (tester) async {
+      await openBeforeTheSetup(tester);
+
+      await tester.tap(find.text('Yes'));
+      await _settle(tester);
+
+      expect(find.widgetWithText(TextField, '70.0'), findsOneWidget);
+    });
+
+    testWidgets('keeps the fields as they were when not reset', (tester) async {
+      await openBeforeTheSetup(tester);
+
+      await tester.tap(find.text('No'));
+      await _settle(tester);
+
+      // The previous value would show without being saved.
+      expect(find.widgetWithText(TextField, '70.0'), findsNothing);
+    });
   });
 
   testWidgets('after Apply all, the rebound follows an edited pressure', (tester) async {

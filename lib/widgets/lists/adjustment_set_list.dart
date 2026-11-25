@@ -19,7 +19,7 @@ class AdjustmentSetList extends StatefulWidget {
   final Map<String, AdjustmentValue> adjustmentValues;
   final void Function({required Adjustment adjustment, required AdjustmentValue newValue}) onAdjustmentValueChanged;
   final void Function({required Adjustment adjustment}) removeFromAdjustmentValues;
-  final bool prefillFromInitial;
+  final bool optional;
   final Future<void> Function({required CategoricalAdjustment adjustment, required String option})? onAddCategoricalOption;
 
   const AdjustmentSetList({
@@ -29,7 +29,7 @@ class AdjustmentSetList extends StatefulWidget {
     required this.adjustmentValues,
     required this.onAdjustmentValueChanged,
     required this.removeFromAdjustmentValues,
-    this.prefillFromInitial = true,
+    this.optional = false,
     this.onAddCategoricalOption,
   });
 
@@ -43,9 +43,11 @@ class _AdjustmentSetListState extends State<AdjustmentSetList> {
   @override
   void initState() {
     super.initState();
+    // Only what the owner holds: a field filled from [initialAdjustmentValues]
+    // here would show a value that is never saved, e.g. one cleared before the
+    // list was rebuilt. The owner pre-fills its values itself.
     for (final adjustment in widget.adjustments) {
-      _adjustmentValues[adjustment.id] = widget.adjustmentValues[adjustment.id] ??
-          (widget.prefillFromInitial ? widget.initialAdjustmentValues[adjustment.id] : null);
+      _adjustmentValues[adjustment.id] = widget.adjustmentValues[adjustment.id];
     }
   }
 
@@ -64,7 +66,7 @@ class _AdjustmentSetListState extends State<AdjustmentSetList> {
 
   Widget _row(Adjustment adjustment) {
     final value = _adjustmentValues[adjustment.id];
-    final optional = !widget.prefillFromInitial;
+    final optional = widget.optional;
     // Keyed by identity (adjustment.id), not content, so persisting a
     // definition change (e.g. adding a categorical option) updates the row in
     // place instead of tearing down its editing state — including a FormField

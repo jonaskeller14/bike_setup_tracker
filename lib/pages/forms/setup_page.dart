@@ -183,15 +183,15 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
   /// the values (and the riding weight) as they are entered.
   final ValueNotifier<int> _adjustmentValuesRevision = ValueNotifier(0);
 
-  /// Bumped when the setup guide writes values, so the bike tab's fields
-  /// re-read them.
-  int _appliedGuideRevision = 0;
+  /// Bumped when values are written from outside the bike tab's fields (the
+  /// setup guide, a reset to the previous values), so they re-read them.
+  int _bikeValuesRevision = 0;
 
   final Map<String, ({AdjustmentValue applied, AdjustmentValue? previous})> _guideUndo = {};
 
-  /// Bumped when the setup guide card writes the riding weight, so the rider
-  /// tab's fields re-read it.
-  int _guideWeightRevision = 0;
+  /// Bumped when values are written from outside the rider tab's fields (the
+  /// setup guide card's riding weight, a reset), so they re-read them.
+  int _personValuesRevision = 0;
 
   /// A riding weight in kg entered on the setup guide card where the rider has
   /// no riding-weight attribute; only used for the recommendations.
@@ -670,7 +670,13 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     );
     if (!result || !mounted) return;
 
-    setState(_setAdjustmentValuesFromPreviousAndInitialAdjustmentValues);
+    setState(() {
+      _setAdjustmentValuesFromPreviousAndInitialAdjustmentValues();
+      // An undo would bring back a value from before the reset.
+      _guideUndo.clear();
+      _bikeValuesRevision++;
+      _personValuesRevision++;
+    });
     _changeListener();
   }
 
@@ -1570,7 +1576,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
         unit: unit,
         hint: context.l10n.setupFormGuideWeightSaved(rider.name),
         onChanged: (weight) {
-          setState(() => _guideWeightRevision++);
+          setState(() => _personValuesRevision++);
           if (weight == null) {
             _removeFromPersonAdjustmentValues(adjustment: attribute);
           } else {
@@ -1603,7 +1609,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     if (!mounted) return;
     final weight = _guideFallbackWeight;
     _guideFallbackWeight = null;
-    setState(() => _guideWeightRevision++);
+    setState(() => _personValuesRevision++);
     if (weight == null) {
       _adjustmentValuesRevision.value++;
     } else {
@@ -1676,7 +1682,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
   /// Sets or, for a null value, clears the values and makes the bike tab's
   /// fields read them again.
   void _setBikeAdjustmentValues(Map<Adjustment, AdjustmentValue?> values) {
-    setState(() => _appliedGuideRevision++);
+    setState(() => _bikeValuesRevision++);
     for (final MapEntry(key: adjustment, value: value) in values.entries) {
       if (value == null) {
         _removeFromBikeAdjustmentValues(adjustment: adjustment);
@@ -1718,7 +1724,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       header: headers.length > 1
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: headers)
           : headers.firstOrNull,
-      valuesRevision: _appliedGuideRevision,
+      valuesRevision: _bikeValuesRevision,
       bikeComponents: shownComponents,
       readOnlyIds: {
         for (final component in shownComponents)
@@ -1764,7 +1770,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       readOnlyIds: {...?person?.adjustments.map((a) => a.id).where(_isReadOnly)},
       personAdjustmentValues: _personAdjustmentValues,
       previousPersonAdjustmentValues: _previousPersonAdjustmentValues,
-      valuesRevision: _guideWeightRevision,
+      valuesRevision: _personValuesRevision,
       initialPersonAdjustmentValues: _initialPersonAdjustmentValues,
       danglingPersonAdjustmentValues: _danglingPersonAdjustmentValues,
       onAdjustmentValueChanged: _onPersonAdjustmentValueChanged,

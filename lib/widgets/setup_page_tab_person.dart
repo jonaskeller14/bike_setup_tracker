@@ -102,7 +102,7 @@ class SetupPersonTab extends StatelessWidget {
                     adjustmentValues: personAdjustmentValues,
                     onAdjustmentValueChanged: onAdjustmentValueChanged,
                     removeFromAdjustmentValues: onRemoveFromAdjustmentValues,
-                    prefillFromInitial: false,
+                    optional: true,
                     onAddCategoricalOption: onAddCategoricalOption,
                   ),
                 if (readOnly.isNotEmpty)

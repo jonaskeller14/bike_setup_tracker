@@ -147,9 +147,37 @@ class TestSessionSheetContent extends StatelessWidget {
                   TestSessionNextStep(session: session),
                 ],
               ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: _resume(context, appRepository, session),
             ),
         ],
       ),
+    );
+  }
+
+  /// An ended session runs again from here. Blocked, the button stays and says
+  /// why, like the tile's menu.
+  Widget _resume(BuildContext context, AppRepository appRepository, TestSession session) {
+    final theme = Theme.of(context);
+    final canResume = appRepository.canResumeTestSession(session);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        OutlinedButton.icon(
+          onPressed: canResume ? () => unawaited(TestSessionActions.resumeSession(context, session: session)) : null,
+          icon: const Icon(Icons.play_arrow),
+          label: Text(context.l10n.testSessionResume),
+        ),
+        if (!canResume)
+          Text(
+            context.l10n.testSessionResumeBlocked,
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+      ],
     );
   }
 

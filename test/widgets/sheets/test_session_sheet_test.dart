@@ -194,6 +194,47 @@ void main() {
       expect(find.byType(TestSessionProgress), findsNothing);
     });
 
+    testWidgets('an ended session offers Resume', (tester) async {
+      await seed(tester, session(method: const OrthogonalArray(), ended: true), rated: 1);
+      await pumpSheet(tester);
+
+      expect(find.byType(TestSessionNextStep), findsNothing);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Resume'));
+      for (var attempt = 0; attempt < 50 && !appRepository.testSessions['ts']!.isRunning; attempt++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      }
+      await tester.pump();
+
+      expect(appRepository.testSessions['ts']!.isRunning, isTrue);
+      expect(find.byType(TestSessionNextStep), findsOneWidget);
+    });
+
+    testWidgets('an ended session that can no longer resume says why', (tester) async {
+      await seed(tester, session(method: const OrthogonalArray(), ended: true), rated: 1);
+      await tester.runAsync(() async {
+        await appRepository.addSetups([
+          Setup(
+            id: 'later',
+            datetime: DateTime(2026, 5, 3).toUtc(),
+            datetimeLocal: DateTime(2026, 5, 3),
+            tags: const {},
+            bike: 'bike',
+            person: null,
+            bikeAdjustmentValues: const {'dial': StepValue(4)},
+            personAdjustmentValues: const {},
+          ),
+        ]);
+        for (var attempt = 0; attempt < 100 && appRepository.setups.length < 2; attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await pumpSheet(tester);
+
+      final resume = tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Resume'));
+      expect(resume.onPressed, isNull);
+      expect(find.textContaining('Only the latest session on a bike can be resumed'), findsOneWidget);
+    });
+
     testWidgets('a session whose adjustment is gone has no bar', (tester) async {
       await seed(tester, session(method: const OrthogonalArray(), knobs: const ['removed']), rated: 1);
       await pumpSheet(tester);

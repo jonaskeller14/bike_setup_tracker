@@ -148,13 +148,14 @@ class _HomePageState extends State<HomePage> {
   Widget _addSetupFab(AppRepository appRepository) {
     final step = TestSessionActions.nextStepFor(appRepository, context.l10n);
     final label = step?.label ?? context.l10n.homeAddSetup;
+    final bike = step == null ? null : TestSessionActions.runningBikeName(appRepository);
 
     return FloatingActionButton.extended(
       heroTag: "addSetup",
       onPressed: () async {
         await (step?.run(context) ?? SetupActions.addSetup(context));
       },
-      tooltip: label,
+      tooltip: bike == null ? label : context.l10n.testSessionStepOnBike(label, bike),
       isExtended: _setupListController.isNearTop,
       extendedPadding: _setupListController.isNearTop ? null : const EdgeInsets.symmetric(horizontal: 16),
       icon: Icon(step?.icon ?? Icons.add),
@@ -163,8 +164,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _testSessionFab(AppRepository appRepository) {
-    final bikeId = TestSessionActions.activeBikeId(appRepository);
-    final running = bikeId == null ? null : appRepository.runningSessionFor(bikeId);
+    final sessions = TestSessionActions.runningSessionsInView(appRepository);
+    // With several sessions, the primary button picks one; this one starts another.
+    final running = sessions.length == 1 ? sessions.single : null;
     if (running != null) {
       final step = TestSessionActions.stepsFor(appRepository, running, context.l10n).secondary;
       final scheme = Theme.of(context).colorScheme;
@@ -179,7 +181,7 @@ class _HomePageState extends State<HomePage> {
     }
     return FloatingActionButton.small(
       heroTag: "testSession",
-      onPressed: () => TestSessionActions.startSession(context, initialBike: appRepository.bikes[bikeId]),
+      onPressed: () => TestSessionActions.startSession(context),
       tooltip: context.l10n.homeTooltipStartTestSession,
       child: const Icon(TestSession.iconData),
     );

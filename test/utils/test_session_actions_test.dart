@@ -737,6 +737,58 @@ void main() {
       });
     });
 
+    group('with several bikes in view', () {
+      Future<void> addBike(WidgetTester tester, {TestSession? session}) async {
+        await tester.runAsync(() async {
+          await appRepository.addBikes([Bike(id: 'other', name: 'Other Bike', person: null)]);
+          if (session != null) await appRepository.addTestSessions([session]);
+          for (var attempt = 0; attempt < 100; attempt++) {
+            if (appRepository.view.bikes.length == 2 && appRepository.testSessions.length == (session == null ? 1 : 2)) {
+              break;
+            }
+            await Future<void>.delayed(const Duration(milliseconds: 20));
+          }
+        });
+      }
+
+      testWidgets('the next step drives the session on any of them and names its bike', (tester) async {
+        await seed(tester, session: session(), runs: [run(1)]);
+        await addBike(tester);
+
+        expect(TestSessionActions.nextStepFor(appRepository, englishL10n)!.label, 'Next run');
+        expect(TestSessionActions.runningBikeName(appRepository), 'Test Bike');
+      });
+
+      testWidgets('with a session on each, the next step asks which one first', (tester) async {
+        await seed(tester, session: session(), runs: [run(1)]);
+        final started = DateTime(2026, 5, 2, 8);
+        await addBike(
+          tester,
+          session: TestSession(
+            id: 'ts2',
+            bike: 'other',
+            name: 'Other session',
+            method: const PatternSearch(),
+            adjustmentIds: const [_reboundId],
+            startedAtUTC: started.toUtc(),
+            startedAtLocal: started,
+          ),
+        );
+
+        final step = TestSessionActions.nextStepFor(appRepository, englishL10n)!;
+        expect(step.label, 'Continue session');
+        expect(TestSessionActions.runningBikeName(appRepository), isNull);
+
+        await pumpButton(tester, step.run);
+        expect(find.text('Which session?'), findsOneWidget);
+        expect(find.textContaining('Other Bike'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('ts')));
+        await settle(tester);
+
+        expect(find.text('Setup for run 2'), findsOneWidget);
+      });
+    });
+
     testWidgets('there is no next step without a running session', (tester) async {
       await seed(tester, session: session(ended: true), runs: [run(1)]);
 

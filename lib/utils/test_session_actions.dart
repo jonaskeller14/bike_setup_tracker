@@ -23,6 +23,7 @@ import '../services/test_session_service.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/dialogs/confirmation.dart';
 import '../widgets/sheets/pick_setup.dart';
+import '../widgets/sheets/pick_test_session.dart';
 import '../widgets/sheets/test_session_sheet.dart';
 import 'carry_over_actions.dart';
 import 'component_actions.dart';
@@ -38,14 +39,42 @@ class TestSessionActions {
     return appRepository.view.bikes.keys.firstOrNull ?? appRepository.bikes.keys.first;
   }
 
-  /// What a button that adds a setup does instead while a session runs on the
-  /// active bike, so it never opens a different form than its label says. Null
-  /// without a running session.
+  /// The sessions running on the bikes in view, or on any bike without one in
+  /// view, oldest first.
+  static List<TestSession> runningSessionsInView(AppRepository appRepository) {
+    if (appRepository.bikes.isEmpty) return const [];
+    final inView = appRepository.view.bikes.keys;
+    final bikeIds = inView.isEmpty ? appRepository.bikes.keys : inView;
+    return [for (final bikeId in bikeIds) ?appRepository.runningSessionFor(bikeId)]
+      ..sort((a, b) => a.startedAtUTC.compareTo(b.startedAtUTC));
+  }
+
+  /// The bike of the one running session, when more bikes are in view and a
+  /// button should say which one it drives; otherwise null.
+  static String? runningBikeName(AppRepository appRepository) {
+    final sessions = runningSessionsInView(appRepository);
+    if (sessions.length != 1 || appRepository.view.bikes.length < 2) return null;
+    return appRepository.bikes[sessions.single.bike]?.name;
+  }
+
+  /// What a button that adds a setup does instead while a session runs on a
+  /// bike in view, so it never opens a different form than its label says:
+  /// that session's next step, or with several, a pick of the session first.
+  /// Null without a running session.
   static SessionStep? nextStepFor(AppRepository appRepository, AppLocalizations l10n) {
-    final bikeId = activeBikeId(appRepository);
-    final session = bikeId == null ? null : appRepository.runningSessionFor(bikeId);
-    if (session == null) return null;
-    return stepsFor(appRepository, session, l10n).primary;
+    final sessions = runningSessionsInView(appRepository);
+    if (sessions.isEmpty) return null;
+    if (sessions.length == 1) return stepsFor(appRepository, sessions.single, l10n).primary;
+    return (
+      label: l10n.testSessionContinue,
+      icon: TestSession.iconData,
+      ends: false,
+      run: (context) async {
+        final session = await showPickTestSessionSheet(context, sessions: sessions);
+        if (session == null || !context.mounted) return;
+        await stepsFor(context.read<AppRepository>(), session, context.l10n).primary.run(context);
+      },
+    );
   }
 
   /// What a running [session] waits for, and the other way to go on: feedback

@@ -10519,6 +10519,24 @@ abstract class AppLocalizations {
   /// **'Next run'**
   String get testSessionNextRun;
 
+  /// Home button while test sessions run on several bikes in view: picks one, then takes its next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue session'**
+  String get testSessionContinue;
+
+  /// Title of the sheet that picks one of the test sessions running on the bikes in view.
+  ///
+  /// In en, this message translates to:
+  /// **'Which session?'**
+  String get testSessionPickSession;
+
+  /// Tooltip of the home button that takes a test session's next step while several bikes are in view. {step} is the step, such as Next run; {bike} the bike the session runs on.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} · {bike}'**
+  String testSessionStepOnBike(String step, String bike);
+
   /// Button that ends a test session.
   ///
   /// In en, this message translates to:

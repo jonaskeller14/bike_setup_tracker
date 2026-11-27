@@ -6419,6 +6419,17 @@ class AppLocalizationsIt extends AppLocalizations {
   String get testSessionNextRun => 'Run successivo';
 
   @override
+  String get testSessionContinue => 'Continua sessione';
+
+  @override
+  String get testSessionPickSession => 'Quale sessione?';
+
+  @override
+  String testSessionStepOnBike(String step, String bike) {
+    return '$step · $bike';
+  }
+
+  @override
   String get testSessionEndSession => 'Termina sessione';
 
   @override

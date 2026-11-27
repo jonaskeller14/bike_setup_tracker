@@ -8373,6 +8373,26 @@
   "@testSessionNextRun": {
     "description": "Button that records the next run of a session."
   },
+  "testSessionContinue": "Continue session",
+  "@testSessionContinue": {
+    "description": "Home button while test sessions run on several bikes in view: picks one, then takes its next step."
+  },
+  "testSessionPickSession": "Which session?",
+  "@testSessionPickSession": {
+    "description": "Title of the sheet that picks one of the test sessions running on the bikes in view."
+  },
+  "testSessionStepOnBike": "{step} · {bike}",
+  "@testSessionStepOnBike": {
+    "description": "Tooltip of the home button that takes a test session's next step while several bikes are in view. {step} is the step, such as Next run; {bike} the bike the session runs on.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "bike": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionEndSession": "End session",
   "@testSessionEndSession": {
     "description": "Button that ends a test session."

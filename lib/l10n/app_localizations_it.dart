@@ -6217,6 +6217,17 @@ class AppLocalizationsIt extends AppLocalizations {
   String get testSessionErrRecordSetup => 'Registra prima un setup. Il primo run parte dal setup attuale della bici.';
 
   @override
+  String get testSessionBikeNoAdjustments => 'Nessuna regolazione';
+
+  @override
+  String get testSessionBikeNoSetup => 'Nessun setup';
+
+  @override
+  String testSessionCompareNeedsSetups(int count) {
+    return 'Confrontare richiede $count setup diversi di questa bici.';
+  }
+
+  @override
   String get testSessionPickAdjustmentsTitle => 'Regolazioni da testare';
 
   @override

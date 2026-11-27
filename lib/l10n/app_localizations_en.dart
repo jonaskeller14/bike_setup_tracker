@@ -6190,6 +6190,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testSessionErrRecordSetup => 'Record a setup first. The first run starts from the bike’s current setup.';
 
   @override
+  String get testSessionBikeNoAdjustments => 'No adjustments';
+
+  @override
+  String get testSessionBikeNoSetup => 'No setup';
+
+  @override
+  String testSessionCompareNeedsSetups(int count) {
+    return 'Compare needs $count setups of this bike that differ.';
+  }
+
+  @override
   String get testSessionPickAdjustmentsTitle => 'Adjustments to test';
 
   @override

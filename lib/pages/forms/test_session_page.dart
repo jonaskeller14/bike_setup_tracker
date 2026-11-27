@@ -20,6 +20,7 @@ import '../../services/bike_adjustment_column_service.dart';
 import '../../services/test_session_service.dart';
 import '../../theme.dart';
 import '../../utils/component_actions.dart';
+import '../../utils/test_session_actions.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/dialogs/discard_changes.dart';
 import '../../widgets/empty_state_placeholder2.dart';
@@ -86,12 +87,12 @@ class _TestSessionPageState extends State<TestSessionPage> {
   void initState() {
     super.initState();
     final appRepository = context.read<AppRepository>();
-    bool free(String id) => appRepository.runningSessionFor(id) == null;
+    bool ready(String id) => TestSessionActions.isReady(appRepository, id);
     _bike =
         widget.session?.bike ??
         widget.initialBike?.id ??
-        appRepository.view.bikes.keys.where(free).firstOrNull ??
-        appRepository.bikes.keys.where(free).firstOrNull ??
+        appRepository.view.bikes.keys.where(ready).firstOrNull ??
+        appRepository.bikes.keys.where(ready).firstOrNull ??
         appRepository.bikes.keys.firstOrNull ??
         '';
     if (widget.session case final session?) {
@@ -100,6 +101,8 @@ class _TestSessionPageState extends State<TestSessionPage> {
       if (session.method case Tournament(:final candidateSetupIds)) _candidateIds.addAll(candidateSetupIds);
       _knobIds.addAll(session.adjustmentIds);
       _goal.addAll(session.goal);
+    } else {
+      _choice = _readyChoice(_choice);
     }
     _nameController.addListener(_rebuild);
   }
@@ -142,10 +145,39 @@ class _TestSessionPageState extends State<TestSessionPage> {
       .where((setup) => setup.bike == _bike && setup.testSessionId == null)
       .sorted((a, b) => b.datetime.compareTo(a.datetime));
 
+  TestSessionReadiness _readiness(_MethodChoice choice) =>
+      context.read<AppRepository>().testSessionReadiness(_bike, choice.method);
+
+  /// [choice], or the first method the bike is ready for.
+  _MethodChoice _readyChoice(_MethodChoice choice) {
+    if (_readiness(choice) == TestSessionReadiness.ready) return choice;
+    return _MethodChoice.values.firstWhereOrNull((other) => _readiness(other) == TestSessionReadiness.ready) ?? choice;
+  }
+
+  /// Why no session can start on [bikeId] with any method, or null.
+  String? _notReadyBadge(String bikeId) {
+    final appRepository = context.read<AppRepository>();
+    if (appRepository.runningSessionFor(bikeId) != null) return context.l10n.setupFormSessionRunning;
+    if (TestSessionActions.isReady(appRepository, bikeId)) return null;
+    return switch (appRepository.testSessionReadiness(bikeId, null)) {
+      TestSessionReadiness.noSetup => context.l10n.testSessionBikeNoSetup,
+      _ => context.l10n.testSessionBikeNoAdjustments,
+    };
+  }
+
+  /// What keeps the session from starting with [choice], or null.
+  String? _notReadyMessage(_MethodChoice choice) => switch (_readiness(choice)) {
+    TestSessionReadiness.ready => null,
+    TestSessionReadiness.noTunableAdjustment => context.l10n.testSessionAdjustmentRequired,
+    TestSessionReadiness.noSetup => context.l10n.testSessionErrRecordSetup,
+    TestSessionReadiness.tooFewSetups => context.l10n.testSessionCompareNeedsSetups(TestSessionService.minCompareSetups),
+  };
+
   void _onBikeChanged(String? bike) {
     if (bike == null || bike == _bike) return;
     setState(() {
       _bike = bike;
+      _choice = _readyChoice(_choice);
       _knobIds.clear();
       _candidateIds.clear();
     });
@@ -202,9 +234,8 @@ class _TestSessionPageState extends State<TestSessionPage> {
     final knobIds = _sessionKnobIds();
     if (appRepository.runningSessionFor(_bike) != null) {
       error = context.l10n.testSessionErrAlreadyRunning;
-    } else if (_choice != _MethodChoice.compare &&
-        appRepository.setups[appRepository.resolveSetupId(bikeId: _bike, atUtc: DateTime.now().toUtc())] == null) {
-      error = context.l10n.testSessionErrRecordSetup;
+    } else {
+      error = _notReadyMessage(_choice);
     }
     if (error != null) {
       ScaffoldMessenger.of(context).showAppSnackBar(AppSnackBar.error(context, error));
@@ -363,8 +394,11 @@ class _TestSessionPageState extends State<TestSessionPage> {
               for (final choice in _MethodChoice.values)
                 ChoiceChip(
                   label: Text(testSessionMethodLabel(choice.method, context.l10n)),
+                  tooltip: _isEdit ? null : _notReadyMessage(choice),
                   selected: _choice == choice,
-                  onSelected: _isEdit ? null : (_) => _onMethodChanged(choice),
+                  onSelected: _isEdit || (_choice != choice && _notReadyMessage(choice) != null)
+                      ? null
+                      : (_) => _onMethodChanged(choice),
                 ),
             ],
           ),
@@ -643,33 +677,43 @@ class _TestSessionPageState extends State<TestSessionPage> {
     );
   }
 
-  /// Bikes that run a session already can't be picked, dimmed and marked like
-  /// in the setup form.
+  /// Bikes that run a session already, or aren't ready for one, can't be
+  /// picked: dimmed and marked like in the setup form. A preset bike that
+  /// isn't ready says why below the field.
   Widget _bikeField(Map<String, Bike> bikes) {
     final appRepository = context.read<AppRepository>();
     return DropdownButtonFormField<String>(
       initialValue: bikes.containsKey(_bike) ? _bike : null,
       isExpanded: true,
-      decoration: InputDecoration(labelText: context.l10n.setupFormBikeLabel, border: const OutlineInputBorder()),
-      items: [
-        for (final bike in bikes.values)
-          _bikeItem(bike, running: appRepository.runningSessionFor(bike.id) != null),
-      ],
+      forceErrorText: TestSessionActions.isReady(appRepository, _bike)
+          ? null
+          : appRepository.runningSessionFor(_bike) != null
+          ? context.l10n.testSessionErrAlreadyRunning
+          : _notReadyMessage(_MethodChoice.free),
+      decoration: InputDecoration(
+        labelText: context.l10n.setupFormBikeLabel,
+        errorMaxLines: 2,
+        border: const OutlineInputBorder(),
+      ),
+      items: [for (final bike in bikes.values) _bikeItem(bike, badge: _notReadyBadge(bike.id))],
       onChanged: _onBikeChanged,
     );
   }
 
-  DropdownMenuItem<String> _bikeItem(Bike bike, {required bool running}) {
+  DropdownMenuItem<String> _bikeItem(Bike bike, {required String? badge}) {
     // The preset bike stays selectable, so the field can still show it.
-    final enabled = !running || bike.id == _bike;
+    final enabled = badge == null || bike.id == _bike;
+    final running = context.read<AppRepository>().runningSessionFor(bike.id) != null;
     final row = Row(
       spacing: 8,
       children: [
         const Icon(Bike.iconData),
         Expanded(child: Text(bike.name, overflow: TextOverflow.ellipsis)),
-        if (running) ...[
-          const Icon(TestSession.iconData, size: 16),
-          Text(context.l10n.setupFormSessionRunning, style: Theme.of(context).textTheme.bodySmall),
+        if (badge != null) ...[
+          if (running) const Icon(TestSession.iconData, size: 16),
+          Flexible(
+            child: Text(badge, style: Theme.of(context).textTheme.bodySmall, overflow: TextOverflow.ellipsis),
+          ),
         ],
       ],
     );

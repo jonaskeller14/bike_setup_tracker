@@ -214,6 +214,70 @@ void main() {
     });
   });
 
+  group('readiness', () {
+    TestSessionKnob knob(Adjustment adjustment, {bool isRider = false}) => TestSessionKnob(
+      adjustment: adjustment,
+      ownerId: isRider ? 'rider' : 'fork',
+      ownerName: isRider ? 'Rider' : 'Fork',
+      ownerIcon: Person.iconData,
+      isRider: isRider,
+    );
+    final current = setup('current', bike: {'a': const StepValue(1)});
+
+    test('needs an adjustment of a component, the rider\'s attributes don\'t count', () {
+      expect(
+        TestSessionService.readiness(
+          const PatternSearch(),
+          knobs: [knob(step('weight'), isRider: true)],
+          currentSetup: current,
+          setups: [current],
+        ),
+        TestSessionReadiness.noTunableAdjustment,
+      );
+    });
+
+    test('Fine-tune and Explore need an adjustment their strategy can move', () {
+      final tokens = CategoricalAdjustment(
+        name: 'Tokens',
+        notes: null,
+        unit: null,
+        options: const {'A', 'B'},
+        multiSelect: true,
+      );
+      final knobs = [knob(tokens)];
+      expect(
+        TestSessionService.readiness(const OrthogonalArray(), knobs: knobs, currentSetup: current, setups: [current]),
+        TestSessionReadiness.noTunableAdjustment,
+      );
+      expect(
+        TestSessionService.readiness(null, knobs: knobs, currentSetup: current, setups: [current]),
+        TestSessionReadiness.ready,
+      );
+    });
+
+    test('needs a setup for run 1 to copy', () {
+      expect(
+        TestSessionService.readiness(null, knobs: [knob(step('a'))], currentSetup: null, setups: const []),
+        TestSessionReadiness.noSetup,
+      );
+    });
+
+    test('Compare needs two setups that differ', () {
+      final same = setup('same', bike: {'a': const StepValue(1)});
+      final other = setup('other', bike: {'a': const StepValue(2)});
+      TestSessionReadiness compare(List<Setup> setups) => TestSessionService.readiness(
+        const Tournament(candidateSetupIds: []),
+        knobs: [knob(step('a'))],
+        currentSetup: current,
+        setups: setups,
+      );
+
+      expect(compare([current]), TestSessionReadiness.tooFewSetups);
+      expect(compare([current, same]), TestSessionReadiness.tooFewSetups);
+      expect(compare([current, same, other]), TestSessionReadiness.ready);
+    });
+  });
+
   group('isSettled', () {
     TestSession running({Map<String, AdjustmentValue> locks = const {}, TestSessionMethod? method}) => TestSession(
       bike: 'bike',

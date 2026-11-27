@@ -6228,6 +6228,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Zeichne zuerst ein Setup auf. Der erste Lauf startet mit dem aktuellen Setup des Bikes.';
 
   @override
+  String get testSessionBikeNoAdjustments => 'Keine Einstellungen';
+
+  @override
+  String get testSessionBikeNoSetup => 'Kein Setup';
+
+  @override
+  String testSessionCompareNeedsSetups(int count) {
+    return 'Für „Vergleichen“ braucht dieses Bike $count Setups, die sich unterscheiden.';
+  }
+
+  @override
   String get testSessionPickAdjustmentsTitle => 'Einstellungen zum Testen';
 
   @override

@@ -15,6 +15,7 @@ import '../models/timeline_entry.dart';
 import 'bike_adjustment_column_service.dart';
 import 'setup_carry_over.dart';
 import 'test_session/strategy_knob.dart';
+import 'test_session/test_session_strategy.dart';
 
 /// An adjustment a test session can tune, with the component or rider it
 /// belongs to.
@@ -34,6 +35,9 @@ class TestSessionKnob {
     required this.isRider,
   });
 }
+
+/// Why a session with a method can't start on a bike yet, or [ready].
+enum TestSessionReadiness { ready, noTunableAdjustment, noSetup, tooFewSetups }
 
 /// Pure rules of test sessions: which adjustments are knobs, what a run copies
 /// from the run before it, and what the method picker tells the rider.
@@ -58,6 +62,28 @@ class TestSessionService {
     PatternSearch() || OrthogonalArray() => StrategyKnob.of(adjustment) != null,
     _ => isTunable(adjustment),
   };
+
+  /// Whether a session with [method] can start on a bike whose [knobs] are
+  /// these, whose run 1 would copy [currentSetup], and whose [setups] outside
+  /// any session are the candidates to compare. The rider's attributes can't
+  /// be tuned between runs, so they don't count.
+  static TestSessionReadiness readiness(
+    TestSessionMethod? method, {
+    required Iterable<TestSessionKnob> knobs,
+    required Setup? currentSetup,
+    required Iterable<Setup> setups,
+  }) {
+    if (method is Tournament) {
+      final all = setups.toList();
+      final differing = all.length >= minCompareSetups &&
+          all.any((setup) => TestSessionHistory.differingIds(setup, all.first).isNotEmpty);
+      return differing ? TestSessionReadiness.ready : TestSessionReadiness.tooFewSetups;
+    }
+    if (!knobs.any((knob) => !knob.isRider && canTest(knob.adjustment, method))) {
+      return TestSessionReadiness.noTunableAdjustment;
+    }
+    return currentSetup == null ? TestSessionReadiness.noSetup : TestSessionReadiness.ready;
+  }
 
   /// The tunable adjustments of the bike's components and its rider.
   static List<TestSessionKnob> knobsFor({required Iterable<Component> bikeComponents, Person? rider}) {

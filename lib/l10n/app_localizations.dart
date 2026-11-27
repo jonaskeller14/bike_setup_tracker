@@ -10201,6 +10201,24 @@ abstract class AppLocalizations {
   /// **'Record a setup first. The first run starts from the bike’s current setup.'**
   String get testSessionErrRecordSetup;
 
+  /// Badge on a bike in the start form of a test session: none of its components has an adjustment the session could tune, so the bike can't be picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No adjustments'**
+  String get testSessionBikeNoAdjustments;
+
+  /// Badge on a bike in the start form of a test session: it has no setup for the first run to copy, so it can't be picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No setup'**
+  String get testSessionBikeNoSetup;
+
+  /// Tooltip of the disabled Compare method in the start form of a test session, and snackbar when starting it anyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare needs {count} setups of this bike that differ.'**
+  String testSessionCompareNeedsSetups(int count);
+
   /// Title of the sheet that picks the adjustments of a test session.
   ///
   /// In en, this message translates to:

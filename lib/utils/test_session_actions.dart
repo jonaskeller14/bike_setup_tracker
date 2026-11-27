@@ -25,6 +25,7 @@ import '../widgets/dialogs/confirmation.dart';
 import '../widgets/sheets/pick_setup.dart';
 import '../widgets/sheets/test_session_sheet.dart';
 import 'carry_over_actions.dart';
+import 'component_actions.dart';
 import 'feedback_actions.dart';
 import 'setup_actions.dart';
 
@@ -116,9 +117,22 @@ class TestSessionActions {
       await showTestSessionSheet(context: context, sessionId: running.id);
       return;
     }
-    if (!appRepository.components.values.any((component) => component.adjustments.isNotEmpty) &&
-        !appRepository.persons.values.any((person) => person.adjustments.isNotEmpty)) {
-      messenger.showAppSnackBar(AppSnackBar.error(context, context.l10n.testSessionAdjustmentRequired));
+    // The form explains a bike that isn't ready, unless no bike is.
+    if (!appRepository.bikes.keys.any((id) => isReady(appRepository, id))) {
+      final bikeId = preset ?? appRepository.bikes.keys.first;
+      final setupMissing = appRepository.testSessionReadiness(bikeId, null) == TestSessionReadiness.noSetup;
+      messenger.showAppSnackBar(
+        AppSnackBar.error(
+          context,
+          setupMissing ? context.l10n.testSessionErrRecordSetup : context.l10n.testSessionAdjustmentRequired,
+          action: AppSnackBarAction(
+            label: context.l10n.snackbarAdd,
+            onPressed: () => setupMissing
+                ? SetupActions.addSetup(context, initialBike: appRepository.bikes[bikeId])
+                : ComponentActions.addComponent(context, initialBike: bikeId),
+          ),
+        ),
+      );
       return;
     }
 
@@ -151,6 +165,13 @@ class TestSessionActions {
         : session;
     await appRepository.startTestSession(started, firstRun);
   }
+
+  /// Whether a session can start on [bikeId] now with any method.
+  static bool isReady(AppRepository appRepository, String bikeId) =>
+      appRepository.runningSessionFor(bikeId) == null &&
+      const [PatternSearch(), OrthogonalArray(), Tournament(candidateSetupIds: []), null].any(
+        (method) => appRepository.testSessionReadiness(bikeId, method) == TestSessionReadiness.ready,
+      );
 
   static Setup _run(
     BuildContext context, {

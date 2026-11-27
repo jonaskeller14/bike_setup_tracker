@@ -312,11 +312,71 @@ void main() {
       expect(appRepository.testSessions, hasLength(1));
     });
 
+    testWidgets('disables a bike that is not ready and says why', (tester) async {
+      await seed(tester);
+      await tester.runAsync(() async {
+        await appRepository.addBikes([Bike(id: 'empty', name: 'Empty Bike', person: null)]);
+        for (var attempt = 0; attempt < 100 && !appRepository.bikes.containsKey('empty'); attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await pumpButton(
+        tester,
+        (context) => TestSessionActions.startSession(context, initialBike: appRepository.bikes['empty']),
+      );
+
+      expect(find.byType(TestSessionPage), findsOneWidget, reason: 'another bike is ready');
+      expect(find.text('Add an adjustment to a component first'), findsOneWidget, reason: 'below the preset bike');
+      await tester.tap(find.text('Empty Bike'));
+      await settle(tester);
+      final ready = tester.widget<DropdownMenuItem<String>>(
+        find.ancestor(of: find.text('Test Bike').last, matching: find.byType(DropdownMenuItem<String>)),
+      );
+      expect(ready.enabled, isTrue);
+      expect(find.text('No adjustments'), findsWidgets);
+    });
+
+    testWidgets('without a bike that is ready, says what to add before any form', (tester) async {
+      await seed(tester);
+      await tester.runAsync(() async {
+        await appRepository.removeSetups([appRepository.setups['s1']!]);
+        for (var attempt = 0; attempt < 100 && appRepository.setups.isNotEmpty; attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await pumpButton(tester, (context) => TestSessionActions.startSession(context));
+
+      expect(find.byType(TestSessionPage), findsNothing);
+      expect(find.textContaining('Record a setup first'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'ADD'), findsOneWidget);
+    });
+
+    testWidgets('the Compare method needs two setups that differ', (tester) async {
+      await seed(tester);
+      await pumpButton(tester, (context) => TestSessionActions.startSession(context));
+
+      final compare = tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Compare'));
+      expect(compare.onSelected, isNull);
+      expect(compare.tooltip, 'Compare needs 2 setups of this bike that differ.');
+    });
+
     testWidgets('presets a free bike and disables the one that runs a session', (tester) async {
       await seed(tester, session: session(), runs: [run(1)]);
       await tester.runAsync(() async {
         await appRepository.addBikes([Bike(id: 'other', name: 'Other Bike', person: null)]);
-        for (var attempt = 0; attempt < 100 && !appRepository.bikes.containsKey('other'); attempt++) {
+        await appRepository.addComponents([
+          Component(
+            id: 'otherFork',
+            name: 'Other Fork',
+            componentType: ComponentType.fork,
+            installations: [Installation.sinceBeginning(parent: 'other')],
+            adjustments: [_step('otherRebound', 'Rebound')],
+          ),
+        ]);
+        await appRepository.addSetups([
+          baseSetup().copyWith(id: 'otherSetup', bike: 'other', bikeAdjustmentValues: {'otherRebound': const StepValue(3)}),
+        ]);
+        for (var attempt = 0; attempt < 100 && !appRepository.setups.containsKey('otherSetup'); attempt++) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
         }
       });

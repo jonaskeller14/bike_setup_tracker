@@ -1185,6 +1185,20 @@ class AppRepository extends ChangeNotifier {
     return _setups[id];
   }
 
+  /// Whether a session with [method] can start on [bikeId] (see
+  /// [TestSessionService.readiness]).
+  TestSessionReadiness testSessionReadiness(String bikeId, TestSessionMethod? method) {
+    final now = DateTime.now().toUtc();
+    return TestSessionService.readiness(
+      method,
+      knobs: TestSessionService.knobsFor(
+        bikeComponents: _components.values.where((component) => componentHierarchy.bikeAt(component.id, now) == bikeId),
+      ),
+      currentSetup: _setups[resolveSetupId(bikeId: bikeId, atUtc: now)],
+      setups: _setups.values.where((setup) => setup.bike == bikeId && setup.testSessionId == null),
+    );
+  }
+
   /// Whether a running session has nothing left to do but end: its method
   /// found the best run, or every knob is locked.
   bool isSessionDone(String sessionId) {

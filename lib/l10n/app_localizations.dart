@@ -10627,6 +10627,24 @@ abstract class AppLocalizations {
   /// **'End the session first?'**
   String get testSessionEndFirstTitle;
 
+  /// Title of the dialog when leaving the form of a test session's first run: the session is only stored once that run is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this test session?'**
+  String get testSessionDiscardTitle;
+
+  /// Body of the dialog when leaving the form of a test session's first run.
+  ///
+  /// In en, this message translates to:
+  /// **'The session starts once its first run is saved. Leaving now discards its method, adjustments and goal.'**
+  String get testSessionDiscardBody;
+
+  /// Button of the dialog that discards a test session whose first run isn't saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard session'**
+  String get testSessionDiscardConfirm;
+
   /// Body of the dialog shown when recording a setup during a running session.
   ///
   /// In en, this message translates to:

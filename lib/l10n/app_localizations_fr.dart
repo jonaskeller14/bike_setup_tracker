@@ -6514,6 +6514,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get testSessionEndFirstTitle => 'Terminer d’abord la session ?';
 
   @override
+  String get testSessionDiscardTitle => 'Abandonner cette session de test ?';
+
+  @override
+  String get testSessionDiscardBody =>
+      'La session commence une fois son premier run enregistré. Si vous quittez maintenant, sa méthode, ses réglages et son objectif sont abandonnés.';
+
+  @override
+  String get testSessionDiscardConfirm => 'Abandonner la session';
+
+  @override
   String testSessionEndFirstBody(String name) {
     return '« $name » est en cours sur ce vélo. Un setup enregistré maintenant brouillerait ses runs. Utilisez « Run suivant » pour continuer la session.';
   }

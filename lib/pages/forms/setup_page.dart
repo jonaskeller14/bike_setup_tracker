@@ -995,8 +995,17 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
 
   void _handlePopInvoked(bool didPop, dynamic result) async {
     if (didPop) return;
-    if (!_formHasChanges) return;
-    final shouldDiscard = await showDiscardChangesDialog(context);
+    // Run 1 starts as an unchanged copy, but leaving it drops the whole session.
+    final shouldDiscard = _isFirstRun
+        ? await showConfirmationDialog(
+            context,
+            title: context.l10n.testSessionDiscardTitle,
+            content: context.l10n.testSessionDiscardBody,
+            trueText: context.l10n.testSessionDiscardConfirm,
+            falseText: context.l10n.cancel,
+            isDestructive: true,
+          )
+        : _formHasChanges && await showDiscardChangesDialog(context);
     if (!mounted) return;
     if (!shouldDiscard) return;
     Navigator.of(context).pop(null);
@@ -1797,7 +1806,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     ).toList();
 
     return PopScope(
-      canPop: !_formHasChanges,
+      canPop: !_formHasChanges && !_isFirstRun,
       onPopInvokedWithResult: _handlePopInvoked,
       child: Scaffold(
         appBar: AppBar(

@@ -226,6 +226,35 @@ void main() {
   }
 
   group('startSession', () {
+    testWidgets('backing out of the first run asks, then starts no session', (tester) async {
+      await seed(tester);
+      await pumpButton(tester, (context) => TestSessionActions.startSession(context));
+      await tester.tap(find.text('No adjustments yet'));
+      await settle(tester);
+      await tester.tap(find.text('Rebound'));
+      await settle(tester);
+      await tester.tapAt(const Offset(10, 10));
+      await settle(tester);
+      await tester.tap(find.byIcon(Icons.check));
+      await settle(tester);
+      expect(find.text('Setup for run 1'), findsOneWidget);
+
+      await tester.pageBack();
+      await settle(tester);
+      expect(find.text('Discard this test session?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await settle(tester);
+      expect(find.text('Setup for run 1'), findsOneWidget, reason: 'cancel keeps the run form');
+
+      await tester.pageBack();
+      await settle(tester);
+      await tester.tap(find.text('Discard session'));
+      await settle(tester);
+      expect(find.byType(SetupPage), findsNothing);
+      expect(appRepository.testSessions, isEmpty);
+      expect(appRepository.setups, hasLength(1));
+    });
+
     testWidgets('records the session with run 1, a copy of the current setup stamped now', (tester) async {
       await seed(tester);
       // The database keeps whole seconds.
@@ -269,27 +298,6 @@ void main() {
       expect(runs.single.sourceKind, SetupSourceKind.testSessionRun);
       expect(runs.single.notes, isNull, reason: 'only Tournament runs carry a copy line');
       expect(appRepository.runningSessionFor(_bikeId)?.id, started.id);
-    });
-
-    testWidgets('backing out of the first run starts no session', (tester) async {
-      await seed(tester);
-      await pumpButton(tester, (context) => TestSessionActions.startSession(context));
-      await tester.tap(find.text('No adjustments yet'));
-      await settle(tester);
-      await tester.tap(find.text('Rebound'));
-      await settle(tester);
-      await tester.tapAt(const Offset(10, 10));
-      await settle(tester);
-      await tester.tap(find.byIcon(Icons.check));
-      await settle(tester);
-      expect(find.byType(SetupPage), findsOneWidget);
-
-      await tester.pageBack();
-      await settle(tester);
-
-      expect(find.byType(SetupPage), findsNothing);
-      expect(appRepository.testSessions, isEmpty);
-      expect(appRepository.setups, hasLength(1));
     });
 
     testWidgets('does not start a second session on a bike', (tester) async {

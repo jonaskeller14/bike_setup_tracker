@@ -8478,6 +8478,18 @@
   "@testSessionEndFirstTitle": {
     "description": "Title of the dialog shown when recording a setup during a running session."
   },
+  "testSessionDiscardTitle": "Discard this test session?",
+  "@testSessionDiscardTitle": {
+    "description": "Title of the dialog when leaving the form of a test session's first run: the session is only stored once that run is saved."
+  },
+  "testSessionDiscardBody": "The session starts once its first run is saved. Leaving now discards its method, adjustments and goal.",
+  "@testSessionDiscardBody": {
+    "description": "Body of the dialog when leaving the form of a test session's first run."
+  },
+  "testSessionDiscardConfirm": "Discard session",
+  "@testSessionDiscardConfirm": {
+    "description": "Button of the dialog that discards a test session whose first run isn't saved."
+  },
   "testSessionEndFirstBody": "'{name}' is running on this bike. A setup recorded now would confuse its runs. Use Next run to continue the session.",
   "@testSessionEndFirstBody": {
     "description": "Body of the dialog shown when recording a setup during a running session.",

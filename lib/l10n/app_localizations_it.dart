@@ -6504,6 +6504,16 @@ class AppLocalizationsIt extends AppLocalizations {
   String get testSessionEndFirstTitle => 'Terminare prima la sessione?';
 
   @override
+  String get testSessionDiscardTitle => 'Scartare questa sessione di test?';
+
+  @override
+  String get testSessionDiscardBody =>
+      'La sessione inizia quando viene salvato il suo primo run. Se esci ora, metodo, regolazioni e obiettivo vengono scartati.';
+
+  @override
+  String get testSessionDiscardConfirm => 'Scarta sessione';
+
+  @override
   String testSessionEndFirstBody(String name) {
     return '“$name” è in corso su questa bici. Un setup registrato ora confonderebbe i suoi run. Usa “Run successivo” per continuare la sessione.';
   }

@@ -86,10 +86,12 @@ class _TestSessionPageState extends State<TestSessionPage> {
   void initState() {
     super.initState();
     final appRepository = context.read<AppRepository>();
+    bool free(String id) => appRepository.runningSessionFor(id) == null;
     _bike =
         widget.session?.bike ??
         widget.initialBike?.id ??
-        appRepository.view.bikes.keys.firstOrNull ??
+        appRepository.view.bikes.keys.where(free).firstOrNull ??
+        appRepository.bikes.keys.where(free).firstOrNull ??
         appRepository.bikes.keys.firstOrNull ??
         '';
     if (widget.session case final session?) {
@@ -641,6 +643,44 @@ class _TestSessionPageState extends State<TestSessionPage> {
     );
   }
 
+  /// Bikes that run a session already can't be picked, dimmed and marked like
+  /// in the setup form.
+  Widget _bikeField(Map<String, Bike> bikes) {
+    final appRepository = context.read<AppRepository>();
+    return DropdownButtonFormField<String>(
+      initialValue: bikes.containsKey(_bike) ? _bike : null,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: context.l10n.setupFormBikeLabel, border: const OutlineInputBorder()),
+      items: [
+        for (final bike in bikes.values)
+          _bikeItem(bike, running: appRepository.runningSessionFor(bike.id) != null),
+      ],
+      onChanged: _onBikeChanged,
+    );
+  }
+
+  DropdownMenuItem<String> _bikeItem(Bike bike, {required bool running}) {
+    // The preset bike stays selectable, so the field can still show it.
+    final enabled = !running || bike.id == _bike;
+    final row = Row(
+      spacing: 8,
+      children: [
+        const Icon(Bike.iconData),
+        Expanded(child: Text(bike.name, overflow: TextOverflow.ellipsis)),
+        if (running) ...[
+          const Icon(TestSession.iconData, size: 16),
+          Text(context.l10n.setupFormSessionRunning, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ],
+    );
+    return DropdownMenuItem(
+      value: bike.id,
+      enabled: enabled,
+      // A disabled item looks like any other, so it is dimmed like a disabled control.
+      child: enabled ? row : Opacity(opacity: 0.38, child: row),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final bikes = context.read<AppRepository>().bikes;
@@ -678,28 +718,7 @@ class _TestSessionPageState extends State<TestSessionPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       spacing: 12,
                       children: [
-                        if (_isEdit)
-                          _lockedBike(bikes[_bike])
-                        else
-                          DropdownButtonFormField<String>(
-                            initialValue: bikes.containsKey(_bike) ? _bike : null,
-                            isExpanded: true,
-                            decoration: InputDecoration(labelText: context.l10n.setupFormBikeLabel, border: const OutlineInputBorder()),
-                            items: [
-                              for (final bike in bikes.values)
-                                DropdownMenuItem(
-                                  value: bike.id,
-                                  child: Row(
-                                    spacing: 8,
-                                    children: [
-                                      const Icon(Bike.iconData),
-                                      Expanded(child: Text(bike.name, overflow: TextOverflow.ellipsis)),
-                                    ],
-                                  ),
-                                ),
-                            ],
-                            onChanged: _onBikeChanged,
-                          ),
+                        if (_isEdit) _lockedBike(bikes[_bike]) else _bikeField(bikes),
                         TextField(
                           controller: _nameController,
                           decoration: InputDecoration(

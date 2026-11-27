@@ -300,21 +300,37 @@ void main() {
       expect(appRepository.runningSessionFor(_bikeId)?.id, started.id);
     });
 
-    testWidgets('does not start a second session on a bike', (tester) async {
+    testWidgets('opens the running session instead of a second one on its bike', (tester) async {
       await seed(tester, session: session(), runs: [run(1)]);
+      await pumpButton(
+        tester,
+        (context) => TestSessionActions.startSession(context, initialBike: appRepository.bikes[_bikeId]),
+      );
+
+      expect(find.byType(TestSessionPage), findsNothing);
+      expect(find.byType(TestSessionSheetContent), findsOneWidget);
+      expect(appRepository.testSessions, hasLength(1));
+    });
+
+    testWidgets('presets a free bike and disables the one that runs a session', (tester) async {
+      await seed(tester, session: session(), runs: [run(1)]);
+      await tester.runAsync(() async {
+        await appRepository.addBikes([Bike(id: 'other', name: 'Other Bike', person: null)]);
+        for (var attempt = 0; attempt < 100 && !appRepository.bikes.containsKey('other'); attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
       await pumpButton(tester, (context) => TestSessionActions.startSession(context));
 
-      await tester.tap(find.text('No adjustments yet'));
+      expect(find.byType(TestSessionPage), findsOneWidget);
+      expect(find.text('Other Bike'), findsOneWidget, reason: 'the free bike is preset');
+      await tester.tap(find.text('Other Bike'));
       await settle(tester);
-      await tester.tap(find.text('Rebound'));
-      await settle(tester);
-      await tester.tapAt(const Offset(10, 10));
-      await settle(tester);
-      await tester.tap(find.byIcon(Icons.check));
-      await settle(tester);
-
-      expect(find.text('A test session is already running on this bike.'), findsOneWidget);
-      expect(appRepository.testSessions, hasLength(1));
+      final running = tester.widget<DropdownMenuItem<String>>(
+        find.ancestor(of: find.text('Test Bike').last, matching: find.byType(DropdownMenuItem<String>)),
+      );
+      expect(running.enabled, isFalse);
+      expect(find.text('Session running'), findsWidgets);
     });
   });
 

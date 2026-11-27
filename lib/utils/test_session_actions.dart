@@ -23,6 +23,7 @@ import '../services/test_session_service.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/dialogs/confirmation.dart';
 import '../widgets/sheets/pick_setup.dart';
+import '../widgets/sheets/test_session_sheet.dart';
 import 'carry_over_actions.dart';
 import 'feedback_actions.dart';
 import 'setup_actions.dart';
@@ -97,13 +98,22 @@ class TestSessionActions {
 
   /// Opens the create form, then the form of the first run: a copy of the
   /// bike's current setup (or of the first setup to compare), stamped now. The
-  /// session is only recorded once its first run is saved.
+  /// session is only recorded once its first run is saved. A bike that runs a
+  /// session already gets that session's sheet instead, so nothing is filled
+  /// in for nothing.
   static Future<void> startSession(BuildContext context, {Bike? initialBike}) async {
     final appRepository = context.read<AppRepository>();
     final messenger = ScaffoldMessenger.of(context);
 
     if (appRepository.bikes.isEmpty) {
       messenger.showAppSnackBar(AppSnackBar.error(context, context.l10n.testSessionBikeRequired));
+      return;
+    }
+    final preset = initialBike?.id ?? activeBikeId(appRepository);
+    final running = preset == null ? null : appRepository.runningSessionFor(preset);
+    final anyFree = appRepository.bikes.keys.any((id) => appRepository.runningSessionFor(id) == null);
+    if (running != null && (initialBike != null || !anyFree)) {
+      await showTestSessionSheet(context: context, sessionId: running.id);
       return;
     }
     if (!appRepository.components.values.any((component) => component.adjustments.isNotEmpty) &&

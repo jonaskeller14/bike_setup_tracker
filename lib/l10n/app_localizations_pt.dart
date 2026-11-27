@@ -6317,6 +6317,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Toque em uma regulagem para travá-la no valor do último run: ela fica igual nos próximos runs e você percebe o que faz a diferença.';
 
   @override
+  String get testSessionLockAfterPattern =>
+      'Todas as regulagens mudam durante o padrão, então elas podem ser travadas quando ele terminar.';
+
+  @override
   String get testSessionRunsTitle => 'Runs';
 
   @override

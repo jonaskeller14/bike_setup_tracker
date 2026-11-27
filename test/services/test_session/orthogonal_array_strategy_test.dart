@@ -71,7 +71,7 @@ void main() {
       expect(simulation.runs.length, lessThanOrEqualTo(7));
       expect(result, isA<Converged>());
       final model = KnobEffectModel.fit(
-        knobs: TestSessionStrategy.movableKnobs(simulation.history).knobs,
+        knobs: TestSessionStrategy.sessionKnobs(simulation.history).knobs.all,
         history: simulation.history,
         scales: {for (final id in ids) id: 5},
       );
@@ -85,7 +85,7 @@ void main() {
       for (var seed = 1; seed <= 5; seed++) {
         final simulation = fourKnobs([1, -1, 0, 0], noise: 0.3, seed: seed)..play(maxRuns: 5);
         final model = KnobEffectModel.fit(
-          knobs: TestSessionStrategy.movableKnobs(simulation.history).knobs,
+          knobs: TestSessionStrategy.sessionKnobs(simulation.history).knobs.all,
           history: simulation.history,
           scales: {for (final id in ids) id: 5},
         );
@@ -141,6 +141,51 @@ void main() {
         {'lock': const BooleanValue(true), 'psi': const NumericalValue(30.3)},
         {'lock': const BooleanValue(false), 'psi': const NumericalValue(30.3)},
       ]);
+    });
+  });
+
+  group('OrthogonalArrayStrategy locks', () {
+    /// [from] with [locks] set after its runs.
+    Simulation lockedAfter(Simulation from, Map<String, AdjustmentValue> locks) {
+      final locked = Simulation(
+        strategy: strategy,
+        session: testSession(method: const OrthogonalArray(), knobs: ids, locks: locks),
+        knobs: from.adjustments.values.toList(),
+        start: const {},
+        preference: from.preference,
+      );
+      return locked
+        ..runs.clear()
+        ..runs.addAll(from.runs)
+        ..comparisons.addAll(from.comparisons);
+    }
+
+    test('only once the pattern is ridden', () {
+      final simulation = fourKnobs([0.8, -0.8, 0.5, -0.5]);
+      expect(strategy.locksAllowed(simulation.history), isFalse);
+
+      simulation.play(maxRuns: 4);
+      expect(strategy.locksAllowed(simulation.history), isFalse);
+
+      simulation.play(maxRuns: 5);
+      expect(strategy.locksAllowed(simulation.history), isTrue);
+    });
+
+    test('a lock after the pattern holds and keeps the pattern as ridden', () {
+      final pattern = fourKnobs([0.8, -0.8, 0.5, -0.5])..play(maxRuns: 5);
+      final simulation = lockedAfter(pattern, {'a': const StepValue(10)});
+
+      final result = simulation.play();
+
+      expect(result, isA<Converged>());
+      for (final proposal in simulation.results.whereType<Proposal>()) {
+        expect(proposal.values.keys, isNot(contains('a')));
+      }
+      // The estimate leaves the locked knob at the baseline, and so does the best
+      // run: one that set it differently can't be ridden again.
+      expect(stepOf(simulation.runs[5].bikeAdjustmentValues, 'a'), 10);
+      expect(stepOf(simulation.valuesOf((result as Converged).bestSetupId), 'a'), 10);
+      expect(simulation.runs.length, lessThanOrEqualTo(7));
     });
   });
 
@@ -201,10 +246,10 @@ void main() {
       expect(simulation.playWithProgress().map((step) => step.before.left), [3, 2, 1]);
     });
 
-    test('a locked knob shortens the pattern', () {
-      // 5 knobs need a pattern of 8, 4 of them one of 4.
+    test('a locked knob keeps the pattern of every knob', () {
+      // 5 knobs need a pattern of 8.
       expect(strategy.progress(knobs(5).history)!.left, 9);
-      expect(strategy.progress(knobs(5, locked: {'e'}).history)!.left, 5);
+      expect(strategy.progress(knobs(5, locked: {'e'}).history)!.left, 9);
     });
 
     test('the run that waits for its feedback is the confirmation', () {

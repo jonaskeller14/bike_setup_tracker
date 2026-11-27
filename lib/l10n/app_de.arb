@@ -1712,6 +1712,7 @@
   "testSessionGone": "Diese Testsession existiert nicht mehr.",
   "testSessionEnded": "Beendet",
   "testSessionLockInfo": "Tippe auf eine Einstellung, um sie auf ihrem Wert im letzten Lauf festzusetzen – so bleibt sie in den nächsten Läufen gleich und du erkennst, was den Unterschied macht.",
+  "testSessionLockAfterPattern": "Während des Musters wird jede Einstellung verändert, darum lassen sie sich erst festsetzen, wenn es gefahren ist.",
   "testSessionRunsTitle": "Läufe",
   "testSessionRunTableTitle": "Läufe im Überblick",
   "testSessionRunTableIssues": "Probleme",

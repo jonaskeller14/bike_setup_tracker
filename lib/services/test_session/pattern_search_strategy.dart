@@ -17,7 +17,8 @@ import 'test_session_strategy.dart';
 /// There is no stored state: the search is replayed from the runs and their
 /// comparisons, so a run that deviates from a proposal counts with the values
 /// actually set. A run that was not compared with the best run counts as not
-/// better.
+/// better. A locked knob stays part of every position, so locking one keeps
+/// the runs that differ in it apart.
 class PatternSearchStrategy extends TestSessionStrategy {
   /// The first step, as a share of a knob's range.
   static const double initialStepShare = 0.15;
@@ -30,7 +31,7 @@ class PatternSearchStrategy extends TestSessionStrategy {
   @override
   SuggestionResult propose(TestSessionHistory history) {
     if (TestSessionStrategy.waiting(history) case final result?) return result;
-    final (:knobs, :result) = TestSessionStrategy.movableKnobs(history);
+    final (:knobs, :result) = TestSessionStrategy.sessionKnobs(history);
     if (result != null) return result;
 
     return _Search.replay(history, knobs).next();
@@ -43,7 +44,7 @@ class PatternSearchStrategy extends TestSessionStrategy {
   /// [TestSessionStrategy.minNoticeableStep] and skip them.
   @override
   SessionProgress? estimate(TestSessionHistory history) {
-    final (:knobs, :result) = TestSessionStrategy.movableKnobs(history);
+    final (:knobs, :result) = TestSessionStrategy.sessionKnobs(history);
     if (result != null) return null;
 
     final search = _Search.replay(history, knobs);
@@ -66,6 +67,7 @@ class PatternSearchStrategy extends TestSessionStrategy {
 
 class _Search {
   final TestSessionHistory history;
+  final SessionKnobs sessionKnobs;
   final List<StrategyKnob> knobs;
   final Map<String, List<double>?> positions;
   final List<double> minSteps;
@@ -86,9 +88,10 @@ class _Search {
   /// The latest re-ride of the best run since it became the best.
   Setup? repeat;
 
-  _Search(this.history, this.knobs)
-    : positions = TestSessionStrategy.positions(history, knobs),
-      minSteps = [for (final knob in knobs) TestSessionStrategy.minNoticeableStep(knob, history)] {
+  _Search(this.history, this.sessionKnobs)
+    : knobs = sessionKnobs.all,
+      positions = TestSessionStrategy.positions(history, sessionKnobs.all),
+      minSteps = [for (final knob in sessionKnobs.all) TestSessionStrategy.minNoticeableStep(knob, history)] {
     steps = [
       for (var i = 0; i < knobs.length; i++)
         knobs[i].isDiscrete
@@ -105,7 +108,7 @@ class _Search {
     final model = KnobEffectModel.fit(knobs: knobs, history: history);
     final effects = [for (final knob in knobs) model.effects[knob.id]!];
     pollOrder = [
-      for (final i in List.generate(knobs.length, (i) => i).sorted(
+      for (final i in sessionKnobs.movable.sorted(
         (a, b) => effects[b].abs().compareTo(effects[a].abs()),
       ))
         (i, effects[i] < 0 ? -1 : 1),
@@ -117,7 +120,7 @@ class _Search {
   }
 
   /// The search after every run of [history].
-  factory _Search.replay(TestSessionHistory history, List<StrategyKnob> knobs) {
+  factory _Search.replay(TestSessionHistory history, SessionKnobs knobs) {
     final search = _Search(history, knobs);
     for (final run in history.runs.skip(1)) {
       search.add(run);
@@ -146,7 +149,9 @@ class _Search {
     );
     if (verdict != null && verdict > 0) {
       notBetter.add(bestPosition);
-      lastMove = [for (var i = 0; i < knobs.length; i++) position[i] - bestPosition[i]];
+      lastMove = [
+        for (var i = 0; i < knobs.length; i++) sessionKnobs.locked.containsKey(i) ? 0 : position[i] - bestPosition[i],
+      ];
       best = run;
       bestPosition = position;
       repeat = null;
@@ -177,7 +182,7 @@ class _Search {
     if (repeated == null) {
       return Proposal(
         baseSetupId: best.id,
-        values: TestSessionStrategy.valuesAt(knobs, bestPosition),
+        values: sessionKnobs.movableValuesAt(bestPosition),
         referenceSetupId: history.runs.last.id,
         rationale: SuggestionNote(SuggestionNoteKind.rideAgainCheck, [SetupArg(best.name)]),
       );
@@ -218,7 +223,7 @@ class _Search {
   List<double>? _patternTarget() {
     final move = lastMove;
     if (move == null) return null;
-    final target = [for (var i = 0; i < knobs.length; i++) knobs[i].snap(bestPosition[i] + move[i])];
+    final target = sessionKnobs.pin([for (var i = 0; i < knobs.length; i++) knobs[i].snap(bestPosition[i] + move[i])]);
     return _same(target, bestPosition) || _tried(target) ? null : target;
   }
 
@@ -226,7 +231,7 @@ class _Search {
   List<double>? _nextPoll() {
     for (final (i, firstDirection) in pollOrder) {
       for (final direction in [firstDirection, -firstDirection]) {
-        final target = [...bestPosition];
+        final target = sessionKnobs.pin([...bestPosition]);
         target[i] = knobs[i].snap(bestPosition[i] + direction * steps[i]);
         if (!_same(target, bestPosition) && !_tried(target)) return target;
       }
@@ -237,7 +242,7 @@ class _Search {
   /// False once every step is at its smallest.
   bool _halveSteps() {
     var changed = false;
-    for (var i = 0; i < knobs.length; i++) {
+    for (final i in sessionKnobs.movable) {
       if (knobs[i].isDiscrete) continue;
       final halved = _atLeast(knobs[i].roundToUnits(steps[i] / 2), minSteps[i]);
       if (halved < steps[i]) {
@@ -252,7 +257,7 @@ class _Search {
 
   Proposal _proposal(List<double> target, SuggestionNote rationale) => Proposal(
     baseSetupId: best.id,
-    values: TestSessionStrategy.valuesAt(knobs, target),
+    values: sessionKnobs.movableValuesAt(target),
     referenceSetupId: best.id,
     rationale: rationale,
   );

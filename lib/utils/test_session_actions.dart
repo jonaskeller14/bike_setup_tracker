@@ -204,15 +204,14 @@ class TestSessionActions {
     return FeedbackActions.addFeedbackForSetup(context, setup: run);
   }
 
-  /// Freezes the knob at its value in the latest run, or releases it. A Compare
-  /// session rides its candidates as they are, so it has nothing to lock.
+  /// Freezes the knob at its value in the latest run, or releases it.
   static Future<void> toggleLock(
     BuildContext context, {
     required TestSession session,
     required String adjustmentId,
   }) async {
-    if (session.method is Tournament) return;
     final appRepository = context.read<AppRepository>();
+    if (!appRepository.locksAllowedFor(session.id)) return;
     final messenger = ScaffoldMessenger.of(context);
     unawaited(HapticFeedback.selectionClick());
 

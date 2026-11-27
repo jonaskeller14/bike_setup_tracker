@@ -1712,6 +1712,7 @@
   "testSessionGone": "Esta sessão de teste não existe mais.",
   "testSessionEnded": "Encerrada",
   "testSessionLockInfo": "Toque em uma regulagem para travá-la no valor do último run: ela fica igual nos próximos runs e você percebe o que faz a diferença.",
+  "testSessionLockAfterPattern": "Todas as regulagens mudam durante o padrão, então elas podem ser travadas quando ele terminar.",
   "testSessionRunsTitle": "Runs",
   "testSessionRunTableTitle": "Resumo dos runs",
   "testSessionRunTableIssues": "Problemas",

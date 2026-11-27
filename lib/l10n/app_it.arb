@@ -1712,6 +1712,7 @@
   "testSessionGone": "Questa sessione di test non esiste più.",
   "testSessionEnded": "Terminata",
   "testSessionLockInfo": "Tocca una regolazione per bloccarla al valore dell’ultimo run: resta uguale nei run successivi e così capisci cosa fa la differenza.",
+  "testSessionLockAfterPattern": "Durante lo schema si muovono tutte le regolazioni, quindi si possono bloccare solo quando è completato.",
   "testSessionRunsTitle": "Run",
   "testSessionRunTableTitle": "Panoramica dei run",
   "testSessionRunTableIssues": "Problemi",

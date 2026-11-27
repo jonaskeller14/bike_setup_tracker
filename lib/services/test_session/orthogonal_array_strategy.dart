@@ -15,6 +15,8 @@ import 'test_session_strategy.dart';
 ///
 /// The pattern is positional: run n + 1 is pattern row n, whatever was set.
 /// The effects come from the values actually ridden, so deviations count.
+/// The pattern spans every knob of the session, so knobs lock only once it is
+/// ridden ([locksAllowed]), and a lock holds the baseline's value from then on.
 class OrthogonalArrayStrategy extends TestSessionStrategy {
   /// The pattern's step, as a share of a knob's range.
   static const double stepShare = 0.25;
@@ -30,9 +32,10 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
   @override
   SuggestionResult propose(TestSessionHistory history) {
     if (TestSessionStrategy.waiting(history) case final result?) return result;
-    final (:knobs, :result) = TestSessionStrategy.movableKnobs(history);
+    final (knobs: sessionKnobs, :result) = TestSessionStrategy.sessionKnobs(history);
     if (result != null) return result;
 
+    final knobs = sessionKnobs.all;
     final runs = history.runs;
     final positions = TestSessionStrategy.positions(history, knobs);
     final baseline = runs.first;
@@ -46,16 +49,16 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
     ];
     final design = patternRows(knobs.length);
 
-    List<double> row(List<int> signs) => [
+    List<double> row(List<int> signs) => sessionKnobs.pin([
       for (var k = 0; k < knobs.length; k++) _level(knobs[k], base[k], steps[k], signs[k]),
-    ];
+    ]);
 
     final done = runs.length - 1;
     if (done < design.length) {
       final target = row(design[done]);
       return Proposal(
         baseSetupId: baseline.id,
-        values: TestSessionStrategy.valuesAt(knobs, target),
+        values: sessionKnobs.movableValuesAt(target),
         referenceSetupId: runs.last.id,
         rationale: SuggestionNote(SuggestionNoteKind.patternStep, [
           TextArg('${done + 1}'),
@@ -89,7 +92,7 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
       if (!ridden(estimate, runs)) {
         return Proposal(
           baseSetupId: baseline.id,
-          values: TestSessionStrategy.valuesAt(knobs, estimate),
+          values: sessionKnobs.movableValuesAt(estimate),
           referenceSetupId: runs.last.id,
           rationale: SuggestionNote(SuggestionNoteKind.estimatedBest, [
             TestSessionStrategy.describeMove(knobs, base, estimate),
@@ -101,7 +104,7 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
 
     // The confirmation is the first run that repeats an earlier one after the
     // pattern; the estimate never repeats one.
-    final best = _best(history, positions, knobs);
+    final best = _best(history, positions, sessionKnobs);
     final after = runs.skip(design.length + 1).toList();
     final confirmIndex = after.indexWhere(
       (run) => positions[run.id] != null && ridden(positions[run.id]!, runs.takeWhile((earlier) => earlier != run)),
@@ -129,7 +132,7 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
     final repeat = best.id == runs.last.id ? baseline : best;
     return Proposal(
       baseSetupId: repeat.id,
-      values: TestSessionStrategy.valuesAt(knobs, positions[repeat.id] ?? base),
+      values: sessionKnobs.movableValuesAt(positions[repeat.id] ?? base),
       referenceSetupId: runs.last.id,
       rationale: SuggestionNote(SuggestionNoteKind.rideAgainConfirm, [SetupArg(repeat.name)]),
     );
@@ -155,11 +158,20 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
     };
   }
 
+  /// Only once the pattern is ridden: a lock during it would leave its rows
+  /// without the knob's step.
+  @override
+  bool locksAllowed(TestSessionHistory history) {
+    if (history.runs.isEmpty) return false;
+    final knobs = TestSessionStrategy.sessionKnobs(history).knobs.all.length;
+    return history.runs.length - 1 >= patternRows(knobs).length;
+  }
+
   /// The rest of the pattern and the confirmation, plus the estimated best
   /// unless it turns out to be a run already ridden. With one knob it always
   /// is: the pattern rides both directions.
   static SessionProgress _duringPattern(TestSessionHistory history) {
-    final knobs = TestSessionStrategy.movableKnobs(history).knobs.length;
+    final knobs = TestSessionStrategy.sessionKnobs(history).knobs.all.length;
     final left = patternRows(knobs).length - (history.runs.length - 1) + 1;
     return SessionProgress(ridden: history.runs.length, left: left, maxLeft: knobs == 1 ? left : left + 1);
   }
@@ -200,9 +212,10 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
     return count;
   }
 
-  /// The best run of the session by Bradley-Terry; a repeat counts as the run
-  /// it repeats.
-  static Setup _best(TestSessionHistory history, Map<String, List<double>?> positions, List<StrategyKnob> knobs) {
+  /// The best run of the session by Bradley-Terry that holds the locks, so it
+  /// can be ridden again; a repeat counts as the run it repeats.
+  static Setup _best(TestSessionHistory history, Map<String, List<double>?> positions, SessionKnobs sessionKnobs) {
+    final knobs = sessionKnobs.all;
     String originalOf(String id) {
       final position = positions[id];
       if (position == null) return id;
@@ -222,7 +235,15 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
           RankingGame(originalOf(comparison.ratedId), originalOf(comparison.referenceId), (comparison.score + 2) / 4),
     ].where((game) => game.a != game.b).toList();
     final ranks = FeedbackRankingService.rankGames(games);
-    final bestId = ranks.values.sorted((a, b) => a.rank.compareTo(b.rank)).firstOrNull?.setupId;
+    final rideable = {
+      for (final run in history.runs)
+        if (positions[run.id] case final position? when sessionKnobs.holdsLocks(position)) run.id,
+    };
+    final bestId = ranks.values
+        .where((rank) => rideable.contains(rank.setupId))
+        .sorted((a, b) => a.rank.compareTo(b.rank))
+        .firstOrNull
+        ?.setupId;
     return history.runs.firstWhereOrNull((run) => run.id == bestId) ?? history.runs.first;
   }
 }

@@ -6294,6 +6294,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap an adjustment to lock it at its value in the latest run, so the next runs keep it and you can tell what made the difference.';
 
   @override
+  String get testSessionLockAfterPattern =>
+      'Every adjustment moves during the pattern, so they can be locked once it is ridden.';
+
+  @override
   String get testSessionRunsTitle => 'Runs';
 
   @override

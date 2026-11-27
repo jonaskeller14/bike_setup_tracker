@@ -6333,6 +6333,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Tippe auf eine Einstellung, um sie auf ihrem Wert im letzten Lauf festzusetzen – so bleibt sie in den nächsten Läufen gleich und du erkennst, was den Unterschied macht.';
 
   @override
+  String get testSessionLockAfterPattern =>
+      'Während des Musters wird jede Einstellung verändert, darum lassen sie sich erst festsetzen, wenn es gefahren ist.';
+
+  @override
   String get testSessionRunsTitle => 'Läufe';
 
   @override

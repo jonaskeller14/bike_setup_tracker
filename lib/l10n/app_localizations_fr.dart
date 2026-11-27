@@ -6331,6 +6331,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Touchez un réglage pour le verrouiller à sa valeur du dernier run : il reste identique dans les runs suivants et vous voyez ce qui fait la différence.';
 
   @override
+  String get testSessionLockAfterPattern =>
+      'Tous les réglages bougent pendant le schéma : vous pourrez les verrouiller une fois qu’il est terminé.';
+
+  @override
   String get testSessionRunsTitle => 'Runs';
 
   @override

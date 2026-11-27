@@ -1712,6 +1712,7 @@
   "testSessionGone": "Esta sesión de pruebas ya no existe.",
   "testSessionEnded": "Finalizada",
   "testSessionLockInfo": "Toca un ajuste para bloquearlo en su valor del último run: se mantiene igual en los siguientes runs y así ves qué marca la diferencia.",
+  "testSessionLockAfterPattern": "Todos los ajustes se mueven durante el patrón, así que se pueden bloquear cuando lo termines.",
   "testSessionRunsTitle": "Runs",
   "testSessionRunTableTitle": "Resumen de runs",
   "testSessionRunTableIssues": "Problemas",

@@ -6321,6 +6321,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Tocca una regolazione per bloccarla al valore dell’ultimo run: resta uguale nei run successivi e così capisci cosa fa la differenza.';
 
   @override
+  String get testSessionLockAfterPattern =>
+      'Durante lo schema si muovono tutte le regolazioni, quindi si possono bloccare solo quando è completato.';
+
+  @override
   String get testSessionRunsTitle => 'Run';
 
   @override

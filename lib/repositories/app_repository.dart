@@ -18,6 +18,7 @@ import '../models/component_stats.dart';
 import '../models/context/context_position.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/feedback/test_session.dart';
+import '../models/feedback/test_session_method.dart';
 import '../models/filters/setup_filter.dart';
 import '../models/person.dart';
 import '../models/recorded_value.dart';
@@ -1169,6 +1170,14 @@ class AppRepository extends ChangeNotifier {
     if (session == null || !session.isRunning) return null;
     return TestSessionStrategy.of(session.method)?.progress(_historyOf(session));
   });
+
+  /// Whether the knobs of a running session may be locked or released now. A
+  /// Compare session rides its candidates as they are, so it has nothing to lock.
+  bool locksAllowedFor(String sessionId) {
+    final session = _testSessions[sessionId];
+    if (session == null || !session.isRunning || session.method is Tournament) return false;
+    return TestSessionStrategy.of(session.method)?.locksAllowed(_historyOf(session)) ?? true;
+  }
 
   /// The run the strategy asked [run] to be compared with, replayed from the
   /// runs before it; null outside a session with a strategy.

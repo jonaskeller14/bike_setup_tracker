@@ -10375,6 +10375,12 @@ abstract class AppLocalizations {
   /// **'Tap an adjustment to lock it at its value in the latest run, so the next runs keep it and you can tell what made the difference.'**
   String get testSessionLockInfo;
 
+  /// Hint below the adjustments title of a running Explore session while its pattern is still being ridden: the lock chips are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Every adjustment moves during the pattern, so they can be locked once it is ridden.'**
+  String get testSessionLockAfterPattern;
+
   /// Section title of the runs of a test session.
   ///
   /// In en, this message translates to:

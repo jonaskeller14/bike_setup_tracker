@@ -106,7 +106,9 @@ class TestSessionSheetContent extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Text(
-                            context.l10n.testSessionLockInfo,
+                            appRepository.locksAllowedFor(session.id)
+                                ? context.l10n.testSessionLockInfo
+                                : context.l10n.testSessionLockAfterPattern,
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ),
@@ -205,6 +207,7 @@ class TestSessionSheetContent extends StatelessWidget {
       );
     }
 
+    final canLock = appRepository.locksAllowedFor(session.id);
     return Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -215,13 +218,13 @@ class TestSessionSheetContent extends StatelessWidget {
             showCheckmark: false,
             avatar: Icon(session.locks.containsKey(id) ? Icons.lock : Icons.swap_vert, size: 18),
             label: Text(labelOf(id), maxLines: 1, overflow: TextOverflow.ellipsis),
-            tooltip: !session.isRunning
+            tooltip: !canLock
                 ? null
                 : session.locks.containsKey(id)
                 ? context.l10n.testSessionLockedTooltip
                 : context.l10n.testSessionLockTooltip,
             selected: session.locks.containsKey(id),
-            onSelected: session.isRunning
+            onSelected: canLock
                 ? (_) => unawaited(TestSessionActions.toggleLock(context, session: session, adjustmentId: id))
                 : null,
           ),

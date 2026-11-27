@@ -6315,6 +6315,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Toca un ajuste para bloquearlo en su valor del último run: se mantiene igual en los siguientes runs y así ves qué marca la diferencia.';
 
   @override
+  String get testSessionLockAfterPattern =>
+      'Todos los ajustes se mueven durante el patrón, así que se pueden bloquear cuando lo termines.';
+
+  @override
   String get testSessionRunsTitle => 'Runs';
 
   @override

@@ -8227,6 +8227,10 @@
   "@testSessionLockInfo": {
     "description": "Hint below the adjustments title of a running session."
   },
+  "testSessionLockAfterPattern": "Every adjustment moves during the pattern, so they can be locked once it is ridden.",
+  "@testSessionLockAfterPattern": {
+    "description": "Hint below the adjustments title of a running Explore session while its pattern is still being ridden: the lock chips are disabled."
+  },
   "testSessionRunsTitle": "Runs",
   "@testSessionRunsTitle": {
     "description": "Section title of the runs of a test session."

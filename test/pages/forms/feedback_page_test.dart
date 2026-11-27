@@ -867,6 +867,36 @@ void main() {
       matching: find.byTooltip(label),
     );
 
+    testWidgets("a run's feedback keeps its run when the time moves outside it", (tester) async {
+      await seedSession(tester);
+      final local = DateTime(2026, 5, 3, 12);
+      await openForm(
+        tester,
+        () => FeedbackPage.add(
+          initialBike: appRepository.bikes[_bikeId],
+          initialDateTimeUtc: local.toUtc(),
+          initialDateTimeLocal: local,
+          run: appRepository.setups['s3'],
+        ),
+      );
+
+      final timeChip = find.widgetWithText(ActionChip, '12:00');
+      await tester.ensureVisible(timeChip);
+      await tester.tap(timeChip);
+      await settle(tester);
+      await tester.tap(find.byTooltip('Switch to text input mode'));
+      await settle(tester);
+      final fields = find.descendant(of: find.byType(TimePickerDialog), matching: find.byType(TextField));
+      await tester.enterText(fields.first, '09');
+      await tester.enterText(fields.last, '00');
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+
+      expect(find.text("This feedback rates 'S3', so pick a time while it was active."), findsOneWidget);
+      expect(find.widgetWithText(ActionChip, '12:00'), findsOneWidget, reason: 'the time stays');
+      expect(find.text('S3'), findsOneWidget, reason: 'rated setup card');
+    });
+
     testWidgets('asks about the goal, not the open issues of the reference', (tester) async {
       await seedSession(tester);
       await openForm(tester, () => addOnMay(3));

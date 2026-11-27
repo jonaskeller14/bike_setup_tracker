@@ -60,6 +60,10 @@ class FeedbackPage extends StatefulWidget {
   final Bike? initialBike;
   final StravaActivity? initialStravaActivity;
 
+  /// The run of a test session this feedback rates, whatever the time: the
+  /// session's next step waits for exactly this run's feedback.
+  final Setup? run;
+
   /// Shared with the setup tile header the form was opened from.
   final String? heroTag;
 
@@ -71,6 +75,7 @@ class FeedbackPage extends StatefulWidget {
     this.initialDateTimeLocal,
     this.initialBike,
     this.initialStravaActivity,
+    this.run,
     this.heroTag,
   });
 
@@ -81,6 +86,7 @@ class FeedbackPage extends StatefulWidget {
     DateTime? initialDateTimeLocal,
     String? heroTag,
     StravaActivity? stravaActivity,
+    Setup? run,
   }) => FeedbackPage._(
     key: key,
     mode: FeedbackPageMode.add,
@@ -88,6 +94,7 @@ class FeedbackPage extends StatefulWidget {
     initialDateTimeUtc: initialDateTimeUtc,
     initialDateTimeLocal: initialDateTimeLocal,
     initialStravaActivity: stravaActivity,
+    run: run,
     heroTag: heroTag,
   );
 
@@ -269,6 +276,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
 
   Setup? _ratedSetup() {
     final appRepository = context.read<AppRepository>();
+    if (widget.run case final run?) return appRepository.setups[run.id] ?? run;
     return appRepository.setups[appRepository.resolveSetupId(bikeId: _bike, atUtc: _selectedDateTimeUtc)];
   }
 
@@ -558,6 +566,15 @@ class _FeedbackPageState extends State<FeedbackPage> {
   }
 
   void _setDateTime(DateTime newDateTimeLocal) {
+    final appRepository = context.read<AppRepository>();
+    // A run's feedback only moves within the run.
+    if (widget.run case final run?
+        when appRepository.resolveSetupId(bikeId: _bike, atUtc: newDateTimeLocal.toUtc()) != run.id) {
+      ScaffoldMessenger.of(context).showAppSnackBar(
+        AppSnackBar.error(context, context.l10n.feedbackFormKeepsRun(run.label(context.l10n))),
+      );
+      return;
+    }
     final previousRatedId = _ratedSetup()?.id;
     setState(() {
       _selectedDateTimeLocal = newDateTimeLocal;

@@ -9865,6 +9865,12 @@ abstract class AppLocalizations {
   /// **'Now rating \'{name}\'.'**
   String feedbackFormNowRating(String name);
 
+  /// Snackbar when the time of a test session run's feedback is moved outside the run: the feedback stays on the run, so the time doesn't change. {name} is the run.
+  ///
+  /// In en, this message translates to:
+  /// **'This feedback rates \'{name}\', so pick a time while it was active.'**
+  String feedbackFormKeepsRun(String name);
+
   /// Snackbar when a changed date leaves the feedback without a setup.
   ///
   /// In en, this message translates to:

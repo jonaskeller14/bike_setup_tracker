@@ -6012,6 +6012,11 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String feedbackFormKeepsRun(String name) {
+    return 'Questo feedback valuta “$name”, quindi scegli un orario in cui era attivo.';
+  }
+
+  @override
   String get feedbackFormNoSetupActive => 'Nessun setup era attivo in quel momento.';
 
   @override

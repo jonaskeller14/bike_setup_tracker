@@ -184,7 +184,7 @@ class TestSessionActions {
     // Every run is rated before the next one, even if only with an empty feedback.
     final latest = runs.lastOrNull;
     if (latest != null && appRepository.feedbacksForSetup(latest.id).isEmpty) {
-      final rated = await FeedbackActions.addFeedbackForSetup(context, setup: latest);
+      final rated = await FeedbackActions.addFeedbackForSetup(context, setup: latest, keepSetup: true);
       if (!rated || !context.mounted) return null;
     }
     final number = runs.length + 1;
@@ -243,7 +243,7 @@ class TestSessionActions {
   static Future<void> addRunFeedback(BuildContext context, {required TestSession session}) {
     final run = context.read<AppRepository>().setupsInSession(session.id).lastOrNull;
     if (run == null) return Future.value();
-    return FeedbackActions.addFeedbackForSetup(context, setup: run);
+    return FeedbackActions.addFeedbackForSetup(context, setup: run, keepSetup: true);
   }
 
   /// Freezes the knob at its value in the run the next one is built from, or

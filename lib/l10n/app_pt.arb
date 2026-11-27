@@ -1627,6 +1627,7 @@
   "feedbackFormPickDate": "Escolher a data do feedback",
   "feedbackFormPickTime": "Escolher a hora do feedback",
   "feedbackFormNowRating": "Agora você está avaliando “{name}”.",
+  "feedbackFormKeepsRun": "Este feedback avalia “{name}”, então escolha um horário em que ele estava ativo.",
   "feedbackFormNoSetupActive": "Nenhum setup estava ativo nesse momento.",
   "feedbackFormInvalid": "Verifique se todos os campos estão preenchidos e válidos.",
   "feedbackFormNoSetupBefore": "Não existe nenhum setup anterior a esta data/hora para a bike selecionada. Crie primeiro um setup.",

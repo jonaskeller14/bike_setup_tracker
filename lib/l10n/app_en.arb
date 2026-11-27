@@ -7789,6 +7789,15 @@
       }
     }
   },
+  "feedbackFormKeepsRun": "This feedback rates '{name}', so pick a time while it was active.",
+  "@feedbackFormKeepsRun": {
+    "description": "Snackbar when the time of a test session run's feedback is moved outside the run: the feedback stays on the run, so the time doesn't change. {name} is the run.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackFormNoSetupActive": "No setup was active at this time.",
   "@feedbackFormNoSetupActive": {
     "description": "Snackbar when a changed date leaves the feedback without a setup."

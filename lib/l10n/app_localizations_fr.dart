@@ -6020,6 +6020,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String feedbackFormKeepsRun(String name) {
+    return 'Ce feedback note « $name » : choisissez un moment où il était actif.';
+  }
+
+  @override
   String get feedbackFormNoSetupActive => 'Aucun setup n’était actif à ce moment.';
 
   @override

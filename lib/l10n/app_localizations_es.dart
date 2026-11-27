@@ -6376,6 +6376,11 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String testSessionStepSettled(String name) {
+    return '$name está valorado. Con todos los ajustes bloqueados, este es tu setup: finaliza la sesión o haz otro run para comprobarlo.';
+  }
+
+  @override
   String testSessionStepRide(String name) {
     return 'Rueda $name y cuenta después cómo fue.';
   }
@@ -6385,6 +6390,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get testSessionEndSession => 'Finalizar sesión';
+
+  @override
+  String get testSessionRideAgain => 'Otro run';
 
   @override
   String testSessionProgressLeft(int count) {
@@ -6432,6 +6440,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get testSessionProgressDone => 'Listo: finaliza la sesión';
+
+  @override
+  String get testSessionProgressSettled => 'No queda nada por ajustar: finaliza la sesión';
 
   @override
   String get testSessionActionsTooltip => 'Acciones de la sesión de pruebas';
@@ -9314,6 +9325,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get suggestionAllLocked => 'Todos los ajustes están bloqueados.';
+
+  @override
+  String get suggestionNoneMovable =>
+      'El método no puede sugerir valores para los ajustes que no están bloqueados. Ajústalos a mano.';
 
   @override
   String get suggestionNotCompare => 'Esta sesión no compara setups.';

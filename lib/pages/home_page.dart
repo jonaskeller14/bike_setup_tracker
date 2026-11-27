@@ -166,14 +166,15 @@ class _HomePageState extends State<HomePage> {
     final bikeId = TestSessionActions.activeBikeId(appRepository);
     final running = bikeId == null ? null : appRepository.runningSessionFor(bikeId);
     if (running != null) {
+      final step = TestSessionActions.stepsFor(appRepository, running, context.l10n).secondary;
       final scheme = Theme.of(context).colorScheme;
       return FloatingActionButton.small(
         heroTag: "testSession",
-        onPressed: () => TestSessionActions.endSession(context, session: running),
-        tooltip: context.l10n.homeTooltipEndTestSession(running.label(context.l10n)),
-        backgroundColor: scheme.errorContainer,
-        foregroundColor: scheme.onErrorContainer,
-        child: const Icon(Icons.stop),
+        onPressed: () => step.run(context),
+        tooltip: step.ends ? context.l10n.homeTooltipEndTestSession(running.label(context.l10n)) : step.label,
+        backgroundColor: step.ends ? scheme.errorContainer : null,
+        foregroundColor: step.ends ? scheme.onErrorContainer : null,
+        child: Icon(step.icon),
       );
     }
     return FloatingActionButton.small(

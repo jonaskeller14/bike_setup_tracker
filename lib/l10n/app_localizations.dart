@@ -10471,6 +10471,12 @@ abstract class AppLocalizations {
   /// **'{name} is rated. Ready for the next run.'**
   String testSessionStepRated(String name);
 
+  /// Next step text of a running test session whose adjustments are all locked, once its latest run has feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is rated. With every adjustment locked, this is your setup: end the session, or ride again to check it.'**
+  String testSessionStepSettled(String name);
+
   /// Next step text when the latest run waits for feedback.
   ///
   /// In en, this message translates to:
@@ -10488,6 +10494,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End session'**
   String get testSessionEndSession;
+
+  /// Button that records one more run of a test session that has nothing left to tune or has found its best run.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride again'**
+  String get testSessionRideAgain;
 
   /// Label under the progress bar of a running test session: the exact number of runs the method still needs.
   ///
@@ -10530,6 +10542,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done — end the session'**
   String get testSessionProgressDone;
+
+  /// Label under the full progress bar of a running test session whose adjustments are all locked: the rider settled on the setup, the method found no best run.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to tune — end the session'**
+  String get testSessionProgressSettled;
 
   /// Tooltip of the menu button of a test session.
   ///
@@ -14796,6 +14814,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every adjustment is locked.'**
   String get suggestionAllLocked;
+
+  /// Why a test session strategy has nothing to propose: the unlocked adjustments are of a kind it can't move, such as multi-select options.
+  ///
+  /// In en, this message translates to:
+  /// **'The method can\'t suggest values for the adjustments that aren\'t locked. Set them by hand.'**
+  String get suggestionNoneMovable;
 
   /// Problem with the data of a test session.
   ///

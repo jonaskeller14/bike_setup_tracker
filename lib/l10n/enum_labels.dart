@@ -441,6 +441,7 @@ extension SuggestionNoteText on SuggestionNote {
       SuggestionNoteKind.noValue => l10n.suggestionNoValue(filled[0], filled[1]),
       SuggestionNoteKind.outOfRange => l10n.suggestionOutOfRange(filled[0], filled[1]),
       SuggestionNoteKind.allLocked => l10n.suggestionAllLocked,
+      SuggestionNoteKind.noneMovable => l10n.suggestionNoneMovable,
       SuggestionNoteKind.notCompare => l10n.suggestionNotCompare,
       SuggestionNoteKind.setupRemoved => l10n.suggestionSetupRemoved,
       SuggestionNoteKind.patternStep => l10n.suggestionPatternStep(filled[0], filled[1], filled[2], filled[3]),

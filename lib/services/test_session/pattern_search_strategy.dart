@@ -45,7 +45,7 @@ class PatternSearchStrategy extends TestSessionStrategy {
   @override
   SessionProgress? estimate(TestSessionHistory history) {
     final (:knobs, :result) = TestSessionStrategy.sessionKnobs(history);
-    if (result != null) return null;
+    if (result != null) return TestSessionStrategy.settledOr(history, result);
 
     final search = _Search.replay(history, knobs);
     final ridden = history.runs.length;

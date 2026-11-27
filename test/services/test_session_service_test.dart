@@ -214,6 +214,33 @@ void main() {
     });
   });
 
+  group('isSettled', () {
+    TestSession running({Map<String, AdjustmentValue> locks = const {}, TestSessionMethod? method}) => TestSession(
+      bike: 'bike',
+      method: method,
+      adjustmentIds: const ['a', 'b'],
+      locks: locks,
+      startedAtUTC: DateTime.utc(2026, 5, 1),
+      startedAtLocal: DateTime(2026, 5, 1),
+    );
+
+    test('once every adjustment is locked, also in a free session', () {
+      final all = {'a': const StepValue(1), 'b': const StepValue(2)};
+      expect(TestSessionService.isSettled(running(locks: {'a': const StepValue(1)})), isFalse);
+      expect(TestSessionService.isSettled(running(locks: all)), isTrue);
+      expect(TestSessionService.isSettled(running(locks: all, method: const PatternSearch())), isTrue);
+    });
+
+    test('never for a Compare session', () {
+      expect(
+        TestSessionService.isSettled(
+          running(locks: {'a': const StepValue(1), 'b': const StepValue(2)}, method: const Tournament(candidateSetupIds: [])),
+        ),
+        isFalse,
+      );
+    });
+  });
+
   group('canResume', () {
     final ended = session(ended: true);
 

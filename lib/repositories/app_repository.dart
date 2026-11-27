@@ -1171,6 +1171,13 @@ class AppRepository extends ChangeNotifier {
     return TestSessionStrategy.of(session.method)?.progress(_historyOf(session));
   });
 
+  /// Whether a running session has nothing left to do but end: every knob is
+  /// locked.
+  bool isSessionDone(String sessionId) {
+    final session = _testSessions[sessionId];
+    return session != null && TestSessionService.isSettled(session);
+  }
+
   /// Whether the knobs of a running session may be locked or released now. A
   /// Compare session rides its candidates as they are, so it has nothing to lock.
   bool locksAllowedFor(String sessionId) {

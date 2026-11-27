@@ -20,17 +20,24 @@ class SessionProgress {
   /// run again to confirm it, and ends the session.
   final bool confirming;
 
+  /// Every knob is locked: nothing is left to tune, though no best run was
+  /// found.
+  final bool settled;
+
   const SessionProgress({
     required this.ridden,
     this.pending = false,
     required this.left,
     required this.maxLeft,
     this.confirming = false,
+    this.settled = false,
   }) : assert(ridden > 0 && left >= 0 && (maxLeft == null || maxLeft >= left));
 
   /// Exactly [left] more runs.
   const SessionProgress.exact({required int ridden, required int left, bool confirming = false})
     : this(ridden: ridden, left: left, maxLeft: left, confirming: confirming);
+
+  const SessionProgress.settled({required int ridden}) : this(ridden: ridden, left: 0, maxLeft: 0, settled: true);
 
   bool get isDone => !pending && maxLeft == 0;
   bool get isExact => maxLeft == left;
@@ -44,11 +51,18 @@ class SessionProgress {
     left: math.max(0, left - 1),
     maxLeft: maxLeft == null ? null : math.max(0, maxLeft! - 1),
     confirming: confirming,
+    settled: settled,
   );
 
   /// This estimate while the latest of the [ridden] runs waits for its feedback.
-  SessionProgress get asPending =>
-      SessionProgress(ridden: ridden, pending: true, left: left, maxLeft: maxLeft, confirming: confirming);
+  SessionProgress get asPending => SessionProgress(
+    ridden: ridden,
+    pending: true,
+    left: left,
+    maxLeft: maxLeft,
+    confirming: confirming,
+    settled: settled,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -57,13 +71,14 @@ class SessionProgress {
       other.pending == pending &&
       other.left == left &&
       other.maxLeft == maxLeft &&
-      other.confirming == confirming;
+      other.confirming == confirming &&
+      other.settled == settled;
 
   @override
-  int get hashCode => Object.hash(ridden, pending, left, maxLeft, confirming);
+  int get hashCode => Object.hash(ridden, pending, left, maxLeft, confirming, settled);
 
   @override
   String toString() =>
       'SessionProgress($ridden ridden${pending ? ', pending' : ''}, '
-      '$left–${maxLeft ?? '∞'} left${confirming ? ', confirming' : ''})';
+      '$left–${maxLeft ?? '∞'} left${confirming ? ', confirming' : ''}${settled ? ', settled' : ''})';
 }

@@ -5,13 +5,13 @@ import 'package:provider/provider.dart';
 
 import '../l10n/entity_names.dart';
 import '../l10n/l10n.dart';
-import '../models/feedback/ride_feedback.dart';
 import '../models/feedback/test_session.dart';
 import '../repositories/app_repository.dart';
 import '../utils/test_session_actions.dart';
 
 /// The one step a running session waits for: feedback on its latest run, then
-/// the next run. Saving an empty feedback skips the questions.
+/// the next run, and ending once nothing is left to do. Saving an empty
+/// feedback skips the questions.
 class TestSessionNextStep extends StatelessWidget {
   final TestSession session;
 
@@ -24,6 +24,7 @@ class TestSessionNextStep extends StatelessWidget {
     final latest = appRepository.setupsInSession(session.id).lastOrNull;
     // Without runs (all removed) the next run starts the session over.
     final rated = latest == null || appRepository.feedbacksForSetup(latest.id).isNotEmpty;
+    final (:primary, :secondary) = TestSessionActions.stepsFor(appRepository, session, context.l10n);
     final theme = Theme.of(context);
 
     return Column(
@@ -39,6 +40,7 @@ class TestSessionNextStep extends StatelessWidget {
               child: Text(
                 switch (latest) {
                   null => context.l10n.testSessionStepNoRuns,
+                  _ when rated && primary.ends => context.l10n.testSessionStepSettled(latest.label(context.l10n)),
                   _ when rated => context.l10n.testSessionStepRated(latest.label(context.l10n)),
                   _ => context.l10n.testSessionStepRide(latest.label(context.l10n)),
                 },
@@ -51,21 +53,14 @@ class TestSessionNextStep extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (rated)
-              FilledButton.icon(
-                onPressed: () => unawaited(TestSessionActions.addRun(context, session: session)),
-                icon: const Icon(Icons.add),
-                label: Text(context.l10n.testSessionNextRun),
-              )
-            else
-              FilledButton.icon(
-                onPressed: () => unawaited(TestSessionActions.addRunFeedback(context, session: session)),
-                icon: const Icon(RideFeedback.iconData),
-                label: Text(context.l10n.feedbackAddButton),
-              ),
+            FilledButton.icon(
+              onPressed: () => unawaited(primary.run(context)),
+              icon: Icon(primary.icon),
+              label: Text(rated ? primary.label : context.l10n.feedbackAddButton),
+            ),
             TextButton(
-              onPressed: () => unawaited(TestSessionActions.endSession(context, session: session)),
-              child: Text(context.l10n.testSessionEndSession),
+              onPressed: () => unawaited(secondary.run(context)),
+              child: Text(secondary.label),
             ),
           ],
         ),

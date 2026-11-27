@@ -6355,6 +6355,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String testSessionStepSettled(String name) {
+    return '$name is rated. With every adjustment locked, this is your setup: end the session, or ride again to check it.';
+  }
+
+  @override
   String testSessionStepRide(String name) {
     return 'Ride $name, then tell how it went.';
   }
@@ -6364,6 +6369,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get testSessionEndSession => 'End session';
+
+  @override
+  String get testSessionRideAgain => 'Ride again';
 
   @override
   String testSessionProgressLeft(int count) {
@@ -6411,6 +6419,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get testSessionProgressDone => 'Done — end the session';
+
+  @override
+  String get testSessionProgressSettled => 'Nothing left to tune — end the session';
 
   @override
   String get testSessionActionsTooltip => 'Test session actions';
@@ -9278,6 +9289,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get suggestionAllLocked => 'Every adjustment is locked.';
+
+  @override
+  String get suggestionNoneMovable =>
+      'The method can\'t suggest values for the adjustments that aren\'t locked. Set them by hand.';
 
   @override
   String get suggestionNotCompare => 'This session does not compare setups.';

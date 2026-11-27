@@ -6392,6 +6392,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String testSessionStepSettled(String name) {
+    return '$name est noté. Tous les réglages sont verrouillés, c’est votre setup : mettez fin à la session ou refaites un run pour le vérifier.';
+  }
+
+  @override
   String testSessionStepRide(String name) {
     return 'Roulez $name, puis dites comment ça s’est passé.';
   }
@@ -6401,6 +6406,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get testSessionEndSession => 'Terminer la session';
+
+  @override
+  String get testSessionRideAgain => 'Refaire un run';
 
   @override
   String testSessionProgressLeft(int count) {
@@ -6448,6 +6456,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get testSessionProgressDone => 'Terminé : mettez fin à la session';
+
+  @override
+  String get testSessionProgressSettled => 'Plus rien à régler : mettez fin à la session';
 
   @override
   String get testSessionActionsTooltip => 'Actions de la session de test';
@@ -9337,6 +9348,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get suggestionAllLocked => 'Tous les réglages sont verrouillés.';
+
+  @override
+  String get suggestionNoneMovable =>
+      'La méthode ne peut pas suggérer de valeurs pour les réglages non verrouillés. Réglez-les à la main.';
 
   @override
   String get suggestionNotCompare => 'Cette session ne compare pas de setups.';

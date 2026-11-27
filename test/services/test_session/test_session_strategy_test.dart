@@ -105,6 +105,28 @@ void main() {
       );
     });
 
+    test('the free knobs are of a kind the method cannot move', () {
+      final tokens = CategoricalAdjustment(
+        id: 't',
+        name: 't',
+        notes: null,
+        unit: null,
+        options: const {'A', 'B'},
+        multiSelect: true,
+      );
+
+      expect(
+        strategy.propose(
+          history(
+            session: testSession(method: const PatternSearch(), knobs: ['a', 't'], locks: {'a': const StepValue(10)}),
+            adjustments: {'a': stepKnob('a'), 't': tokens},
+            values: {'a': const StepValue(10), 't': CategoricalValue(const ['A'])},
+          ),
+        ),
+        const NoSuggestion(SuggestionNote(SuggestionNoteKind.noneMovable)),
+      );
+    });
+
     test('a knob that is no longer installed', () {
       expect(strategy.propose(history(adjustments: const {})), isA<InvalidData>());
     });

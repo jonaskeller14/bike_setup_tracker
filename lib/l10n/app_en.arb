@@ -8306,6 +8306,15 @@
       }
     }
   },
+  "testSessionStepSettled": "{name} is rated. With every adjustment locked, this is your setup: end the session, or ride again to check it.",
+  "@testSessionStepSettled": {
+    "description": "Next step text of a running test session whose adjustments are all locked, once its latest run has feedback.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionStepRide": "Ride {name}, then tell how it went.",
   "@testSessionStepRide": {
     "description": "Next step text when the latest run waits for feedback.",
@@ -8322,6 +8331,10 @@
   "testSessionEndSession": "End session",
   "@testSessionEndSession": {
     "description": "Button that ends a test session."
+  },
+  "testSessionRideAgain": "Ride again",
+  "@testSessionRideAgain": {
+    "description": "Button that records one more run of a test session that has nothing left to tune or has found its best run."
   },
   "testSessionProgressLeft": "{count, plural, =1{1 more run} other{{count} more runs}}",
   "@testSessionProgressLeft": {
@@ -8373,6 +8386,10 @@
   "testSessionProgressDone": "Done — end the session",
   "@testSessionProgressDone": {
     "description": "Label under the full progress bar of a running test session whose method has its result."
+  },
+  "testSessionProgressSettled": "Nothing left to tune — end the session",
+  "@testSessionProgressSettled": {
+    "description": "Label under the full progress bar of a running test session whose adjustments are all locked: the rider settled on the setup, the method found no best run."
   },
   "testSessionActionsTooltip": "Test session actions",
   "@testSessionActionsTooltip": {
@@ -12407,6 +12424,10 @@
   "suggestionAllLocked": "Every adjustment is locked.",
   "@suggestionAllLocked": {
     "description": "Why a test session strategy has nothing to propose."
+  },
+  "suggestionNoneMovable": "The method can't suggest values for the adjustments that aren't locked. Set them by hand.",
+  "@suggestionNoneMovable": {
+    "description": "Why a test session strategy has nothing to propose: the unlocked adjustments are of a kind it can't move, such as multi-select options."
   },
   "suggestionNotCompare": "This session does not compare setups.",
   "@suggestionNotCompare": {

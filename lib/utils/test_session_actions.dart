@@ -25,7 +25,7 @@ import '../widgets/sheets/pick_setup.dart';
 import 'carry_over_actions.dart';
 import 'feedback_actions.dart';
 
-typedef SessionStep = ({String label, IconData icon, Future<void> Function(BuildContext context) run});
+typedef SessionStep = ({String label, IconData icon, bool ends, Future<void> Function(BuildContext context) run});
 
 class TestSessionActions {
   /// The bike new setups and sessions land on: the first one in view.
@@ -41,16 +41,56 @@ class TestSessionActions {
     final bikeId = activeBikeId(appRepository);
     final session = bikeId == null ? null : appRepository.runningSessionFor(bikeId);
     if (session == null) return null;
+    return stepsFor(appRepository, session, l10n).primary;
+  }
 
+  /// What a running [session] waits for, and the other way to go on: feedback
+  /// on its latest run, then the next run, either one with ending as the
+  /// alternative. Once nothing is left to do, ending, with one more run as the
+  /// alternative.
+  static ({SessionStep primary, SessionStep secondary}) stepsFor(
+    AppRepository appRepository,
+    TestSession session,
+    AppLocalizations l10n,
+  ) {
+    final SessionStep end = (
+      label: l10n.testSessionEndSession,
+      icon: Icons.stop,
+      ends: true,
+      run: (context) => endSession(context, session: session),
+    );
     final latest = appRepository.setupsInSession(session.id).lastOrNull;
     if (latest != null && appRepository.feedbacksForSetup(latest.id).isEmpty) {
       return (
-        label: l10n.setupOptionAddFeedback,
-        icon: RideFeedback.iconData,
-        run: (context) => addRunFeedback(context, session: session),
+        primary: (
+          label: l10n.setupOptionAddFeedback,
+          icon: RideFeedback.iconData,
+          ends: false,
+          run: (context) => addRunFeedback(context, session: session),
+        ),
+        secondary: end,
       );
     }
-    return (label: l10n.testSessionNextRun, icon: Icons.add, run: (context) => addRun(context, session: session));
+    if (latest != null && appRepository.isSessionDone(session.id)) {
+      return (
+        primary: end,
+        secondary: (
+          label: l10n.testSessionRideAgain,
+          icon: Icons.add,
+          ends: false,
+          run: (context) => addRun(context, session: session),
+        ),
+      );
+    }
+    return (
+      primary: (
+        label: l10n.testSessionNextRun,
+        icon: Icons.add,
+        ends: false,
+        run: (context) => addRun(context, session: session),
+      ),
+      secondary: end,
+    );
   }
 
   /// Opens the create form, then the form of the first run: a copy of the

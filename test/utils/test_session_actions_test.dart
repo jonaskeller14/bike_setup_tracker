@@ -583,6 +583,15 @@ void main() {
       expect(find.byType(FeedbackPage), findsOneWidget);
     });
 
+    testWidgets('with every adjustment locked, ending is the next step and another run the alternative', (tester) async {
+      await seed(tester, session: session(locks: {_reboundId: const StepValue(5)}), runs: [run(1)]);
+
+      final (:primary, :secondary) = TestSessionActions.stepsFor(appRepository, session(), englishL10n);
+      expect((primary.label, primary.ends), ('End session', true));
+      expect((secondary.label, secondary.ends), ('Ride again', false));
+      expect(TestSessionActions.nextStepFor(appRepository, englishL10n)!.label, 'End session');
+    });
+
     testWidgets('there is no next step without a running session', (tester) async {
       await seed(tester, session: session(ended: true), runs: [run(1)]);
 

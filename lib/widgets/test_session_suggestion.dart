@@ -20,8 +20,8 @@ import 'lists/adjustment_compact_display/adjustment_compact_display_list.dart';
 
 /// Below the runs of a session: the run the strategy suggests next as a ghost
 /// item, the best run once nothing is left to try, or what blocks the
-/// strategy. Nothing while it waits for feedback or for a free session. An
-/// ended session keeps only its result.
+/// strategy, such as locks on every adjustment. Nothing while it waits for
+/// feedback. An ended session keeps only its result.
 class TestSessionSuggestion extends StatelessWidget {
   final TestSession session;
 
@@ -32,6 +32,15 @@ class TestSessionSuggestion extends StatelessWidget {
     final appRepository = context.watch<AppRepository>();
     final theme = Theme.of(context);
     final runs = appRepository.setupsInSession(session.id);
+    // A free session has no strategy to say so.
+    if (session.isRunning && TestSessionService.isSettled(session)) {
+      return _notice(
+        context,
+        icon: Icons.lock_outline,
+        color: theme.colorScheme.primary,
+        text: context.l10n.suggestionAllLocked,
+      );
+    }
 
     return switch (appRepository.suggestionFor(session.id)) {
       final Proposal proposal when session.isRunning && runs.isNotEmpty => _ghostRun(context, appRepository, proposal),
@@ -48,6 +57,12 @@ class TestSessionSuggestion extends StatelessWidget {
           _ => context.l10n.testSessionConvergedCompare,
         },
         drift: drift,
+      ),
+      NoSuggestion(:final reason) when session.isRunning && reason.kind == SuggestionNoteKind.noneMovable => _notice(
+        context,
+        icon: Icons.info_outline,
+        color: theme.colorScheme.onSurfaceVariant,
+        text: reason.text(context.l10n),
       ),
       InvalidData(:final error) when session.isRunning => _notice(
         context,

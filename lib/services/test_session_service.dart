@@ -142,6 +142,14 @@ class TestSessionService {
     return session.adjustmentIds.toSet().difference(session.locks.keys.toSet());
   }
 
+  /// Whether the rider locked every adjustment of a running [session], so
+  /// nothing is left to tune. A Compare session has nothing to lock.
+  static bool isSettled(TestSession session) =>
+      session.isRunning &&
+      session.method is! Tournament &&
+      session.adjustmentIds.isNotEmpty &&
+      session.adjustmentIds.every(session.locks.containsKey);
+
   /// Whether an ended [session] may run again: only while it is still the latest
   /// thing on its bike, so no change slips in between its runs. Setups count from
   /// the session's start, as one can be backdated between the runs, and other

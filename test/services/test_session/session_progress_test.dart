@@ -3,7 +3,9 @@ import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/services/test_session/orthogonal_array_strategy.dart';
+import 'package:bike_setup_tracker/services/test_session/pattern_search_strategy.dart';
 import 'package:bike_setup_tracker/services/test_session/session_progress.dart';
+import 'package:bike_setup_tracker/services/test_session/suggestion_result.dart';
 import 'package:bike_setup_tracker/services/test_session/test_session_strategy.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -103,11 +105,39 @@ void main() {
       );
     });
 
-    test('nothing when every knob is locked', () {
-      final locked = testSession(method: const OrthogonalArray(), knobs: ['a'], locks: {'a': const StepValue(10)});
+    test('settled when every knob is locked', () {
+      for (final method in const [OrthogonalArray(), PatternSearch()]) {
+        final locked = testSession(method: method, knobs: ['a'], locks: {'a': const StepValue(10)});
+        final strategy = TestSessionStrategy.of(method)!;
 
-      expect(strategy.progress(history(1, rated: 1, session: locked)), isNull);
-      expect(strategy.progress(history(1, session: locked)), isNull);
+        final settled = strategy.progress(history(2, rated: 2, session: locked))!;
+        expect(settled, const SessionProgress.settled(ridden: 2));
+        expect(settled.isDone, isTrue);
+        expect(strategy.progress(history(2, rated: 1, session: locked)), settled.asPending);
+      }
+    });
+
+    test('nothing when the free knobs are of a kind the method cannot move', () {
+      final tokens = CategoricalAdjustment(
+        id: 't',
+        name: 't',
+        notes: null,
+        unit: null,
+        options: const {'A', 'B'},
+        multiSelect: true,
+      );
+      final session = testSession(method: const PatternSearch(), knobs: ['a', 't'], locks: {'a': const StepValue(10)});
+
+      final mixed = history(
+        1,
+        rated: 1,
+        session: session,
+        knobs: {'a': stepKnob('a'), 't': tokens},
+        values: (_) => {'a': const StepValue(10), 't': CategoricalValue(const ['A'])},
+      );
+
+      expect(const PatternSearchStrategy().propose(mixed), const NoSuggestion(SuggestionNote(SuggestionNoteKind.noneMovable)));
+      expect(const PatternSearchStrategy().progress(mixed), isNull);
     });
 
     test('nothing for data the strategy cannot use', () {

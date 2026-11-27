@@ -142,6 +142,7 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
   SessionProgress? estimate(TestSessionHistory history) {
     final ridden = history.runs.length;
     return switch (propose(history)) {
+      final NoSuggestion result => TestSessionStrategy.settledOr(history, result),
       Converged() => SessionProgress.exact(ridden: ridden, left: 0),
       Proposal(rationale: SuggestionNote(kind: SuggestionNoteKind.patternStep)) => _duringPattern(history),
       // Then the confirmation.

@@ -6394,6 +6394,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String testSessionStepSettled(String name) {
+    return '$name ist bewertet. Alle Einstellungen sind festgesetzt, das ist dein Setup: Beende die Session oder fahre noch einmal, um es zu prüfen.';
+  }
+
+  @override
   String testSessionStepRide(String name) {
     return 'Fahre $name und erzähle dann, wie es lief.';
   }
@@ -6403,6 +6408,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get testSessionEndSession => 'Session beenden';
+
+  @override
+  String get testSessionRideAgain => 'Noch einmal fahren';
 
   @override
   String testSessionProgressLeft(int count) {
@@ -6450,6 +6458,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get testSessionProgressDone => 'Fertig – Session beenden';
+
+  @override
+  String get testSessionProgressSettled => 'Nichts mehr zu optimieren – Session beenden';
 
   @override
   String get testSessionActionsTooltip => 'Aktionen der Testsession';
@@ -9338,6 +9349,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get suggestionAllLocked => 'Alle Einstellungen sind festgesetzt.';
+
+  @override
+  String get suggestionNoneMovable =>
+      'Für die nicht festgesetzten Einstellungen kann die Methode keine Werte vorschlagen. Setze sie von Hand.';
 
   @override
   String get suggestionNotCompare => 'Diese Session vergleicht keine Setups.';

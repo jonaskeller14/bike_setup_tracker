@@ -243,6 +243,12 @@ abstract class TestSessionStrategy {
   @protected
   SessionProgress? estimate(TestSessionHistory history);
 
+  /// Every knob locked: the rider settled on the setup, so nothing is left.
+  static SessionProgress? settledOr(TestSessionHistory history, SuggestionResult result) =>
+      result == const NoSuggestion(SuggestionNote(SuggestionNoteKind.allLocked))
+      ? SessionProgress.settled(ridden: history.runs.length)
+      : null;
+
   /// Whether knobs may be locked or released now.
   bool locksAllowed(TestSessionHistory history) => true;
 
@@ -266,7 +272,8 @@ abstract class TestSessionStrategy {
 
   /// The session's knobs a strategy can place (see [StrategyKnob.of]), the
   /// locked ones included. Problems with the data come back as
-  /// [InvalidData], and [NoSuggestion] when every knob is locked.
+  /// [InvalidData], and [NoSuggestion] when there is no knob to move: every
+  /// one is locked, or the free ones are of a kind it can't move.
   static ({SessionKnobs knobs, SuggestionResult? result}) sessionKnobs(TestSessionHistory history) {
     final latest = history.runs.last;
     final knobs = <StrategyKnob>[];
@@ -305,7 +312,11 @@ abstract class TestSessionStrategy {
     }
     final sessionKnobs = SessionKnobs(knobs, locked: locked);
     if (sessionKnobs.movable.isEmpty) {
-      return (knobs: sessionKnobs, result: const NoSuggestion(SuggestionNote(SuggestionNoteKind.allLocked)));
+      final allLocked = history.session.adjustmentIds.every(history.session.locks.containsKey);
+      return (
+        knobs: sessionKnobs,
+        result: NoSuggestion(SuggestionNote(allLocked ? SuggestionNoteKind.allLocked : SuggestionNoteKind.noneMovable)),
+      );
     }
     return (knobs: sessionKnobs, result: null);
   }

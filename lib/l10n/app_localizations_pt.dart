@@ -6378,6 +6378,11 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String testSessionStepSettled(String name) {
+    return '$name foi avaliado. Com todas as regulagens travadas, este é o seu setup: encerre a sessão ou faça outro run para conferir.';
+  }
+
+  @override
   String testSessionStepRide(String name) {
     return 'Pedale $name e depois conte como foi.';
   }
@@ -6387,6 +6392,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get testSessionEndSession => 'Encerrar sessão';
+
+  @override
+  String get testSessionRideAgain => 'Mais um run';
 
   @override
   String testSessionProgressLeft(int count) {
@@ -6434,6 +6442,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get testSessionProgressDone => 'Pronto: encerre a sessão';
+
+  @override
+  String get testSessionProgressSettled => 'Nada mais para ajustar: encerre a sessão';
 
   @override
   String get testSessionActionsTooltip => 'Ações da sessão de teste';
@@ -9310,6 +9321,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get suggestionAllLocked => 'Todas as regulagens estão travadas.';
+
+  @override
+  String get suggestionNoneMovable =>
+      'O método não consegue sugerir valores para as regulagens que não estão travadas. Ajuste-as à mão.';
 
   @override
   String get suggestionNotCompare => 'Esta sessão não compara setups.';

@@ -8084,6 +8084,15 @@
   "@testSessionNoAdjustments": {
     "description": "Shown in the adjustment picker when the bike has none."
   },
+  "testSessionNoSuggestedAdjustments": "None of this bike’s adjustments can be suggested. Pick “{free}” to set them by hand.",
+  "@testSessionNoSuggestedAdjustments": {
+    "description": "Shown in the adjustment picker of a Fine-tune or Explore session when the bike only has adjustments the method can't move, such as multi-select options. {free} is the name of the free method.",
+    "placeholders": {
+      "free": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionTooManyAdjustments": "More than {max} adjustments make it hard to tell which one helped. 1–3 work best.",
   "@testSessionTooManyAdjustments": {
     "description": "Warning when many adjustments are picked.",

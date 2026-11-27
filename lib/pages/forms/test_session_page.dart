@@ -234,10 +234,23 @@ class _TestSessionPageState extends State<TestSessionPage> {
     Navigator.of(context).pop();
   }
 
+  /// A strategy can't move every adjustment, so a method change drops the
+  /// picked ones it can't test.
+  void _onMethodChanged(_MethodChoice choice) {
+    final knobs = {for (final knob in _knobs()) knob.adjustment.id: knob.adjustment};
+    setState(() {
+      _choice = choice;
+      _knobIds.removeWhere((id) => knobs[id] != null && !TestSessionService.canTest(knobs[id]!, choice.method));
+    });
+    _knobsChanged();
+  }
+
   /// Closing the sheet keeps the selection: the page follows every tick.
   Future<void> _pickKnobs() {
     // The rider's attributes can't be tuned between runs.
-    final groups = groupBy(_knobs().where((knob) => !knob.isRider), (knob) => knob.ownerId).values.toList();
+    final bikeKnobs = _knobs().where((knob) => !knob.isRider).toList();
+    final testable = bikeKnobs.where((knob) => TestSessionService.canTest(knob.adjustment, _choice.method));
+    final groups = groupBy(testable, (knob) => knob.ownerId).values.toList();
     final hierarchy = context.read<AppRepository>().componentHierarchy;
     final now = DateTime.now().toUtc();
     return showPickAdjustmentsSheet(
@@ -263,7 +276,9 @@ class _TestSessionPageState extends State<TestSessionPage> {
         _knobsChanged();
       },
       warningFor: _tooManyAdjustmentsMessage,
-      emptyHint: context.l10n.testSessionNoAdjustments,
+      emptyHint: bikeKnobs.isEmpty
+          ? context.l10n.testSessionNoAdjustments
+          : context.l10n.testSessionNoSuggestedAdjustments(context.l10n.testSessionMethodFree),
       emptyActionLabel: context.l10n.addComponent,
       onEmptyAction: () => ComponentActions.addComponent(context, initialBike: _bike),
     );
@@ -347,7 +362,7 @@ class _TestSessionPageState extends State<TestSessionPage> {
                 ChoiceChip(
                   label: Text(testSessionMethodLabel(choice.method, context.l10n)),
                   selected: _choice == choice,
-                  onSelected: _isEdit ? null : (_) => setState(() => _choice = choice),
+                  onSelected: _isEdit ? null : (_) => _onMethodChanged(choice),
                 ),
             ],
           ),

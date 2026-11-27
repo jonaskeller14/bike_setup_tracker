@@ -14,6 +14,7 @@ import '../models/setup.dart';
 import '../models/timeline_entry.dart';
 import 'bike_adjustment_column_service.dart';
 import 'setup_carry_over.dart';
+import 'test_session/strategy_knob.dart';
 
 /// An adjustment a test session can tune, with the component or rider it
 /// belongs to.
@@ -49,6 +50,14 @@ class TestSessionService {
   /// A text has no direction to move in, so it can't be tuned.
   static bool isTunable(Adjustment adjustment) =>
       adjustment is! TextAdjustment && adjustment is! DurationAdjustment;
+
+  /// Whether a session with [method] can test [adjustment]: Fine-tune and
+  /// Explore only take the knobs their strategy can move (see
+  /// [StrategyKnob.of]), a free session any tunable one.
+  static bool canTest(Adjustment adjustment, TestSessionMethod? method) => switch (method) {
+    PatternSearch() || OrthogonalArray() => StrategyKnob.of(adjustment) != null,
+    _ => isTunable(adjustment),
+  };
 
   /// The tunable adjustments of the bike's components and its rider.
   static List<TestSessionKnob> knobsFor({required Iterable<Component> bikeComponents, Person? rider}) {

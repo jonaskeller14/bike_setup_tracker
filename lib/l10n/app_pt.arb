@@ -1684,6 +1684,7 @@
   "testSessionErrRecordSetup": "Registre primeiro um setup. O primeiro run parte do setup atual da bike.",
   "testSessionPickAdjustmentsTitle": "Regulagens a testar",
   "testSessionNoAdjustments": "Esta bike não tem regulagens.",
+  "testSessionNoSuggestedAdjustments": "Nenhuma regulagem desta bike pode ser sugerida. Escolha “{free}” para ajustá-las à mão.",
   "testSessionTooManyAdjustments": "Com mais de {max} regulagens, fica difícil saber qual ajudou. De 1 a 3 funcionam melhor.",
   "testSessionTooManySetups": "Cada setup é comparado com todos os outros, então {count} setups exigem cerca de {comparisons} comparações. {max} ou menos funcionam melhor.",
   "testSessionPickSetupsTitle": "Setups a comparar",

@@ -1684,6 +1684,7 @@
   "testSessionErrRecordSetup": "Registra primero un setup. El primer run parte del setup actual de la bici.",
   "testSessionPickAdjustmentsTitle": "Ajustes que probar",
   "testSessionNoAdjustments": "Esta bici no tiene ajustes.",
+  "testSessionNoSuggestedAdjustments": "No se puede sugerir ninguno de los ajustes de esta bici. Elige «{free}» para ajustarlos a mano.",
   "testSessionTooManyAdjustments": "Con más de {max} ajustes es difícil saber cuál ha ayudado. Lo ideal son 1–3.",
   "testSessionTooManySetups": "Cada setup se compara con todos los demás, así que {count} setups requieren unas {comparisons} comparaciones. Lo ideal son {max} o menos.",
   "testSessionPickSetupsTitle": "Setups que comparar",

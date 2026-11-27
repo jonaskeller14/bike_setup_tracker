@@ -94,6 +94,28 @@ void main() {
     });
   });
 
+  group('canTest', () {
+    final tokens = CategoricalAdjustment(
+      name: 'Tokens',
+      notes: null,
+      unit: null,
+      options: const {'A', 'B'},
+      multiSelect: true,
+    );
+
+    test('Fine-tune and Explore take only what their strategy can move', () {
+      for (final method in const [PatternSearch(), OrthogonalArray()]) {
+        expect(TestSessionService.canTest(step('rebound'), method), isTrue);
+        expect(TestSessionService.canTest(tokens, method), isFalse);
+      }
+    });
+
+    test('a free session takes any tunable adjustment', () {
+      expect(TestSessionService.canTest(tokens, null), isTrue);
+      expect(TestSessionService.canTest(TextAdjustment(name: 'Note', notes: null, unit: null), null), isFalse);
+    });
+  });
+
   group('differencesBetween', () {
     Installation onBike(int day) =>
         BikeInstallation(bikeId: 'bike', dateTimeUTC: DateTime.utc(2026, 1, day), dateTimeLocal: DateTime(2026, 1, day));

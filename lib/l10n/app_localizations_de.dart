@@ -6229,6 +6229,11 @@ class AppLocalizationsDe extends AppLocalizations {
   String get testSessionNoAdjustments => 'Dieses Bike hat keine Einstellungen.';
 
   @override
+  String testSessionNoSuggestedAdjustments(String free) {
+    return 'Keine der Einstellungen dieses Bikes kann vorgeschlagen werden. Wähle „$free“, um sie von Hand zu setzen.';
+  }
+
+  @override
   String testSessionTooManyAdjustments(int max) {
     return 'Mehr als $max Einstellungen machen es schwer zu erkennen, welche geholfen hat. 1–3 funktionieren am besten.';
   }

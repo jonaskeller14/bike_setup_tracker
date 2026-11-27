@@ -10207,6 +10207,12 @@ abstract class AppLocalizations {
   /// **'This bike has no adjustments.'**
   String get testSessionNoAdjustments;
 
+  /// Shown in the adjustment picker of a Fine-tune or Explore session when the bike only has adjustments the method can't move, such as multi-select options. {free} is the name of the free method.
+  ///
+  /// In en, this message translates to:
+  /// **'None of this bike’s adjustments can be suggested. Pick “{free}” to set them by hand.'**
+  String testSessionNoSuggestedAdjustments(String free);
+
   /// Warning when many adjustments are picked.
   ///
   /// In en, this message translates to:

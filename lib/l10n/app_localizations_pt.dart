@@ -6477,6 +6477,9 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get testSessionApplyBest => 'Aplicar o melhor setup';
+
+  @override
   String get testSessionResume => 'Retomar';
 
   @override

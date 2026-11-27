@@ -10591,6 +10591,12 @@ abstract class AppLocalizations {
   /// **'Test session \'{name}\' ended.'**
   String testSessionEndedSnack(String name);
 
+  /// Button on the result of a test session and in the snackbar after ending it: records a copy of the best run (or Compare candidate) as a normal setup, dated now. Shown only when the bike's current setup differs from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply best setup'**
+  String get testSessionApplyBest;
+
   /// Menu option that lets an ended test session run again.
   ///
   /// In en, this message translates to:

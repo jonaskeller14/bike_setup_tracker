@@ -6454,6 +6454,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get testSessionApplyBest => 'Apply best setup';
+
+  @override
   String get testSessionResume => 'Resume';
 
   @override

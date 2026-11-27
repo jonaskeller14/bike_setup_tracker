@@ -1748,6 +1748,7 @@
   "testSessionPickNextSetup": "Welches Setup für den nächsten Lauf?",
   "testSessionNoValueToLock": "{run} hat keinen Wert, der für diese Einstellung festgesetzt werden kann.",
   "testSessionEndedSnack": "Testsession „{name}“ beendet.",
+  "testSessionApplyBest": "Bestes Setup übernehmen",
   "testSessionResume": "Fortsetzen",
   "testSessionResumeBlocked": "Nur die neueste Session eines Bikes kann fortgesetzt werden, und nur wenn seitdem kein Setup hinzugekommen ist.",
   "testSessionMovedToTrash": "Testsession „{name}“ in den Papierkorb verschoben.",

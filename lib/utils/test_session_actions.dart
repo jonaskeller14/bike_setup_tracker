@@ -18,12 +18,14 @@ import '../pages/forms/test_session_page.dart';
 import '../repositories/app_repository.dart';
 import '../services/setup_carry_over.dart';
 import '../services/test_session/suggestion_result.dart';
+import '../services/test_session/test_session_strategy.dart';
 import '../services/test_session_service.dart';
 import '../widgets/app_snackbar.dart';
 import '../widgets/dialogs/confirmation.dart';
 import '../widgets/sheets/pick_setup.dart';
 import 'carry_over_actions.dart';
 import 'feedback_actions.dart';
+import 'setup_actions.dart';
 
 typedef SessionStep = ({String label, IconData icon, bool ends, Future<void> Function(BuildContext context) run});
 
@@ -271,10 +273,15 @@ class TestSessionActions {
     await appRepository.setTestSessionLock(session, adjustmentId, value);
   }
 
+  /// Ends [session]. With a best run the bike isn't on, the snackbar offers
+  /// to apply it instead of the undo: the session has its result.
   static Future<void> endSession(BuildContext context, {required TestSession session}) async {
     final appRepository = context.read<AppRepository>();
     final messenger = ScaffoldMessenger.of(context);
+    // The snackbar outlives the sheet it may be tapped from.
+    final navigator = Navigator.of(context);
     final l10n = context.l10n;
+    final best = bestToApply(appRepository, session);
 
     await appRepository.endTestSession(session);
     unawaited(HapticFeedback.successNotification());
@@ -285,12 +292,43 @@ class TestSessionActions {
         context,
         l10n.testSessionEndedSnack(session.label(l10n)),
         duration: const Duration(seconds: 5),
-        action: AppSnackBarAction(
-          label: l10n.undo,
-          onPressed: () async => appRepository.editTestSession(session),
-        ),
+        action: best == null
+            ? AppSnackBarAction(label: l10n.undo, onPressed: () async => appRepository.editTestSession(session))
+            : AppSnackBarAction(
+                label: l10n.testSessionApplyBest,
+                onPressed: () async {
+                  if (navigator.mounted) await SetupActions.restoreCopy(navigator.context, setup: best);
+                },
+              ),
       ),
     );
+  }
+
+  /// The best run (or Compare candidate) of [session] once its method found
+  /// one, unless the bike's current setup has its values already: Compare
+  /// often ends on another candidate, and Explore on the baseline.
+  static Setup? bestToApply(AppRepository appRepository, TestSession session) {
+    final result = appRepository.suggestionFor(session.id);
+    final best = result is Converged ? appRepository.setups[result.bestSetupId] : null;
+    if (best == null) return null;
+    final current = appRepository.setups[appRepository.resolveSetupId(bikeId: best.bike, atUtc: DateTime.now().toUtc())];
+    if (current != null && TestSessionHistory.differingIds(current, best).isEmpty) return null;
+    return best;
+  }
+
+  /// Ends [session] if it still runs, then records a copy of its best run as
+  /// a normal setup dated now, so the bike is on it.
+  static Future<void> applyBestSetup(BuildContext context, {required TestSession session}) async {
+    final appRepository = context.read<AppRepository>();
+    final best = bestToApply(appRepository, session);
+    if (best == null) return;
+    final current = appRepository.testSessions[session.id] ?? session;
+    if (current.isRunning) {
+      await appRepository.endTestSession(current);
+      unawaited(HapticFeedback.successNotification());
+    }
+    if (!context.mounted) return;
+    await SetupActions.restoreCopy(context, setup: best);
   }
 
   static Future<void> resumeSession(BuildContext context, {required TestSession session}) async {

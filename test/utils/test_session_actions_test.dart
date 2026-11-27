@@ -606,6 +606,51 @@ void main() {
       await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
       expect(find.text('Run 1 is the best. End the session, or ride again to check it.'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'End session'), findsOneWidget);
+      // The last run rode run 1 again, so the bike is on the best setup already.
+      expect(find.text('Apply best setup'), findsNothing);
+    });
+
+    group('apply best setup', () {
+      // Fine-tune polls ±3, ±2 and ±1 around run 1, none better, then rides run 1 again.
+      final converged = [for (final (i, rebound) in const [5, 8, 2, 7, 3, 6, 4, 5].indexed) run(i + 1, rebound: rebound)];
+      final later = Setup(
+        id: 'later',
+        name: 'Later',
+        datetime: DateTime(2026, 5, 3).toUtc(),
+        datetimeLocal: DateTime(2026, 5, 3),
+        tags: const {},
+        bike: _bikeId,
+        person: null,
+        bikeAdjustmentValues: const {_reboundId: StepValue(9), _compressionId: StepValue(8)},
+        personAdjustmentValues: const {},
+      );
+
+      testWidgets('records a copy of the best run, dated now, from the result card', (tester) async {
+        await seed(tester, session: session(ended: true), runs: [...converged, later]);
+        expect(TestSessionActions.bestToApply(appRepository, session())?.id, 'r1');
+
+        await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
+        await tester.ensureVisible(find.text('Apply best setup'));
+        await settle(tester);
+        await tester.tap(find.text('Apply best setup'));
+        await settle(tester);
+
+        expect(find.byType(SetupPage), findsOneWidget);
+        final before = appRepository.setups.length;
+        await saveForm(tester, saved: () => appRepository.setups.length == before + 1);
+        final copy = appRepository.setups.values.firstWhere((setup) => setup.sourceSetupId == 'r1');
+        expect(copy.testSessionId, isNull);
+        expect(copy.bikeAdjustmentValues[_reboundId], const StepValue(5));
+        expect(DateTime.now().toUtc().difference(copy.datetime).inMinutes, 0);
+      });
+
+      testWidgets('the snackbar after ending offers it in place of the undo', (tester) async {
+        await seed(tester, session: session(), runs: [...converged, later]);
+        await pumpButton(tester, (context) => TestSessionActions.endSession(context, session: session()));
+
+        expect(find.widgetWithText(SnackBarAction, 'Apply best setup'), findsOneWidget);
+        expect(find.widgetWithText(SnackBarAction, 'UNDO'), findsNothing);
+      });
     });
 
     testWidgets('there is no next step without a running session', (tester) async {

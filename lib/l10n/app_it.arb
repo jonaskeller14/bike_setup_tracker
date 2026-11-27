@@ -1748,6 +1748,7 @@
   "testSessionPickNextSetup": "Quale setup per il prossimo run?",
   "testSessionNoValueToLock": "{run} non ha un valore da bloccare per questa regolazione.",
   "testSessionEndedSnack": "Sessione di test “{name}” terminata.",
+  "testSessionApplyBest": "Applica il setup migliore",
   "testSessionResume": "Riprendi",
   "testSessionResumeBlocked": "Si può riprendere solo l’ultima sessione di una bici, e solo se da allora non è stato aggiunto alcun setup.",
   "testSessionMovedToTrash": "Sessione di test “{name}” spostata nel cestino.",

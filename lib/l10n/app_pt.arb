@@ -1748,6 +1748,7 @@
   "testSessionPickNextSetup": "Qual setup para o próximo run?",
   "testSessionNoValueToLock": "{run} não tem valor para travar nesta regulagem.",
   "testSessionEndedSnack": "Sessão de teste “{name}” encerrada.",
+  "testSessionApplyBest": "Aplicar o melhor setup",
   "testSessionResume": "Retomar",
   "testSessionResumeBlocked": "Só é possível retomar a sessão mais recente de uma bike, e apenas se nenhum setup tiver sido adicionado desde então.",
   "testSessionMovedToTrash": "Sessão de teste “{name}” movida para a lixeira.",

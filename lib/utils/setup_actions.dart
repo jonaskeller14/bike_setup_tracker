@@ -98,7 +98,13 @@ class SetupActions {
       return TestSessionActions.addRun(context, session: session, source: setup);
     }
     if (!await TestSessionActions.ensureNoRunningSession(context, bikeId: setup.bike) || !context.mounted) return null;
+    return restoreCopy(context, setup: setup);
+  }
 
+  /// The form of a copy of [setup] stamped now, which records it as a normal
+  /// setup. The caller makes sure no session runs on the bike.
+  static Future<Setup?> restoreCopy(BuildContext context, {required Setup setup}) async {
+    final appRepository = context.read<AppRepository>();
     final carryOver = await CarryOverActions.confirm(context, setup: setup);
     if (!context.mounted) return null;
 

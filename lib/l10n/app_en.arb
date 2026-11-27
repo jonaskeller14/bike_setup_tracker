@@ -8444,6 +8444,10 @@
       }
     }
   },
+  "testSessionApplyBest": "Apply best setup",
+  "@testSessionApplyBest": {
+    "description": "Button on the result of a test session and in the snackbar after ending it: records a copy of the best run (or Compare candidate) as a normal setup, dated now. Shown only when the bike's current setup differs from it."
+  },
   "testSessionResume": "Resume",
   "@testSessionResume": {
     "description": "Menu option that lets an ended test session run again."

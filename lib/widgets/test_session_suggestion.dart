@@ -57,6 +57,7 @@ class TestSessionSuggestion extends StatelessWidget {
           _ => context.l10n.testSessionConvergedCompare,
         },
         drift: drift,
+        canApply: TestSessionActions.bestToApply(appRepository, session) != null,
       ),
       NoSuggestion(:final reason) when session.isRunning && reason.kind == SuggestionNoteKind.noneMovable => _notice(
         context,
@@ -157,6 +158,7 @@ class TestSessionSuggestion extends StatelessWidget {
     required Setup? run,
     required String summary,
     required bool drift,
+    required bool canApply,
   }) {
     final theme = Theme.of(context);
     final name = best?.label(context.l10n) ?? context.l10n.testSessionBestRunName;
@@ -231,6 +233,16 @@ class TestSessionSuggestion extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              // The bike stays on the session's last run, which isn't always the best.
+              if (canApply)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed: () => unawaited(TestSessionActions.applyBestSetup(context, session: session)),
+                    icon: const Icon(Icons.check),
+                    label: Text(context.l10n.testSessionApplyBest),
+                  ),
                 ),
             ],
           ),

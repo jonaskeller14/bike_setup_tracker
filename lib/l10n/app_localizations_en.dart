@@ -6295,8 +6295,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testSessionEnded => 'Ended';
 
   @override
-  String get testSessionLockInfo =>
-      'Tap an adjustment to lock it at its value in the latest run, so the next runs keep it and you can tell what made the difference.';
+  String testSessionLockInfo(String run) {
+    return 'Tap an adjustment to lock it at its value in $run, the run the next one starts from. The next runs keep it, so you can tell what made the difference.';
+  }
 
   @override
   String get testSessionLockAfterPattern =>
@@ -6324,7 +6325,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testSessionLockedTooltip => 'Locked at its value. Tap to unlock.';
 
   @override
-  String get testSessionLockTooltip => 'Tap to lock it at its value in the latest run.';
+  String testSessionLockTooltip(String run) {
+    return 'Tap to lock it at its value in $run.';
+  }
 
   @override
   String get testSessionNoRuns => 'No runs yet.';
@@ -6436,7 +6439,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testSessionPickNextSetup => 'Which setup for the next run?';
 
   @override
-  String get testSessionNoValueToLock => 'The latest run has no value to lock for this adjustment.';
+  String testSessionNoValueToLock(String run) {
+    return '$run has no value to lock for this adjustment.';
+  }
 
   @override
   String testSessionEndedSnack(String name) {

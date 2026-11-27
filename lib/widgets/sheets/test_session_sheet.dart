@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/adjustment_value_text.dart';
 import '../../l10n/entity_names.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/test_session_text.dart';
@@ -49,6 +50,7 @@ class TestSessionSheetContent extends StatelessWidget {
     }
     final theme = Theme.of(context);
     final runs = appRepository.setupsInSession(session.id);
+    final lockBase = appRepository.lockBaseFor(session.id)?.label(context.l10n) ?? '';
 
     return SafeArea(
       child: Column(
@@ -107,7 +109,7 @@ class TestSessionSheetContent extends StatelessWidget {
                           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                           child: Text(
                             appRepository.locksAllowedFor(session.id)
-                                ? context.l10n.testSessionLockInfo
+                                ? context.l10n.testSessionLockInfo(lockBase)
                                 : context.l10n.testSessionLockAfterPattern,
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                           ),
@@ -208,6 +210,14 @@ class TestSessionSheetContent extends StatelessWidget {
     }
 
     final canLock = appRepository.locksAllowedFor(session.id);
+    final lockBase = appRepository.lockBaseFor(session.id)?.label(context.l10n) ?? '';
+    // A locked chip shows the value the lock holds.
+    String chipLabelOf(String id) {
+      final lock = session.locks[id];
+      if (lock == null) return labelOf(id);
+      return '${labelOf(id)} · ${lock.displayText(context.l10n)}${knobs[id]?.adjustment.unitSuffix() ?? ''}';
+    }
+
     return Wrap(
       spacing: 8,
       runSpacing: 4,
@@ -217,12 +227,12 @@ class TestSessionSheetContent extends StatelessWidget {
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             showCheckmark: false,
             avatar: Icon(session.locks.containsKey(id) ? Icons.lock : Icons.swap_vert, size: 18),
-            label: Text(labelOf(id), maxLines: 1, overflow: TextOverflow.ellipsis),
+            label: Text(chipLabelOf(id), maxLines: 1, overflow: TextOverflow.ellipsis),
             tooltip: !canLock
                 ? null
                 : session.locks.containsKey(id)
                 ? context.l10n.testSessionLockedTooltip
-                : context.l10n.testSessionLockTooltip,
+                : context.l10n.testSessionLockTooltip(lockBase),
             selected: session.locks.containsKey(id),
             onSelected: canLock
                 ? (_) => unawaited(TestSessionActions.toggleLock(context, session: session, adjustmentId: id))

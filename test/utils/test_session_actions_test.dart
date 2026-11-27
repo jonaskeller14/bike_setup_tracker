@@ -895,7 +895,9 @@ void main() {
   });
 
   group('session sheet', () {
-    testWidgets('lists every run as a setup tile, oldest first, and locks an adjustment from its chip', (tester) async {
+    testWidgets('lists every run as a setup tile, oldest first, and locks an adjustment at the best run from its chip', (
+      tester,
+    ) async {
       await seed(tester, session: session(), runs: [run(1), run(2, rebound: 7)]);
       await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
 
@@ -920,8 +922,10 @@ void main() {
       await settle(tester);
       await awaitData(tester, () => appRepository.testSessions['ts']!.locks.isNotEmpty);
 
-      expect(appRepository.testSessions['ts']!.locks, {_reboundId: const StepValue(7)});
-      expect(find.descendant(of: chip, matching: find.byIcon(Icons.lock)), findsOneWidget);
+      // Run 2 didn't beat run 1, so the next run starts from run 1 and the lock holds its value.
+      expect(appRepository.testSessions['ts']!.locks, {_reboundId: const StepValue(5)});
+      final locked = find.widgetWithText(FilterChip, 'Rebound · 5 clicks');
+      expect(find.descendant(of: locked, matching: find.byIcon(Icons.lock)), findsOneWidget);
     });
 
     testWidgets('shows the suggested next run as a ghost item with its changes', (tester) async {

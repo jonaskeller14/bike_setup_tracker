@@ -6318,8 +6318,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get testSessionEnded => 'Encerrada';
 
   @override
-  String get testSessionLockInfo =>
-      'Toque em uma regulagem para travá-la no valor do último run: ela fica igual nos próximos runs e você percebe o que faz a diferença.';
+  String testSessionLockInfo(String run) {
+    return 'Toque em uma regulagem para travá-la no valor de $run, o run de onde parte o próximo. Os próximos runs mantêm esse valor e você percebe o que faz a diferença.';
+  }
 
   @override
   String get testSessionLockAfterPattern =>
@@ -6347,7 +6348,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get testSessionLockedTooltip => 'Travada no valor. Toque para destravar.';
 
   @override
-  String get testSessionLockTooltip => 'Toque para travar no valor do último run.';
+  String testSessionLockTooltip(String run) {
+    return 'Toque para travar no valor de $run.';
+  }
 
   @override
   String get testSessionNoRuns => 'Nenhum run ainda.';
@@ -6459,7 +6462,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get testSessionPickNextSetup => 'Qual setup para o próximo run?';
 
   @override
-  String get testSessionNoValueToLock => 'O último run não tem valor para travar nesta regulagem.';
+  String testSessionNoValueToLock(String run) {
+    return '$run não tem valor para travar nesta regulagem.';
+  }
 
   @override
   String testSessionEndedSnack(String name) {

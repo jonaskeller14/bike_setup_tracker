@@ -244,7 +244,8 @@ class TestSessionActions {
     return FeedbackActions.addFeedbackForSetup(context, setup: run);
   }
 
-  /// Freezes the knob at its value in the latest run, or releases it.
+  /// Freezes the knob at its value in the run the next one is built from, or
+  /// releases it.
   static Future<void> toggleLock(
     BuildContext context, {
     required TestSession session,
@@ -259,10 +260,12 @@ class TestSessionActions {
       await appRepository.setTestSessionLock(session, adjustmentId, null);
       return;
     }
-    final run = appRepository.setupsInSession(session.id).lastOrNull;
+    final run = appRepository.lockBaseFor(session.id);
     final AdjustmentValue? value = run?.bikeAdjustmentValues[adjustmentId] ?? run?.personAdjustmentValues[adjustmentId];
     if (value == null) {
-      messenger.showAppSnackBar(AppSnackBar.error(context, context.l10n.testSessionNoValueToLock));
+      messenger.showAppSnackBar(
+        AppSnackBar.error(context, context.l10n.testSessionNoValueToLock(run?.label(context.l10n) ?? '')),
+      );
       return;
     }
     await appRepository.setTestSessionLock(session, adjustmentId, value);

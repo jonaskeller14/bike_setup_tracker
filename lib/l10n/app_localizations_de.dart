@@ -6334,8 +6334,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get testSessionEnded => 'Beendet';
 
   @override
-  String get testSessionLockInfo =>
-      'Tippe auf eine Einstellung, um sie auf ihrem Wert im letzten Lauf festzusetzen – so bleibt sie in den nächsten Läufen gleich und du erkennst, was den Unterschied macht.';
+  String testSessionLockInfo(String run) {
+    return 'Tippe auf eine Einstellung, um sie auf ihrem Wert in $run festzusetzen, dem Lauf, von dem der nächste ausgeht. Die nächsten Läufe behalten ihn, so erkennst du, was den Unterschied macht.';
+  }
 
   @override
   String get testSessionLockAfterPattern =>
@@ -6363,7 +6364,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get testSessionLockedTooltip => 'Auf diesem Wert festgesetzt. Tippe zum Lösen.';
 
   @override
-  String get testSessionLockTooltip => 'Tippe, um sie auf ihrem Wert im letzten Lauf festzusetzen.';
+  String testSessionLockTooltip(String run) {
+    return 'Tippe, um sie auf ihrem Wert in $run festzusetzen.';
+  }
 
   @override
   String get testSessionNoRuns => 'Noch keine Läufe.';
@@ -6475,8 +6478,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get testSessionPickNextSetup => 'Welches Setup für den nächsten Lauf?';
 
   @override
-  String get testSessionNoValueToLock =>
-      'Der letzte Lauf hat keinen Wert, der für diese Einstellung festgesetzt werden kann.';
+  String testSessionNoValueToLock(String run) {
+    return '$run hat keinen Wert, der für diese Einstellung festgesetzt werden kann.';
+  }
 
   @override
   String testSessionEndedSnack(String name) {

@@ -577,6 +577,7 @@ class AppRepository extends ChangeNotifier {
     if (derived.contains(_Derived.sessionProposals)) {
       _suggestions.clear();
       _progress.clear();
+      _lockBases.clear();
       _strategyReferences.clear();
     }
   }
@@ -1150,10 +1151,11 @@ class AppRepository extends ChangeNotifier {
       _setups.values.where((setup) => setup.testSessionId == sessionId).toList()
         ..sort((a, b) => a.datetime.compareTo(b.datetime));
 
-  /// Lazily built caches behind [suggestionFor], [progressFor] and
-  /// [strategyReferenceFor], dropped on every data change.
+  /// Lazily built caches behind [suggestionFor], [progressFor],
+  /// [lockBaseFor] and [strategyReferenceFor], dropped on every data change.
   final Map<String, SuggestionResult?> _suggestions = {};
   final Map<String, SessionProgress?> _progress = {};
+  final Map<String, String?> _lockBases = {};
   final Map<String, String?> _strategyReferences = {};
 
   /// What the strategy of the session proposes next; null for a free session.
@@ -1170,6 +1172,18 @@ class AppRepository extends ChangeNotifier {
     if (session == null || !session.isRunning) return null;
     return TestSessionStrategy.of(session.method)?.progress(_historyOf(session));
   });
+
+  /// The run whose values new locks of a session hold: the one its strategy
+  /// builds the next run from, otherwise the latest run.
+  Setup? lockBaseFor(String sessionId) {
+    final id = _lockBases.putIfAbsent(sessionId, () {
+      final session = _testSessions[sessionId];
+      if (session == null) return null;
+      final strategy = TestSessionStrategy.of(session.method);
+      return strategy == null ? setupsInSession(sessionId).lastOrNull?.id : strategy.lockBaseId(_historyOf(session));
+    });
+    return _setups[id];
+  }
 
   /// Whether a running session has nothing left to do but end: every knob is
   /// locked.

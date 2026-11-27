@@ -10375,11 +10375,11 @@ abstract class AppLocalizations {
   /// **'Ended'**
   String get testSessionEnded;
 
-  /// Hint below the adjustments title of a running session.
+  /// Hint below the adjustments title of a running session. {run} is the run the next one is built from (the best run in Fine-tune, the first run in Explore, otherwise the latest run).
   ///
   /// In en, this message translates to:
-  /// **'Tap an adjustment to lock it at its value in the latest run, so the next runs keep it and you can tell what made the difference.'**
-  String get testSessionLockInfo;
+  /// **'Tap an adjustment to lock it at its value in {run}, the run the next one starts from. The next runs keep it, so you can tell what made the difference.'**
+  String testSessionLockInfo(String run);
 
   /// Hint below the adjustments title of a running Explore session while its pattern is still being ridden: the lock chips are disabled.
   ///
@@ -10432,8 +10432,8 @@ abstract class AppLocalizations {
   /// Tooltip of an unlocked adjustment chip.
   ///
   /// In en, this message translates to:
-  /// **'Tap to lock it at its value in the latest run.'**
-  String get testSessionLockTooltip;
+  /// **'Tap to lock it at its value in {run}.'**
+  String testSessionLockTooltip(String run);
 
   /// Shown when a test session has no run.
   ///
@@ -10576,8 +10576,8 @@ abstract class AppLocalizations {
   /// Snackbar when locking an adjustment that has no value.
   ///
   /// In en, this message translates to:
-  /// **'The latest run has no value to lock for this adjustment.'**
-  String get testSessionNoValueToLock;
+  /// **'{run} has no value to lock for this adjustment.'**
+  String testSessionNoValueToLock(String run);
 
   /// Snackbar after ending a test session.
   ///

@@ -63,6 +63,15 @@ class PatternSearchStrategy extends TestSessionStrategy {
       ),
     };
   }
+
+  /// The best run, which every next run starts from.
+  @override
+  String? lockBaseId(TestSessionHistory history) {
+    if (history.runs.isEmpty) return null;
+    final (:knobs, :result) = TestSessionStrategy.sessionKnobs(history);
+    if (result != null) return super.lockBaseId(history);
+    return _Search.replay(history, knobs).best.id;
+  }
 }
 
 class _Search {

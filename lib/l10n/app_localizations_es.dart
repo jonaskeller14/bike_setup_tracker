@@ -6316,8 +6316,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get testSessionEnded => 'Finalizada';
 
   @override
-  String get testSessionLockInfo =>
-      'Toca un ajuste para bloquearlo en su valor del último run: se mantiene igual en los siguientes runs y así ves qué marca la diferencia.';
+  String testSessionLockInfo(String run) {
+    return 'Toca un ajuste para bloquearlo en su valor de $run, el run del que parte el siguiente. Los siguientes runs lo mantienen y así ves qué marca la diferencia.';
+  }
 
   @override
   String get testSessionLockAfterPattern =>
@@ -6345,7 +6346,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get testSessionLockedTooltip => 'Bloqueado en su valor. Toca para desbloquearlo.';
 
   @override
-  String get testSessionLockTooltip => 'Toca para bloquearlo en su valor del último run.';
+  String testSessionLockTooltip(String run) {
+    return 'Toca para bloquearlo en su valor de $run.';
+  }
 
   @override
   String get testSessionNoRuns => 'Aún no hay runs.';
@@ -6457,7 +6460,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get testSessionPickNextSetup => '¿Qué setup para el siguiente run?';
 
   @override
-  String get testSessionNoValueToLock => 'El último run no tiene ningún valor que bloquear para este ajuste.';
+  String testSessionNoValueToLock(String run) {
+    return '$run no tiene ningún valor que bloquear para este ajuste.';
+  }
 
   @override
   String testSessionEndedSnack(String name) {

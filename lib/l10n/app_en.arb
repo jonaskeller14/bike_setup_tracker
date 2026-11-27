@@ -8232,9 +8232,14 @@
   "@testSessionEnded": {
     "description": "Meta line of a test session that has ended."
   },
-  "testSessionLockInfo": "Tap an adjustment to lock it at its value in the latest run, so the next runs keep it and you can tell what made the difference.",
+  "testSessionLockInfo": "Tap an adjustment to lock it at its value in {run}, the run the next one starts from. The next runs keep it, so you can tell what made the difference.",
   "@testSessionLockInfo": {
-    "description": "Hint below the adjustments title of a running session."
+    "description": "Hint below the adjustments title of a running session. {run} is the run the next one is built from (the best run in Fine-tune, the first run in Explore, otherwise the latest run).",
+    "placeholders": {
+      "run": {
+        "type": "String"
+      }
+    }
   },
   "testSessionLockAfterPattern": "Every adjustment moves during the pattern, so they can be locked once it is ridden.",
   "@testSessionLockAfterPattern": {
@@ -8268,9 +8273,14 @@
   "@testSessionLockedTooltip": {
     "description": "Tooltip of a locked adjustment chip."
   },
-  "testSessionLockTooltip": "Tap to lock it at its value in the latest run.",
+  "testSessionLockTooltip": "Tap to lock it at its value in {run}.",
   "@testSessionLockTooltip": {
-    "description": "Tooltip of an unlocked adjustment chip."
+    "description": "Tooltip of an unlocked adjustment chip.",
+    "placeholders": {
+      "run": {
+        "type": "String"
+      }
+    }
   },
   "testSessionNoRuns": "No runs yet.",
   "@testSessionNoRuns": {
@@ -8407,9 +8417,14 @@
   "@testSessionPickNextSetup": {
     "description": "Title of the sheet that picks the setup of the next run of a compare session."
   },
-  "testSessionNoValueToLock": "The latest run has no value to lock for this adjustment.",
+  "testSessionNoValueToLock": "{run} has no value to lock for this adjustment.",
   "@testSessionNoValueToLock": {
-    "description": "Snackbar when locking an adjustment that has no value."
+    "description": "Snackbar when locking an adjustment that has no value.",
+    "placeholders": {
+      "run": {
+        "type": "String"
+      }
+    }
   },
   "testSessionEndedSnack": "Test session '{name}' ended.",
   "@testSessionEndedSnack": {

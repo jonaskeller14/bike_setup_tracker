@@ -7,6 +7,7 @@ import '../l10n/entity_names.dart';
 import '../l10n/l10n.dart';
 import '../models/feedback/test_session.dart';
 import '../repositories/app_repository.dart';
+import '../services/test_session/suggestion_result.dart';
 import '../utils/test_session_actions.dart';
 
 /// The one step a running session waits for: feedback on its latest run, then
@@ -25,6 +26,11 @@ class TestSessionNextStep extends StatelessWidget {
     // Without runs (all removed) the next run starts the session over.
     final rated = latest == null || appRepository.feedbacksForSetup(latest.id).isNotEmpty;
     final (:primary, :secondary) = TestSessionActions.stepsFor(appRepository, session, context.l10n);
+    final best = switch (appRepository.suggestionFor(session.id)) {
+      Converged(:final bestSetupId) =>
+        appRepository.setups[bestSetupId]?.label(context.l10n) ?? context.l10n.testSessionBestRunName,
+      _ => null,
+    };
     final theme = Theme.of(context);
 
     return Column(
@@ -35,11 +41,16 @@ class TestSessionNextStep extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 8,
           children: [
-            Icon(rated ? Icons.check_circle_outline : Icons.directions_bike, size: 18, color: theme.colorScheme.primary),
+            Icon(
+              best != null ? Icons.emoji_events_outlined : (rated ? Icons.check_circle_outline : Icons.directions_bike),
+              size: 18,
+              color: theme.colorScheme.primary,
+            ),
             Expanded(
               child: Text(
                 switch (latest) {
                   null => context.l10n.testSessionStepNoRuns,
+                  _ when rated && best != null => context.l10n.testSessionStepConverged(best),
                   _ when rated && primary.ends => context.l10n.testSessionStepSettled(latest.label(context.l10n)),
                   _ when rated => context.l10n.testSessionStepRated(latest.label(context.l10n)),
                   _ => context.l10n.testSessionStepRide(latest.label(context.l10n)),

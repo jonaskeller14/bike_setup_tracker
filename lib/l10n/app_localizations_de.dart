@@ -6402,6 +6402,11 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String testSessionStepConverged(String best) {
+    return '$best ist am besten. Beende die Session oder fahre noch einmal, um es zu prüfen.';
+  }
+
+  @override
   String testSessionStepRide(String name) {
     return 'Fahre $name und erzähle dann, wie es lief.';
   }

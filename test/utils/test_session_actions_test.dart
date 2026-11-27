@@ -16,6 +16,7 @@ import 'package:bike_setup_tracker/pages/forms/setup_page.dart';
 import 'package:bike_setup_tracker/pages/forms/test_session_page.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/subscription_service.dart';
+import 'package:bike_setup_tracker/services/test_session/suggestion_result.dart';
 import 'package:bike_setup_tracker/services/test_session_service.dart';
 import 'package:bike_setup_tracker/theme.dart';
 import 'package:bike_setup_tracker/utils/setup_actions.dart';
@@ -590,6 +591,21 @@ void main() {
       expect((primary.label, primary.ends), ('End session', true));
       expect((secondary.label, secondary.ends), ('Ride again', false));
       expect(TestSessionActions.nextStepFor(appRepository, englishL10n)!.label, 'End session');
+    });
+
+    testWidgets('a converged session promotes ending and names its best run', (tester) async {
+      // Fine-tune polls ±3, ±2 and ±1 around run 1, none better, then rides run 1 again.
+      const rebounds = [5, 8, 2, 7, 3, 6, 4, 5];
+      await seed(tester, session: session(), runs: [for (final (i, rebound) in rebounds.indexed) run(i + 1, rebound: rebound)]);
+      expect(appRepository.suggestionFor('ts'), const Converged(bestSetupId: 'r1'));
+
+      final (:primary, :secondary) = TestSessionActions.stepsFor(appRepository, session(), englishL10n);
+      expect((primary.label, primary.ends), ('End session', true));
+      expect(secondary.label, 'Ride again');
+
+      await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
+      expect(find.text('Run 1 is the best. End the session, or ride again to check it.'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'End session'), findsOneWidget);
     });
 
     testWidgets('there is no next step without a running session', (tester) async {

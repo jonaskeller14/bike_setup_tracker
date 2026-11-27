@@ -8325,6 +8325,15 @@
       }
     }
   },
+  "testSessionStepConverged": "{best} is the best. End the session, or ride again to check it.",
+  "@testSessionStepConverged": {
+    "description": "Next step text of a running test session whose method found its result. {best} is the best run, or for Compare the best setup.",
+    "placeholders": {
+      "best": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionStepRide": "Ride {name}, then tell how it went.",
   "@testSessionStepRide": {
     "description": "Next step text when the latest run waits for feedback.",

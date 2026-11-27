@@ -1729,6 +1729,7 @@
   "testSessionStepNoRuns": "Esta sesión no tiene runs. Registra uno para continuar.",
   "testSessionStepRated": "{name} está valorado. Listo para el siguiente run.",
   "testSessionStepSettled": "{name} está valorado. Con todos los ajustes bloqueados, este es tu setup: finaliza la sesión o haz otro run para comprobarlo.",
+  "testSessionStepConverged": "{best} es el mejor. Finaliza la sesión o haz otro run para comprobarlo.",
   "testSessionStepRide": "Rueda {name} y cuenta después cómo fue.",
   "testSessionNextRun": "Siguiente run",
   "testSessionEndSession": "Finalizar sesión",

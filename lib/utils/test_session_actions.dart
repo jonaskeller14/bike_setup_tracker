@@ -46,8 +46,8 @@ class TestSessionActions {
 
   /// What a running [session] waits for, and the other way to go on: feedback
   /// on its latest run, then the next run, either one with ending as the
-  /// alternative. Once nothing is left to do, ending, with one more run as the
-  /// alternative.
+  /// alternative. Once the best run is found or every knob is locked, ending,
+  /// with one more run as the alternative.
   static ({SessionStep primary, SessionStep secondary}) stepsFor(
     AppRepository appRepository,
     TestSession session,

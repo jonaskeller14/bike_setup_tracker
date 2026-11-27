@@ -10477,6 +10477,12 @@ abstract class AppLocalizations {
   /// **'{name} is rated. With every adjustment locked, this is your setup: end the session, or ride again to check it.'**
   String testSessionStepSettled(String name);
 
+  /// Next step text of a running test session whose method found its result. {best} is the best run, or for Compare the best setup.
+  ///
+  /// In en, this message translates to:
+  /// **'{best} is the best. End the session, or ride again to check it.'**
+  String testSessionStepConverged(String best);
+
   /// Next step text when the latest run waits for feedback.
   ///
   /// In en, this message translates to:

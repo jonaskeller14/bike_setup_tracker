@@ -1729,6 +1729,7 @@
   "testSessionStepNoRuns": "Diese Session hat keine Läufe. Zeichne einen auf, um weiterzumachen.",
   "testSessionStepRated": "{name} ist bewertet. Bereit für den nächsten Lauf.",
   "testSessionStepSettled": "{name} ist bewertet. Alle Einstellungen sind festgesetzt, das ist dein Setup: Beende die Session oder fahre noch einmal, um es zu prüfen.",
+  "testSessionStepConverged": "{best} ist am besten. Beende die Session oder fahre noch einmal, um es zu prüfen.",
   "testSessionStepRide": "Fahre {name} und erzähle dann, wie es lief.",
   "testSessionNextRun": "Nächster Lauf",
   "testSessionEndSession": "Session beenden",

@@ -1185,11 +1185,12 @@ class AppRepository extends ChangeNotifier {
     return _setups[id];
   }
 
-  /// Whether a running session has nothing left to do but end: every knob is
-  /// locked.
+  /// Whether a running session has nothing left to do but end: its method
+  /// found the best run, or every knob is locked.
   bool isSessionDone(String sessionId) {
     final session = _testSessions[sessionId];
-    return session != null && TestSessionService.isSettled(session);
+    if (session == null || !session.isRunning) return false;
+    return TestSessionService.isSettled(session) || suggestionFor(sessionId) is Converged;
   }
 
   /// Whether the knobs of a running session may be locked or released now. A

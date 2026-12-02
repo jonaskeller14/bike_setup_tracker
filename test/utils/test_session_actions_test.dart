@@ -956,6 +956,25 @@ void main() {
       expect(appRepository.testSessions['ts']!.locks, isEmpty);
     });
 
+    testWidgets('a lock can be released while an Explore pattern is ridden', (tester) async {
+      await seed(
+        tester,
+        session: session(method: const OrthogonalArray(), locks: {_reboundId: const StepValue(6)}),
+        runs: [run(1, rebound: 6)],
+      );
+      await pumpButton(
+        tester,
+        (context) => TestSessionActions.toggleLock(
+          context,
+          session: appRepository.testSessions['ts']!,
+          adjustmentId: _reboundId,
+        ),
+      );
+      await awaitData(tester, () => appRepository.testSessions['ts']!.locks.isEmpty);
+
+      expect(appRepository.testSessions['ts']!.locks, isEmpty);
+    });
+
     testWidgets('End session stamps the end without asking, and UNDO resumes it', (tester) async {
       await seed(tester, session: session(), runs: [run(1)]);
       await pumpButton(

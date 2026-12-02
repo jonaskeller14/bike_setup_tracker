@@ -1193,12 +1193,21 @@ class AppRepository extends ChangeNotifier {
     return TestSessionService.isSettled(session) || suggestionFor(sessionId) is Converged;
   }
 
-  /// Whether the knobs of a running session may be locked or released now. A
-  /// Compare session rides its candidates as they are, so it has nothing to lock.
+  /// Whether the knobs of a running session may be locked now. A Compare
+  /// session rides its candidates as they are, so it has nothing to lock.
   bool locksAllowedFor(String sessionId) {
     final session = _testSessions[sessionId];
     if (session == null || !session.isRunning || session.method is Tournament) return false;
     return TestSessionStrategy.of(session.method)?.locksAllowed(_historyOf(session)) ?? true;
+  }
+
+  /// Whether the lock of [adjustmentId] can be toggled now: a lock can always
+  /// be released while the session runs, a new one only when [locksAllowedFor].
+  bool canToggleLockFor(String sessionId, String adjustmentId) {
+    final session = _testSessions[sessionId];
+    if (session == null) return false;
+    if (session.locks.containsKey(adjustmentId)) return session.isRunning;
+    return locksAllowedFor(sessionId);
   }
 
   /// The run the strategy asked [run] to be compared with, replayed from the

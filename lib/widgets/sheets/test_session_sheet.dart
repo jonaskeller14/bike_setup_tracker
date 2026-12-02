@@ -237,7 +237,6 @@ class TestSessionSheetContent extends StatelessWidget {
       );
     }
 
-    final canLock = appRepository.locksAllowedFor(session.id);
     final lockBase = appRepository.setupsInSession(session.id).lastOrNull?.label(context.l10n) ?? '';
     // A locked chip shows the value the lock holds.
     String chipLabelOf(String id) {
@@ -246,27 +245,29 @@ class TestSessionSheetContent extends StatelessWidget {
       return '${labelOf(id)} · ${lock.displayText(context.l10n)}${knobs[id]?.adjustment.unitSuffix() ?? ''}';
     }
 
+    Widget chip(String id) {
+      final canToggle = appRepository.canToggleLockFor(session.id, id);
+      return FilterChip(
+        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        showCheckmark: false,
+        avatar: Icon(session.locks.containsKey(id) ? Icons.lock : Icons.swap_vert, size: 18),
+        label: Text(chipLabelOf(id), maxLines: 1, overflow: TextOverflow.ellipsis),
+        tooltip: !canToggle
+            ? null
+            : session.locks.containsKey(id)
+            ? context.l10n.testSessionLockedTooltip
+            : context.l10n.testSessionLockTooltip(lockBase),
+        selected: session.locks.containsKey(id),
+        onSelected: canToggle
+            ? (_) => unawaited(TestSessionActions.toggleLock(context, session: session, adjustmentId: id))
+            : null,
+      );
+    }
+
     return Wrap(
       spacing: 8,
       runSpacing: 4,
-      children: [
-        for (final id in session.adjustmentIds)
-          FilterChip(
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            showCheckmark: false,
-            avatar: Icon(session.locks.containsKey(id) ? Icons.lock : Icons.swap_vert, size: 18),
-            label: Text(chipLabelOf(id), maxLines: 1, overflow: TextOverflow.ellipsis),
-            tooltip: !canLock
-                ? null
-                : session.locks.containsKey(id)
-                ? context.l10n.testSessionLockedTooltip
-                : context.l10n.testSessionLockTooltip(lockBase),
-            selected: session.locks.containsKey(id),
-            onSelected: canLock
-                ? (_) => unawaited(TestSessionActions.toggleLock(context, session: session, adjustmentId: id))
-                : null,
-          ),
-      ],
+      children: [for (final id in session.adjustmentIds) chip(id)],
     );
   }
 

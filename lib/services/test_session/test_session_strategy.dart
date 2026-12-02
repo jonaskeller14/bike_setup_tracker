@@ -249,7 +249,7 @@ abstract class TestSessionStrategy {
       ? SessionProgress.settled(ridden: history.runs.length)
       : null;
 
-  /// Whether knobs may be locked or released now.
+  /// Whether knobs may be locked now; a lock can always be released.
   bool locksAllowed(TestSessionHistory history) => true;
 
   /// Null for a free session: nothing is proposed.

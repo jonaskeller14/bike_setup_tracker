@@ -314,7 +314,7 @@ class TestSessionActions {
     required String adjustmentId,
   }) async {
     final appRepository = context.read<AppRepository>();
-    if (!appRepository.locksAllowedFor(session.id)) return;
+    if (!appRepository.canToggleLockFor(session.id, adjustmentId)) return;
     final messenger = ScaffoldMessenger.of(context);
     unawaited(HapticFeedback.selectionClick());
 

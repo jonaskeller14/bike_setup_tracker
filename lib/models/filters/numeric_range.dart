@@ -10,6 +10,8 @@ class NumericRange {
 
   bool get isActive => min != null || max != null;
 
+  bool contains(double value) => (min == null || value >= min!) && (max == null || value <= max!);
+
   Map<String, Object?> toJson() => {'min': min, 'max': max};
 
   factory NumericRange.fromJson(Map<String, Object?> json) =>

@@ -173,11 +173,6 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
     return history.runs.length - 1 >= patternRows(knobs).length;
   }
 
-  /// The baseline: the pattern and the estimate move from it, so a lock never
-  /// keeps the confirmation from riding it again.
-  @override
-  String? lockBaseId(TestSessionHistory history) => history.runs.firstOrNull?.id;
-
   /// The rest of the pattern and the confirmation, plus the estimated best
   /// unless it turns out to be a run already ridden. With one knob it always
   /// is: the pattern rides both directions.

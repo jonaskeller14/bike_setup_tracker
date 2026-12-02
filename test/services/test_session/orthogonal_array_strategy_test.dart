@@ -160,12 +160,6 @@ void main() {
         ..comparisons.addAll(from.comparisons);
     }
 
-    test('hold the baseline', () {
-      final simulation = fourKnobs([0.8, -0.8, 0.5, -0.5])..play(maxRuns: 6);
-
-      expect(strategy.lockBaseId(simulation.history), 'r0');
-    });
-
     test('only once the pattern is ridden', () {
       final simulation = fourKnobs([0.8, -0.8, 0.5, -0.5]);
       expect(strategy.locksAllowed(simulation.history), isFalse);

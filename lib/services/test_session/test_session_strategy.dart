@@ -252,10 +252,6 @@ abstract class TestSessionStrategy {
   /// Whether knobs may be locked or released now.
   bool locksAllowed(TestSessionHistory history) => true;
 
-  /// The run whose value a new lock holds: the one the next run is built
-  /// from, so the lock doesn't move it. Null without runs.
-  String? lockBaseId(TestSessionHistory history) => history.runs.lastOrNull?.id;
-
   /// Null for a free session: nothing is proposed.
   static TestSessionStrategy? of(TestSessionMethod? method) => switch (method) {
     PatternSearch() => const PatternSearchStrategy(),

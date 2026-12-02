@@ -6335,7 +6335,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String testSessionLockInfo(String run) {
-    return 'Toque em uma regulagem para travá-la no valor de $run, o run de onde parte o próximo. Os próximos runs mantêm esse valor e você percebe o que faz a diferença.';
+    return 'Toque em uma regulagem para travá-la no valor de $run, o último run. Os próximos runs mantêm esse valor e você percebe o que faz a diferença.';
   }
 
   @override

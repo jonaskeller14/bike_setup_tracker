@@ -1716,7 +1716,7 @@
   "testSessionNameLabel": "Name (optional)",
   "testSessionGone": "Diese Testsession existiert nicht mehr.",
   "testSessionEnded": "Beendet",
-  "testSessionLockInfo": "Tippe auf eine Einstellung, um sie auf ihrem Wert in {run} festzusetzen, dem Lauf, von dem der nächste ausgeht. Die nächsten Läufe behalten ihn, so erkennst du, was den Unterschied macht.",
+  "testSessionLockInfo": "Tippe auf eine Einstellung, um sie auf ihrem Wert in {run} festzusetzen, dem letzten Lauf. Die nächsten Läufe behalten ihn, so erkennst du, was den Unterschied macht.",
   "testSessionLockAfterPattern": "Während des Musters wird jede Einstellung verändert, darum lassen sie sich erst festsetzen, wenn es gefahren ist.",
   "testSessionRunsTitle": "Läufe",
   "testSessionRunTableTitle": "Läufe im Überblick",

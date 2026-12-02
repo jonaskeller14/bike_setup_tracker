@@ -6312,7 +6312,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String testSessionLockInfo(String run) {
-    return 'Tap an adjustment to lock it at its value in $run, the run the next one starts from. The next runs keep it, so you can tell what made the difference.';
+    return 'Tap an adjustment to lock it at its value in $run, the latest run. The next runs keep it, so you can tell what made the difference.';
   }
 
   @override

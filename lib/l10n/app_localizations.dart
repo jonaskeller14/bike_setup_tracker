@@ -10399,10 +10399,10 @@ abstract class AppLocalizations {
   /// **'Ended'**
   String get testSessionEnded;
 
-  /// Hint below the adjustments title of a running session. {run} is the run the next one is built from (the best run in Fine-tune, the first run in Explore, otherwise the latest run).
+  /// Hint below the adjustments title of a running session. {run} is the latest run, whose value a new lock holds.
   ///
   /// In en, this message translates to:
-  /// **'Tap an adjustment to lock it at its value in {run}, the run the next one starts from. The next runs keep it, so you can tell what made the difference.'**
+  /// **'Tap an adjustment to lock it at its value in {run}, the latest run. The next runs keep it, so you can tell what made the difference.'**
   String testSessionLockInfo(String run);
 
   /// Hint below the adjustments title of a running Explore session while its pattern is still being ridden: the lock chips are disabled.

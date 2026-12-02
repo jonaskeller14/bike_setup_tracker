@@ -6349,7 +6349,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String testSessionLockInfo(String run) {
-    return 'Touchez un réglage pour le verrouiller à sa valeur dans $run, le run dont part le suivant. Les runs suivants la gardent, et vous voyez ce qui fait la différence.';
+    return 'Touchez un réglage pour le verrouiller à sa valeur dans $run, le dernier run. Les runs suivants la gardent, et vous voyez ce qui fait la différence.';
   }
 
   @override

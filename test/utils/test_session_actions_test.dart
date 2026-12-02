@@ -1092,7 +1092,7 @@ void main() {
   });
 
   group('session sheet', () {
-    testWidgets('lists every run as a setup tile, oldest first, and locks an adjustment at the best run from its chip', (
+    testWidgets('lists every run as a setup tile, oldest first, and locks an adjustment at the latest run from its chip', (
       tester,
     ) async {
       await seed(tester, session: session(), runs: [run(1), run(2, rebound: 7)]);
@@ -1119,9 +1119,9 @@ void main() {
       await settle(tester);
       await awaitData(tester, () => appRepository.testSessions['ts']!.locks.isNotEmpty);
 
-      // Run 2 didn't beat run 1, so the next run starts from run 1 and the lock holds its value.
-      expect(appRepository.testSessions['ts']!.locks, {_reboundId: const StepValue(5)});
-      final locked = find.widgetWithText(FilterChip, 'Rebound · 5 clicks');
+      // Run 2 didn't beat run 1, but the lock holds what is on the bike: run 2's value.
+      expect(appRepository.testSessions['ts']!.locks, {_reboundId: const StepValue(7)});
+      final locked = find.widgetWithText(FilterChip, 'Rebound · 7 clicks');
       expect(find.descendant(of: locked, matching: find.byIcon(Icons.lock)), findsOneWidget);
     });
 

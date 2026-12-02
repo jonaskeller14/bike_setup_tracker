@@ -177,14 +177,6 @@ void main() {
       );
     });
 
-    test('a lock holds the best run, which the next run starts from', () {
-      final worse = oneKnob(start: 10, optimum: 10)..play(maxRuns: 2);
-      expect(strategy.lockBaseId(worse.history), 'r0');
-
-      final better = oneKnob(start: 2, optimum: 10)..play(maxRuns: 2);
-      expect(strategy.lockBaseId(better.history), 'r1');
-    });
-
     test('a better run that does not hold the lock never becomes the best', () {
       final simulation = Simulation(
         strategy: strategy,

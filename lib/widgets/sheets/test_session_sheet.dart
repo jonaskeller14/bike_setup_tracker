@@ -50,7 +50,7 @@ class TestSessionSheetContent extends StatelessWidget {
     }
     final theme = Theme.of(context);
     final runs = appRepository.setupsInSession(session.id);
-    final lockBase = appRepository.lockBaseFor(session.id)?.label(context.l10n) ?? '';
+    final lockBase = runs.lastOrNull?.label(context.l10n) ?? '';
 
     return SafeArea(
       child: Column(
@@ -238,7 +238,7 @@ class TestSessionSheetContent extends StatelessWidget {
     }
 
     final canLock = appRepository.locksAllowedFor(session.id);
-    final lockBase = appRepository.lockBaseFor(session.id)?.label(context.l10n) ?? '';
+    final lockBase = appRepository.setupsInSession(session.id).lastOrNull?.label(context.l10n) ?? '';
     // A locked chip shows the value the lock holds.
     String chipLabelOf(String id) {
       final lock = session.locks[id];

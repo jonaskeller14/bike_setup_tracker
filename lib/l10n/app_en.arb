@@ -8258,9 +8258,9 @@
   "@testSessionEnded": {
     "description": "Meta line of a test session that has ended."
   },
-  "testSessionLockInfo": "Tap an adjustment to lock it at its value in {run}, the run the next one starts from. The next runs keep it, so you can tell what made the difference.",
+  "testSessionLockInfo": "Tap an adjustment to lock it at its value in {run}, the latest run. The next runs keep it, so you can tell what made the difference.",
   "@testSessionLockInfo": {
-    "description": "Hint below the adjustments title of a running session. {run} is the run the next one is built from (the best run in Fine-tune, the first run in Explore, otherwise the latest run).",
+    "description": "Hint below the adjustments title of a running session. {run} is the latest run, whose value a new lock holds.",
     "placeholders": {
       "run": {
         "type": "String"

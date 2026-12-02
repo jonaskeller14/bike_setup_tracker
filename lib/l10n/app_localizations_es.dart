@@ -6333,7 +6333,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String testSessionLockInfo(String run) {
-    return 'Toca un ajuste para bloquearlo en su valor de $run, el run del que parte el siguiente. Los siguientes runs lo mantienen y así ves qué marca la diferencia.';
+    return 'Toca un ajuste para bloquearlo en su valor de $run, el último run. Los siguientes runs lo mantienen y así ves qué marca la diferencia.';
   }
 
   @override

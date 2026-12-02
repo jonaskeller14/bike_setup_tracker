@@ -380,7 +380,7 @@ void main() {
 
   group('rangeLabel', () {
     String? label(NumericRange range) =>
-        FilterActions.rangeLabel(range, englishL10n, unit: 'km', fromMeters: AppSettings.convertDistanceFromMeters);
+        FilterActions.rangeLabel(range, englishL10n, unit: 'km', fromBase: AppSettings.convertDistanceFromMeters);
 
     test('is null while the range is open at both ends', () {
       expect(label(const NumericRange()), null);

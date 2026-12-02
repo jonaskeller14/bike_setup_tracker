@@ -100,13 +100,13 @@ class FilterActions {
       activity.distance,
       l10n,
       unit: appSettings.distanceUnit,
-      fromMeters: AppSettings.convertDistanceFromMeters,
+      fromBase: AppSettings.convertDistanceFromMeters,
     );
     final elevationGainLabel = rangeLabel(
       activity.elevationGain,
       l10n,
       unit: appSettings.altitudeUnit,
-      fromMeters: AppSettings.convertElevationFromMeters,
+      fromBase: AppSettings.convertElevationFromMeters,
     );
     final layers = availableLayers(sections, appSettings: appSettings, stravaActive: stravaActive);
 
@@ -125,17 +125,17 @@ class FilterActions {
     ];
   }
 
-  /// [range] (in metres) in the user's [unit]: "10–50 km", "≥ 10 km" or
-  /// "≤ 50 km". `null` while the range is open at both ends.
+  /// [range] (in a base unit such as metres) in the user's [unit]: "10–50 km",
+  /// "≥ 10 km" or "≤ 50 km". `null` while the range is open at both ends.
   static String? rangeLabel(
     NumericRange range,
     AppLocalizations l10n, {
     required String unit,
-    required double? Function(double? meters, String unit) fromMeters,
+    required double? Function(double? value, String unit) fromBase,
   }) {
     final format = NumberFormat.decimalPattern(l10n.localeName)..maximumFractionDigits = 1;
-    final min = range.min == null ? null : format.format(fromMeters(range.min, unit));
-    final max = range.max == null ? null : format.format(fromMeters(range.max, unit));
+    final min = range.min == null ? null : format.format(fromBase(range.min, unit));
+    final max = range.max == null ? null : format.format(fromBase(range.max, unit));
 
     if (min != null && max != null) return "$min–$max $unit";
     if (min != null) return "≥ $min $unit";

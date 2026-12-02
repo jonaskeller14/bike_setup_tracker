@@ -59,6 +59,7 @@ Future<void> _loadFonts() async {
     await load('MaterialIcons', ['${dir}materialicons-regular.otf']);
   }
   await load('BikeIcons', ['assets/fonts/BikeIcons.ttf']);
+  await load('WeatherIcons', ['assets/fonts/WeatherIcons.ttf']);
   await load('SimpleIcons', ['assets/fonts/SimpleIcons.ttf']);
 }
 

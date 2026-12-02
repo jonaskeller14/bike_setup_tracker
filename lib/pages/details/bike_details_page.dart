@@ -383,7 +383,10 @@ class _BikeDetailsPageState extends State<BikeDetailsPage> {
                   );
                 },
               ),
-              if (appSettings.enableSetupTags || appSettings.enableSetupBookmark || appSettings.enableRating)
+              if (appSettings.enableSetupTags ||
+                  appSettings.enableSetupBookmark ||
+                  appSettings.enableRating ||
+                  appSettings.enableAdvancedFilters)
                 FilterSheetChip.bikeDetailsPage,
             ],
           ),

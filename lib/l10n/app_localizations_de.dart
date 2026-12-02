@@ -5811,6 +5811,58 @@ class AppLocalizationsDe extends AppLocalizations {
   String get filterAnyValue => 'Beliebig';
 
   @override
+  String get filterWeatherTitle => 'Wetter';
+
+  @override
+  String get filterTemperature => 'Temperatur';
+
+  @override
+  String get filterPrecipitation => 'Niederschlag';
+
+  @override
+  String filterCountConditions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Trailzustände',
+      one: '1 Trailzustand',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filterCountWeatherTypes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Wetterlagen',
+      one: '1 Wetterlage',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weatherTypeClear => 'Klar';
+
+  @override
+  String get weatherTypeCloudy => 'Bewölkt';
+
+  @override
+  String get weatherTypeFog => 'Nebel';
+
+  @override
+  String get weatherTypeDrizzle => 'Nieselregen';
+
+  @override
+  String get weatherTypeRain => 'Regen';
+
+  @override
+  String get weatherTypeSnow => 'Schnee';
+
+  @override
+  String get weatherTypeThunderstorm => 'Gewitter';
+
+  @override
   String get filterVisibilityTitle => 'Sichtbarkeit';
 
   @override

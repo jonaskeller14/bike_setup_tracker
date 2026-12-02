@@ -14,3 +14,25 @@ import 'dart:math';
   final step = const [1, 2, 5, 10].map((f) => f * magnitude).firstWhere((s) => divisionsFor(s) <= maxDivisions);
   return (max: divisionsFor(step) * step, step: step);
 }
+
+/// A slider track that just covers [dataMin]..[dataMax], or
+/// [fallbackMin]..[fallbackMax] while there is no data. It spans at least ten
+/// of [minStep], a step as [sliderBounds] picks it but never finer than
+/// [minStep], and both ends are multiples of the step, so it may start below 0.
+({double min, double max, double step}) sliderRangeBounds(
+  double? dataMin,
+  double? dataMax, {
+  required double fallbackMin,
+  required double fallbackMax,
+  required double minStep,
+  int maxDivisions = 40,
+}) {
+  final hasData = dataMin != null && dataMax != null;
+  final low = hasData ? dataMin : fallbackMin;
+  final high = max(hasData ? dataMax : fallbackMax, low + 10 * minStep);
+  final span = high - low;
+  final divisions = min(maxDivisions, (span / minStep + 1e-9).floor());
+  final step = sliderBounds(span, fallbackMax: span, maxDivisions: divisions).step;
+  // The epsilons keep floating-point noise from adding a step at either end.
+  return (min: (low / step + 1e-9).floor() * step, max: (high / step - 1e-9).ceil() * step, step: step);
+}

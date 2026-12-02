@@ -9475,6 +9475,78 @@ abstract class AppLocalizations {
   /// **'Any'**
   String get filterAnyValue;
 
+  /// Section title of the weather and trail condition filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get filterWeatherTitle;
+
+  /// Title of the temperature range filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get filterTemperature;
+
+  /// Title of the filter for the day's precipitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Precipitation'**
+  String get filterPrecipitation;
+
+  /// Filter chip text for the number of selected trail conditions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Condition} other{{count} Conditions}}'**
+  String filterCountConditions(int count);
+
+  /// Filter chip text for the number of selected weather types (clear, rain, snow, ...).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Weather type} other{{count} Weather types}}'**
+  String filterCountWeatherTypes(int count);
+
+  /// Weather type filter chip: clear or mainly clear sky.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get weatherTypeClear;
+
+  /// Weather type filter chip: partly cloudy or overcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudy'**
+  String get weatherTypeCloudy;
+
+  /// Weather type filter chip: fog.
+  ///
+  /// In en, this message translates to:
+  /// **'Fog'**
+  String get weatherTypeFog;
+
+  /// Weather type filter chip: drizzle, including freezing drizzle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drizzle'**
+  String get weatherTypeDrizzle;
+
+  /// Weather type filter chip: rain and rain showers, including freezing rain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get weatherTypeRain;
+
+  /// Weather type filter chip: snow fall, snow grains and snow showers.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get weatherTypeSnow;
+
+  /// Weather type filter chip: thunderstorm, with or without hail.
+  ///
+  /// In en, this message translates to:
+  /// **'Thunderstorm'**
+  String get weatherTypeThunderstorm;
+
   /// Section title of the filter that shows or hides entry kinds.
   ///
   /// In en, this message translates to:

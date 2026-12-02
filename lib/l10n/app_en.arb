@@ -7486,6 +7486,64 @@
   "@filterAnyValue": {
     "description": "Value of a range filter while no limit is set."
   },
+  "filterWeatherTitle": "Weather",
+  "@filterWeatherTitle": {
+    "description": "Section title of the weather and trail condition filters."
+  },
+  "filterTemperature": "Temperature",
+  "@filterTemperature": {
+    "description": "Title of the temperature range filter."
+  },
+  "filterPrecipitation": "Precipitation",
+  "@filterPrecipitation": {
+    "description": "Title of the filter for the day's precipitation."
+  },
+  "filterCountConditions": "{count, plural, =1{1 Condition} other{{count} Conditions}}",
+  "@filterCountConditions": {
+    "description": "Filter chip text for the number of selected trail conditions.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterCountWeatherTypes": "{count, plural, =1{1 Weather type} other{{count} Weather types}}",
+  "@filterCountWeatherTypes": {
+    "description": "Filter chip text for the number of selected weather types (clear, rain, snow, ...).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weatherTypeClear": "Clear",
+  "@weatherTypeClear": {
+    "description": "Weather type filter chip: clear or mainly clear sky."
+  },
+  "weatherTypeCloudy": "Cloudy",
+  "@weatherTypeCloudy": {
+    "description": "Weather type filter chip: partly cloudy or overcast."
+  },
+  "weatherTypeFog": "Fog",
+  "@weatherTypeFog": {
+    "description": "Weather type filter chip: fog."
+  },
+  "weatherTypeDrizzle": "Drizzle",
+  "@weatherTypeDrizzle": {
+    "description": "Weather type filter chip: drizzle, including freezing drizzle."
+  },
+  "weatherTypeRain": "Rain",
+  "@weatherTypeRain": {
+    "description": "Weather type filter chip: rain and rain showers, including freezing rain."
+  },
+  "weatherTypeSnow": "Snow",
+  "@weatherTypeSnow": {
+    "description": "Weather type filter chip: snow fall, snow grains and snow showers."
+  },
+  "weatherTypeThunderstorm": "Thunderstorm",
+  "@weatherTypeThunderstorm": {
+    "description": "Weather type filter chip: thunderstorm, with or without hail."
+  },
   "filterVisibilityTitle": "Visibility",
   "@filterVisibilityTitle": {
     "description": "Section title of the filter that shows or hides entry kinds."

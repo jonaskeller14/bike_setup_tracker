@@ -190,6 +190,18 @@ extension ConditionLabel on Condition {
   };
 }
 
+extension WeatherTypeLabel on WeatherType {
+  String label(AppLocalizations l10n) => switch (this) {
+    WeatherType.clear => l10n.weatherTypeClear,
+    WeatherType.cloudy => l10n.weatherTypeCloudy,
+    WeatherType.fog => l10n.weatherTypeFog,
+    WeatherType.drizzle => l10n.weatherTypeDrizzle,
+    WeatherType.rain => l10n.weatherTypeRain,
+    WeatherType.snow => l10n.weatherTypeSnow,
+    WeatherType.thunderstorm => l10n.weatherTypeThunderstorm,
+  };
+}
+
 extension ContextWeatherLabel on ContextWeather {
   String? getWeatherCodeLabel(AppLocalizations l10n) => weatherCodeLabel(currentWeatherCode, l10n);
 }

@@ -7,6 +7,7 @@ import '../models/feedback/test_session.dart';
 import '../models/filters/local_date_range.dart';
 import '../models/filters/setup_filter.dart';
 import '../models/filters/task_rule_filter.dart';
+import '../models/filters/weather_filter.dart';
 import '../models/person.dart';
 import '../models/setup.dart';
 import '../models/task/task_association.dart';
@@ -35,6 +36,7 @@ class FilteredView {
   final LocalDateRange? _dateRange;
   final SetupFilter _setupFilter;
   final TaskRuleFilter _taskRuleFilter;
+  final WeatherFilter _weatherFilter;
 
   FilteredView({
     required this._bikes,
@@ -51,6 +53,7 @@ class FilteredView {
     required this._dateRange,
     required this._setupFilter,
     required this._taskRuleFilter,
+    required this._weatherFilter,
   });
 
   /// The date range narrows the dated entries by their local calendar day.
@@ -73,19 +76,22 @@ class FilteredView {
       (entry) =>
           (_bikeId == null || entry.value.bike == _bikeId) &&
           _inDateRange(entry.value.datetimeLocal) &&
-          _setupFilter.matches(entry.value, testSessions: _testSessions),
+          _setupFilter.matches(entry.value, testSessions: _testSessions) &&
+          _weatherFilter.matches(entry.value.weather),
     ),
   );
 
   /// With a setup filter on, a feedback follows the setup it rates: filtering
   /// for a test session shows its runs' feedbacks, not every other one. The
-  /// date range still applies to the feedback's own day.
+  /// date range and the weather still apply to the feedback's own day and
+  /// ride, whatever the rated setup recorded.
   late final Map<String, RideFeedback> feedbacks = Map.fromEntries(
     _feedbacks.entries.where(
       (entry) =>
           (_bikeId == null || entry.value.bike == _bikeId) &&
           _inDateRange(entry.value.dateTimeLocal) &&
-          (!_setupFilter.isActive || _ratesMatchingSetup(entry.value)),
+          (!_setupFilter.isActive || _ratesMatchingSetup(entry.value)) &&
+          _weatherFilter.matches(entry.value.weather),
     ),
   );
 
@@ -101,7 +107,8 @@ class FilteredView {
 
   /// The [testSessions] without a single run, which no setup can bring into the
   /// timeline. One whose runs the filters merely hide is not among them. With
-  /// no runs to span days, the date range applies to its start.
+  /// no runs to span days, the date range applies to its start; with no runs
+  /// it has no weather, so a weather criterion hides it.
   late final Map<String, TestSession> emptyTestSessions = () {
     final sessionsWithRuns = {for (final setup in _setups.values) setup.testSessionId};
     return Map.fromEntries(
@@ -109,7 +116,8 @@ class FilteredView {
         (entry) =>
             !sessionsWithRuns.contains(entry.key) &&
             _inDateRange(entry.value.startedAtLocal) &&
-            _setupFilter.matchesEmptySession(entry.value),
+            _setupFilter.matchesEmptySession(entry.value) &&
+            !_weatherFilter.isActive,
       ),
     );
   }();

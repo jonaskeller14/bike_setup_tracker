@@ -7,6 +7,8 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/context/context_position.dart';
+import 'package:bike_setup_tracker/models/context/context_weather.dart';
+import 'package:bike_setup_tracker/models/context/weather_bounds.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
@@ -1812,6 +1814,31 @@ void main() {
       await repository.addTestSessions([buildSession()]);
       await pumpEventQueue();
       expect(repository.lastModified, repository.testSessions.values.single.lastModified);
+    });
+
+    test("weatherBounds span the weather of setups and feedbacks", () async {
+      expect(repository.weatherBounds, WeatherBounds.empty);
+
+      ContextWeather weather(double temperature, double precipitation) => ContextWeather(
+        currentDateTime: DateTime.utc(2026, 6),
+        currentTemperature: temperature,
+        dayAccumulatedPrecipitation: precipitation,
+      );
+      final setup = buildSetup(DateTime(2026, 6, 1)).copyWith(weather: weather(12.5, 2));
+      await repository.addSetups([setup, buildSetup(DateTime(2026, 6, 2))]);
+      await pumpEventQueue();
+      expect(
+        repository.weatherBounds,
+        const WeatherBounds(minTemperature: 12.5, maxTemperature: 12.5, maxPrecipitation: 2),
+      );
+
+      final feedback = buildFeedback(DateTime(2026, 6, 3), setupId: setup.id).copyWith(weather: weather(-4, 18));
+      await repository.addFeedbacks([feedback]);
+      await pumpEventQueue();
+      expect(
+        repository.weatherBounds,
+        const WeatherBounds(minTemperature: -4, maxTemperature: 12.5, maxPrecipitation: 18),
+      );
     });
 
     group("activityNeedsFeedback", () {

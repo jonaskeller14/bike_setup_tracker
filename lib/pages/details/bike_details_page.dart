@@ -258,9 +258,13 @@ class _BikeDetailsPageState extends State<BikeDetailsPage> {
 
     // Every setup of this bike - independent of the global bike filter.
     final bikeSetups = appRepository.setups.values.where((s) => s.bike == widget.bikeId).toList();
-    // Newest first, narrowed by the tag and bookmark filters.
+    // Newest first, narrowed by the tag, bookmark and weather filters.
     final setupsUnsorted = bikeSetups
-        .where((s) => appRepository.filters.setup.matches(s, testSessions: appRepository.testSessions))
+        .where(
+          (s) =>
+              appRepository.filters.setup.matches(s, testSessions: appRepository.testSessions) &&
+              appRepository.filters.weather.matches(s.weather),
+        )
         .toList()
         .reversed
         .toList();

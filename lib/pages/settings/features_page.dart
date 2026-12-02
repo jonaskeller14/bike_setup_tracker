@@ -10,6 +10,7 @@ import '../../models/app_settings.dart';
 import '../../models/feedback/ride_feedback.dart';
 import '../../models/filters/activity_filter.dart';
 import '../../models/filters/layer_filter.dart';
+import '../../models/filters/weather_filter.dart';
 import '../../models/task/task_rule.dart';
 import '../../repositories/app_repository.dart';
 import '../../services/subscription_service.dart';
@@ -273,6 +274,7 @@ class FeaturesPage extends StatelessWidget {
                   final filters = context.read<AppRepository>().filters;
                   filters.dateRange = null;
                   filters.activity = const ActivityFilter();
+                  filters.weather = const WeatherFilter();
                 },
                 infoText: l10n.featuresAdvancedFiltersInfo,
               ),

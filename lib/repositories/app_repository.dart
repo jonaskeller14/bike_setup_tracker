@@ -16,6 +16,7 @@ import '../models/component/component.dart';
 import '../models/component/installation.dart';
 import '../models/component_stats.dart';
 import '../models/context/context_position.dart';
+import '../models/context/weather_bounds.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/feedback/test_session.dart';
 import '../models/feedback/test_session_method.dart';
@@ -63,6 +64,7 @@ enum _Derived {
   feedbackIndex, // Feedbacks by resolved setup, ranks and open issues
   feedbackLookups, // Custom issues, activities linked to a feedback
   sessionProposals, // Strategy suggestions, session progress, strategy references
+  weatherBounds,
 }
 
 class AppRepository extends ChangeNotifier {
@@ -223,6 +225,13 @@ class AppRepository extends ChangeNotifier {
       ComponentStats.zero;
   Map<String, ActivityRateWindow> get bikeActivityRates => _bikeActivityRates;
   ActivityBounds get activityBounds => _activityBounds;
+
+  WeatherBounds? _weatherBounds;
+
+  /// Over every live setup and feedback, computed on first read after a change.
+  WeatherBounds get weatherBounds => _weatherBounds ??= WeatherBounds.of(
+    _setups.values.map((s) => s.weather).followedBy(_feedbacks.values.map((f) => f.weather)),
+  );
 
   /// The earliest local day the date range can narrow: of setups, task entries,
   /// feedbacks and activities. Installations are left out, as a "since the beginning"
@@ -520,6 +529,7 @@ class AppRepository extends ChangeNotifier {
       _Derived.setupResolution,
       _Derived.feedbackIndex,
       _Derived.sessionProposals,
+      _Derived.weatherBounds,
     },
     _DataInput.persons || _DataInput.components => const {
       _Derived.setupResolution,
@@ -528,7 +538,12 @@ class AppRepository extends ChangeNotifier {
       _Derived.sessionProposals,
     },
     _DataInput.testSessions => const {_Derived.testSessions, _Derived.sessionProposals},
-    _DataInput.feedbacks => const {_Derived.feedbackIndex, _Derived.feedbackLookups, _Derived.sessionProposals},
+    _DataInput.feedbacks => const {
+      _Derived.feedbackIndex,
+      _Derived.feedbackLookups,
+      _Derived.sessionProposals,
+      _Derived.weatherBounds,
+    },
     _DataInput.taskRules => const {_Derived.taskRuleTags},
   };
 
@@ -579,6 +594,8 @@ class AppRepository extends ChangeNotifier {
       _progress.clear();
       _strategyReferences.clear();
     }
+
+    if (derived.contains(_Derived.weatherBounds)) _weatherBounds = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -631,6 +648,7 @@ class AppRepository extends ChangeNotifier {
         dateRange: filters.dateRange,
         setupFilter: filters.setup,
         taskRuleFilter: filters.taskRule,
+        weatherFilter: filters.weather,
       );
 
   // ---------------------------------------------------------------------------

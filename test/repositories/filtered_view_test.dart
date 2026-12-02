@@ -1,11 +1,14 @@
 import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
+import 'package:bike_setup_tracker/models/context/context_weather.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/filters/local_date_range.dart';
+import 'package:bike_setup_tracker/models/filters/numeric_range.dart';
 import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
 import 'package:bike_setup_tracker/models/filters/task_rule_filter.dart';
+import 'package:bike_setup_tracker/models/filters/weather_filter.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/models/task/task_association.dart';
@@ -52,6 +55,7 @@ void main() {
     SetupFilter setupFilter = const SetupFilter(),
     TaskRuleFilter? taskRuleFilter,
     LocalDateRange? dateRange,
+    WeatherFilter weatherFilter = const WeatherFilter(),
   }) {
     final allComponents = rawComponents ?? components;
     return FilteredView(
@@ -69,6 +73,7 @@ void main() {
       dateRange: dateRange,
       setupFilter: setupFilter,
       taskRuleFilter: taskRuleFilter ?? TaskRuleFilter(),
+      weatherFilter: weatherFilter,
     );
   }
 
@@ -269,6 +274,113 @@ void main() {
           ["t1"],
         );
       });
+    });
+  });
+
+  group("weather", () {
+    ContextWeather weather({double? temperature, Condition? condition}) =>
+        ContextWeather(currentDateTime: DateTime.utc(2024, 5, 10), currentTemperature: temperature, condition: condition);
+    final wet = weather(temperature: 4, condition: Condition.wet);
+    final dry = weather(temperature: 22, condition: Condition.dry);
+
+    Setup setup(String id, ContextWeather? weather, {String bike = "b1", DateTime? local}) => Setup(
+      id: id,
+      tags: const {},
+      datetime: (local ?? DateTime(2024, 5, 10)).toUtc(),
+      datetimeLocal: local ?? DateTime(2024, 5, 10),
+      bike: bike,
+      person: null,
+      bikeAdjustmentValues: const {},
+      personAdjustmentValues: const {},
+      weather: weather,
+    );
+    RideFeedback feedback(String id, String setupId, ContextWeather? weather) => RideFeedback(
+      id: id,
+      bike: "b1",
+      setupId: setupId,
+      dateTimeUTC: DateTime.utc(2024, 5, 10),
+      dateTimeLocal: DateTime(2024, 5, 10),
+      weather: weather,
+    );
+
+    final setups = byId([
+      setup("wetSetup", wet),
+      setup("drySetup", dry),
+      setup("noWeather", null),
+      setup("otherBike", wet, bike: "b2"),
+      setup("lateWet", wet, local: DateTime(2024, 6, 1)),
+    ], (setup) => setup.id);
+    // Each feedback is named after its own weather, then the weather of the setup it rates.
+    final feedbacks = byId([
+      feedback("wetOnDry", "drySetup", wet),
+      feedback("dryOnWet", "wetSetup", dry),
+      feedback("noneOnWet", "wetSetup", null),
+    ], (feedback) => feedback.id);
+
+    const wetFilter = WeatherFilter(conditions: {Condition.wet});
+
+    test("without a criterion nothing changes", () {
+      final view = build(setups: setups, feedbacks: feedbacks);
+      expect(view.setups.keys, setups.keys);
+      expect(view.feedbacks.keys, feedbacks.keys);
+    });
+
+    test("narrows setups on their weather and hides those without", () {
+      expect(build(setups: setups, weatherFilter: wetFilter).setups.keys, ["wetSetup", "otherBike", "lateWet"]);
+      expect(
+        build(setups: setups, weatherFilter: const WeatherFilter(temperature: NumericRange(min: 10))).setups.keys,
+        ["drySetup"],
+      );
+    });
+
+    test("a feedback matches on its own weather, not on its setup's", () {
+      final view = build(setups: setups, feedbacks: feedbacks, weatherFilter: wetFilter);
+      expect(view.feedbacks.keys, ["wetOnDry"]);
+    });
+
+    test("with a setup filter too, a feedback must rate a matching setup and match on its own weather", () {
+      final tagged = {
+        ...setups,
+        "taggedWet": setup("taggedWet", wet).copyWith(tags: {"race"}),
+      };
+      final ratings = {
+        ...feedbacks,
+        "wetOnTagged": feedback("wetOnTagged", "taggedWet", wet),
+        "dryOnTagged": feedback("dryOnTagged", "taggedWet", dry),
+      };
+      final view = build(
+        setups: tagged,
+        feedbacks: ratings,
+        setupFilter: const SetupFilter(tags: {"race"}),
+        weatherFilter: wetFilter,
+      );
+      expect(view.setups.keys, ["taggedWet"]);
+      expect(view.feedbacks.keys, ["wetOnTagged"]);
+    });
+
+    test("combines with the bike scope and the date range", () {
+      final view = build(
+        setups: setups,
+        bikeId: "b1",
+        dateRange: LocalDateRange(start: DateTime(2024, 5, 1), end: DateTime(2024, 5, 31)),
+        weatherFilter: wetFilter,
+      );
+      expect(view.setups.keys, ["wetSetup"]);
+    });
+
+    test("hides empty test sessions only while a criterion is on", () {
+      final sessions = {
+        "empty": TestSession(
+          id: "empty",
+          bike: "b1",
+          adjustmentIds: const [],
+          startedAtUTC: DateTime.utc(2024, 5, 10),
+          startedAtLocal: DateTime(2024, 5, 10),
+        ),
+      };
+      expect(build(testSessions: sessions).emptyTestSessions.keys, ["empty"]);
+      expect(build(testSessions: sessions, weatherFilter: wetFilter).emptyTestSessions, isEmpty);
+      expect(build(testSessions: sessions, weatherFilter: wetFilter).testSessions.keys, ["empty"]);
     });
   });
 

@@ -110,7 +110,8 @@ class Simulation {
       results.add(result);
       if (result is! Proposal || runs.length >= maxRuns) return result;
       final base = setups[result.baseSetupId] ?? runs.firstWhere((r) => r.id == result.baseSetupId);
-      final values = {...base.bikeAdjustmentValues, ...result.values, ...?deviate?.call(result)};
+      // A locked field of the next run is read-only, so the lock wins.
+      final values = {...base.bikeAdjustmentValues, ...result.values, ...session.locks, ...?deviate?.call(result)};
       final next = run('r${runs.length}', values, index: runs.length);
       final reference = runs.firstWhere((r) => r.id == result.referenceSetupId);
       runs.add(next);

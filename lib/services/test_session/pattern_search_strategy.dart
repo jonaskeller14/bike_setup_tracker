@@ -85,6 +85,9 @@ class _Search {
   /// Knob indices in poll order, each with its first direction.
   late final List<(int, int)> pollOrder;
 
+  /// Index of the run the search starts from.
+  late final int first;
+
   late Setup best;
   late List<double> bestPosition;
 
@@ -122,22 +125,32 @@ class _Search {
       ))
         (i, effects[i] < 0 ? -1 : 1),
     ];
-    best = history.runs.first;
+    // A best run is ridden again, so it has to hold the locks: the search
+    // starts at the first run that does and goes on from there.
+    final holding = history.runs.indexWhere(_holdsLocks);
+    first = holding < 0 ? 0 : holding;
+    best = history.runs[first];
     // The latest run's values were checked, so a missing first position only
-    // means run 1 predates a knob; it starts from the latest run then.
+    // means the first run predates a knob; it starts from the latest run then.
     bestPosition = positions[best.id] ?? positions[history.runs.last.id]!;
   }
 
   /// The search after every run of [history].
   factory _Search.replay(TestSessionHistory history, SessionKnobs knobs) {
     final search = _Search(history, knobs);
-    for (final run in history.runs.skip(1)) {
+    for (final run in history.runs.skip(search.first + 1)) {
       search.add(run);
     }
     return search;
   }
 
   static double _atLeast(double value, double minimum) => value < minimum ? minimum : value;
+
+  /// A run with no position predates a knob and is not held against the locks.
+  bool _holdsLocks(Setup run) {
+    final position = positions[run.id];
+    return position == null || sessionKnobs.holdsLocks(position);
+  }
 
   bool _same(List<double> a, List<double> b) => TestSessionStrategy.samePosition(knobs, a, b);
 
@@ -156,7 +169,9 @@ class _Search {
       (id) => id == run.id,
       (id) => positions[id] != null && _same(positions[id]!, bestPosition),
     );
-    if (verdict != null && verdict > 0) {
+    // A run that doesn't hold the locks can't be ridden again, so it never
+    // becomes the best.
+    if (verdict != null && verdict > 0 && sessionKnobs.holdsLocks(position)) {
       notBetter.add(bestPosition);
       lastMove = [
         for (var i = 0; i < knobs.length; i++) sessionKnobs.locked.containsKey(i) ? 0 : position[i] - bestPosition[i],

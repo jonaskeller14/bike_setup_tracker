@@ -16,7 +16,8 @@ import 'test_session_strategy.dart';
 /// The pattern is positional: run n + 1 is pattern row n, whatever was set.
 /// The effects come from the values actually ridden, so deviations count.
 /// The pattern spans every knob of the session, so knobs lock only once it is
-/// ridden ([locksAllowed]), and a lock holds the baseline's value from then on.
+/// ridden ([locksAllowed]), and a lock holds the value it was set at, that of
+/// the latest run, from then on.
 class OrthogonalArrayStrategy extends TestSessionStrategy {
   /// The pattern's step, as a share of a knob's range.
   static const double stepShare = 0.25;
@@ -128,8 +129,12 @@ class OrthogonalArrayStrategy extends TestSessionStrategy {
       );
     }
 
-    // Riding the best right after itself says nothing, so then the baseline.
-    final repeat = best.id == runs.last.id ? baseline : best;
+    // Riding the best right after itself says nothing, so then the baseline, or
+    // the first run that holds the locks when the baseline can't be ridden again.
+    bool holdsLocks(Setup run) => positions[run.id] == null || sessionKnobs.holdsLocks(positions[run.id]!);
+    final repeat = best.id == runs.last.id
+        ? runs.firstWhere((run) => run.id != best.id && holdsLocks(run), orElse: () => baseline)
+        : best;
     return Proposal(
       baseSetupId: repeat.id,
       values: sessionKnobs.movableValuesAt(positions[repeat.id] ?? base),

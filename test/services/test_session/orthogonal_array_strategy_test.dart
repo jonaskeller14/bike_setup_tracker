@@ -177,9 +177,12 @@ void main() {
       expect(strategy.locksAllowed(simulation.history), isTrue);
     });
 
-    test('a lock after the pattern holds and keeps the pattern as ridden', () {
+    test('a lock after the pattern holds the latest run\'s value and keeps the pattern as ridden', () {
       final pattern = fourKnobs([0.8, -0.8, 0.5, -0.5])..play(maxRuns: 5);
-      final simulation = lockedAfter(pattern, {'a': const StepValue(10)});
+      // The last pattern row has 'a' at 5, not at the baseline's 10.
+      final lock = pattern.runs.last.bikeAdjustmentValues['a']!;
+      expect(lock, const StepValue(5));
+      final simulation = lockedAfter(pattern, {'a': lock});
 
       final result = simulation.play();
 
@@ -187,10 +190,12 @@ void main() {
       for (final proposal in simulation.results.whereType<Proposal>()) {
         expect(proposal.values.keys, isNot(contains('a')));
       }
-      // The estimate leaves the locked knob at the baseline, and so does the best
-      // run: one that set it differently can't be ridden again.
-      expect(stepOf(simulation.runs[5].bikeAdjustmentValues, 'a'), 10);
-      expect(stepOf(simulation.valuesOf((result as Converged).bestSetupId), 'a'), 10);
+      // The estimate holds the lock, and so does the best run: one that set the
+      // knob differently can't be ridden again.
+      for (final run in simulation.runs.skip(5)) {
+        expect(stepOf(run.bikeAdjustmentValues, 'a'), 5);
+      }
+      expect(stepOf(simulation.valuesOf((result as Converged).bestSetupId), 'a'), 5);
       expect(simulation.runs.length, lessThanOrEqualTo(7));
     });
   });

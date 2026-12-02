@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/services/test_session/session_progress.dart';
@@ -49,7 +50,7 @@ TestSession testSession({
     bike: 'bike',
     method: method,
     adjustmentIds: knobs,
-    locks: locks,
+    lockEvents: TestSessionLockEvent.lockedAt(locks, atUTC: _start, atLocal: _start),
     startedAtUTC: _start.toUtc(),
     startedAtLocal: _start,
     endedAtUTC: ended ? _start.toUtc() : null,

@@ -10459,6 +10459,18 @@ abstract class AppLocalizations {
   /// **'Tap to lock it at its value in {run}.'**
   String testSessionLockTooltip(String run);
 
+  /// Item between the runs of a test session: the rider locked an adjustment at a value.
+  ///
+  /// In en, this message translates to:
+  /// **'{adjustment} locked at {value}'**
+  String testSessionLockEventLocked(String adjustment, String value);
+
+  /// Item between the runs of a test session: the rider released the lock of an adjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'{adjustment} unlocked'**
+  String testSessionLockEventReleased(String adjustment);
+
   /// Shown when a test session has no run.
   ///
   /// In en, this message translates to:

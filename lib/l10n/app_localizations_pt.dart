@@ -6369,6 +6369,16 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String testSessionLockEventLocked(String adjustment, String value) {
+    return '$adjustment travada em $value';
+  }
+
+  @override
+  String testSessionLockEventReleased(String adjustment) {
+    return '$adjustment destravada';
+  }
+
+  @override
   String get testSessionNoRuns => 'Nenhum run ainda.';
 
   @override

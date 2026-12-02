@@ -1726,6 +1726,8 @@
   "testSessionDiffering": "Les réglages qui diffèrent entre vos setups :",
   "testSessionLockedTooltip": "Verrouillé à sa valeur. Touchez pour déverrouiller.",
   "testSessionLockTooltip": "Touchez pour le verrouiller à sa valeur dans {run}.",
+  "testSessionLockEventLocked": "{adjustment} verrouillé à {value}",
+  "testSessionLockEventReleased": "{adjustment} déverrouillé",
   "testSessionNoRuns": "Pas encore de run.",
   "testSessionNoRunsTitle": "Pas encore de run",
   "testSessionNoRunsSubtitle": "Enregistrez un run pour commencer à comparer",

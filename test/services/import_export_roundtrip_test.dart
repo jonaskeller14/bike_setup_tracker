@@ -309,7 +309,10 @@ void main() {
       expect(session['method'], {'type': 'patternSearch'});
       expect(session['adjustmentIds'], ['num', 'stp']);
       expect(session['goal'], ['front.comfort']);
-      expect(session['locks'], {'bln': true});
+      // A backup from before lock events keeps its lock, held from the start.
+      expect(session['lockEvents'], [
+        {'adjustmentId': 'bln', 'value': true, 'atUTC': session['startedAtUTC'], 'atLocal': session['startedAtLocal']},
+      ]);
       expect(session['endedAtUTC'], isNull);
       expect(session['proposals'], {
         's1': {'num': 90.0, 'stp': 6},

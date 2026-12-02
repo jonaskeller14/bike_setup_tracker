@@ -6,6 +6,7 @@ import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -58,7 +59,7 @@ TestSession session({
     id: 'ts',
     bike: 'bike',
     adjustmentIds: knobs,
-    locks: locks,
+    lockEvents: TestSessionLockEvent.lockedAt(locks, atUTC: started, atLocal: started),
     startedAtUTC: started.toUtc(),
     startedAtLocal: started,
     endedAtUTC: ended ? started.toUtc() : null,
@@ -278,12 +279,58 @@ void main() {
     });
   });
 
+  group('lockEventsWith', () {
+    final lastRun = DateTime.utc(2026, 5, 2, 10);
+    final later = DateTime.utc(2026, 5, 2, 11);
+    List<TestSessionLockEvent> lockAt(TestSession session, AdjustmentValue? value, DateTime now) =>
+        TestSessionService.lockEventsWith(
+          session,
+          adjustmentId: 'a',
+          value: value,
+          lastRunUtc: lastRun,
+          now: now,
+        );
+
+    test('adds a lock and a release that hold over a run', () {
+      final locked = lockAt(session(), const StepValue(3), later);
+      expect(locked.single.value, const StepValue(3));
+      expect(locked.single.atUTC, later);
+
+      // Locked before the last run: the release is a decision of its own.
+      final before = session(locks: {'a': const StepValue(3)});
+      final released = lockAt(before, null, later);
+      expect(released, hasLength(2));
+      expect(released.last.isRelease, isTrue);
+    });
+
+    test('a release with no run since the lock takes the lock back', () {
+      final locked = session().copyWith(lockEvents: lockAt(session(), const StepValue(3), later));
+
+      expect(lockAt(locked, null, later.add(const Duration(minutes: 1))), isEmpty);
+    });
+
+    test('locking again with no run since replaces the value', () {
+      final locked = session().copyWith(lockEvents: lockAt(session(), const StepValue(3), later));
+
+      final relocked = lockAt(locked, const StepValue(5), later.add(const Duration(minutes: 1)));
+
+      expect(relocked.single.value, const StepValue(5));
+    });
+
+    test('a lock at the value held over the last run adds nothing', () {
+      final before = session(locks: {'a': const StepValue(3)});
+      final released = before.copyWith(lockEvents: lockAt(before, null, later));
+
+      expect(lockAt(released, const StepValue(3), later.add(const Duration(minutes: 1))), before.lockEvents);
+    });
+  });
+
   group('isSettled', () {
     TestSession running({Map<String, AdjustmentValue> locks = const {}, TestSessionMethod? method}) => TestSession(
       bike: 'bike',
       method: method,
       adjustmentIds: const ['a', 'b'],
-      locks: locks,
+      lockEvents: TestSessionLockEvent.lockedAt(locks, atUTC: DateTime.utc(2026, 5, 1), atLocal: DateTime(2026, 5, 1)),
       startedAtUTC: DateTime.utc(2026, 5, 1),
       startedAtLocal: DateTime(2026, 5, 1),
     );
@@ -422,7 +469,11 @@ void main() {
         bike: 'bike',
         method: const Tournament(candidateSetupIds: ['s1', 's2']),
         adjustmentIds: const ['a'],
-        locks: const {'a': StepValue(7)},
+        lockEvents: TestSessionLockEvent.lockedAt(
+          const {'a': StepValue(7)},
+          atUTC: DateTime.utc(2026, 5, 2, 7),
+          atLocal: DateTime(2026, 5, 2, 9),
+        ),
         startedAtUTC: DateTime.utc(2026, 5, 2, 7),
         startedAtLocal: DateTime(2026, 5, 2, 9),
       );

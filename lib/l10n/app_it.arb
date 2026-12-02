@@ -1726,6 +1726,8 @@
   "testSessionDiffering": "Le regolazioni in cui i tuoi setup differiscono:",
   "testSessionLockedTooltip": "Bloccata al suo valore. Tocca per sbloccarla.",
   "testSessionLockTooltip": "Tocca per bloccarla al valore di {run}.",
+  "testSessionLockEventLocked": "{adjustment} bloccata a {value}",
+  "testSessionLockEventReleased": "{adjustment} sbloccata",
   "testSessionNoRuns": "Ancora nessun run.",
   "testSessionNoRunsTitle": "Ancora nessun run",
   "testSessionNoRunsSubtitle": "Registra un run per iniziare a confrontare",

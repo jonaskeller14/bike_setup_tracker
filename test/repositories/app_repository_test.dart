@@ -13,6 +13,7 @@ import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
 import 'package:bike_setup_tracker/models/filters/task_rule_filter.dart';
@@ -1457,7 +1458,7 @@ void main() {
       return TestSession(
         bike: (bike ?? bike1).id,
         adjustmentIds: const ["dial"],
-        locks: locks,
+        lockEvents: TestSessionLockEvent.lockedAt(locks ?? const {}, atUTC: started, atLocal: started),
         startedAtUTC: started.toUtc(),
         startedAtLocal: started,
         endedAtUTC: endedAt?.toUtc(),

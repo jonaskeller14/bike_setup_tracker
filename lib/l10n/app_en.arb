@@ -8308,6 +8308,30 @@
       }
     }
   },
+  "testSessionLockEventLocked": "{adjustment} locked at {value}",
+  "@testSessionLockEventLocked": {
+    "description": "Item between the runs of a test session: the rider locked an adjustment at a value.",
+    "placeholders": {
+      "adjustment": {
+        "type": "String",
+        "example": "Rebound"
+      },
+      "value": {
+        "type": "String",
+        "example": "8 clicks"
+      }
+    }
+  },
+  "testSessionLockEventReleased": "{adjustment} unlocked",
+  "@testSessionLockEventReleased": {
+    "description": "Item between the runs of a test session: the rider released the lock of an adjustment.",
+    "placeholders": {
+      "adjustment": {
+        "type": "String",
+        "example": "Rebound"
+      }
+    }
+  },
   "testSessionNoRuns": "No runs yet.",
   "@testSessionNoRuns": {
     "description": "Shown when a test session has no run."

@@ -1726,6 +1726,8 @@
   "testSessionDiffering": "As regulagens em que seus setups diferem:",
   "testSessionLockedTooltip": "Travada no valor. Toque para destravar.",
   "testSessionLockTooltip": "Toque para travar no valor de {run}.",
+  "testSessionLockEventLocked": "{adjustment} travada em {value}",
+  "testSessionLockEventReleased": "{adjustment} destravada",
   "testSessionNoRuns": "Nenhum run ainda.",
   "testSessionNoRunsTitle": "Nenhum run ainda",
   "testSessionNoRunsSubtitle": "Registre um run para começar a comparar",

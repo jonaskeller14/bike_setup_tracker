@@ -14,6 +14,7 @@ import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -655,7 +656,20 @@ void main() {
           EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
           UnknownAspect('future.aspect'),
         ],
-        locks: const {'lsr': StepValue(8)},
+        lockEvents: [
+          TestSessionLockEvent(
+            adjustmentId: 'lsr',
+            value: const StepValue(8),
+            atUTC: DateTime.utc(2026, 10, 1, 10),
+            atLocal: DateTime(2026, 10, 1, 12),
+          ),
+          TestSessionLockEvent(
+            adjustmentId: 'pressure',
+            value: null,
+            atUTC: DateTime.utc(2026, 10, 1, 11),
+            atLocal: DateTime(2026, 10, 1, 13),
+          ),
+        ],
         startedAtUTC: DateTime.utc(2026, 10, 1, 9),
         startedAtLocal: DateTime(2026, 10, 1, 11),
         endedAtUTC: DateTime.utc(2026, 10, 1, 12),

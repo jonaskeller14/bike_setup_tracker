@@ -23,8 +23,9 @@ class TestSessions extends Table {
   TextColumn get adjustmentIds => text().withDefault(const Constant('[]'))();
   TextColumn get goal => text().withDefault(const Constant('[]'))();
 
-  // JSON maps of adjustment values, shaped like the backup export.
+  // JSON list of lock events; a row from before them holds a map of locks.
   TextColumn get locks => text().withDefault(const Constant('{}'))();
+  // JSON map of adjustment values, shaped like the backup export.
   TextColumn get proposals => text().withDefault(const Constant('{}'))();
 
   DateTimeColumn get startedAtUTC => dateTime().map(const UtcDateTimeConverter())();

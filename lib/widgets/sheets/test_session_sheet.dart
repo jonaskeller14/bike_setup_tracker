@@ -7,7 +7,9 @@ import '../../l10n/adjustment_value_text.dart';
 import '../../l10n/entity_names.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/test_session_text.dart';
+import '../../models/adjustment/adjustment.dart';
 import '../../models/feedback/test_session.dart';
+import '../../models/feedback/test_session_lock_event.dart';
 import '../../models/feedback/test_session_method.dart';
 import '../../pages/details/setup_details_page.dart';
 import '../../repositories/app_repository.dart';
@@ -191,24 +193,9 @@ class TestSessionSheetContent extends StatelessWidget {
 
   /// One chip per adjustment: free ones can move, locked ones hold their value.
   Widget _knobs(BuildContext context, AppRepository appRepository, TestSession session) {
-    final now = DateTime.now().toUtc();
-    final knobs = {
-      for (final knob in TestSessionService.knobsFor(
-        bikeComponents: appRepository.components.values.where(
-          (component) => appRepository.componentHierarchy.bikeAt(component.id, now) == session.bike,
-        ),
-        rider: appRepository.persons[appRepository.bikes[session.bike]?.person],
-      ))
-        knob.adjustment.id: knob,
-    };
-    // The owner only where two adjustments share a name, e.g. the fork's and the shock's rebound.
-    final names = session.adjustmentIds.map((id) => knobs[id]?.adjustment.name).nonNulls.toList();
-    String labelOf(String id) {
-      final knob = knobs[id];
-      if (knob == null) return context.l10n.testSessionAdjustmentNotFoundCaps;
-      final name = knob.adjustment.name;
-      return names.where((other) => other == name).length > 1 ? '${knob.ownerName} · $name' : name;
-    }
+    final labels = _KnobLabels.of(appRepository, session);
+    final knobs = labels.knobs;
+    String labelOf(String id) => labels.labelOf(id, context.l10n);
 
     // The candidates are ridden as they are, so there is nothing to lock.
     if (session.method is Tournament) {
@@ -242,7 +229,7 @@ class TestSessionSheetContent extends StatelessWidget {
     String chipLabelOf(String id) {
       final lock = session.locks[id];
       if (lock == null) return labelOf(id);
-      return '${labelOf(id)} · ${lock.displayText(context.l10n)}${knobs[id]?.adjustment.unitSuffix() ?? ''}';
+      return '${labelOf(id)} · ${labels.valueText(id, lock, context.l10n)}';
     }
 
     Widget chip(String id) {
@@ -287,8 +274,20 @@ class TestSessionSheetContent extends StatelessWidget {
     }
 
     final adjustmentIds = session.adjustmentIds.toSet();
+    final labels = _KnobLabels.of(appRepository, session);
+    // Each lock event sits after the run it was decided on.
+    List<TestSessionLockEvent> eventsBetween(DateTime? fromUtc, DateTime? toUtc) => [
+      for (final event in session.lockEvents)
+        if ((fromUtc == null || !event.atUTC.isBefore(fromUtc)) && (toUtc == null || event.atUTC.isBefore(toUtc)))
+          event,
+    ];
+    final beforeFirst = eventsBetween(null, runs.first.datetime);
+    final afterRun = [
+      for (final (i, run) in runs.indexed) eventsBetween(run.datetime, runs.elementAtOrNull(i + 1)?.datetime),
+    ];
     return [
-      for (final run in runs)
+      if (beforeFirst.isNotEmpty) _lockEvents(context, beforeFirst, labels),
+      for (final (i, run) in runs.indexed) ...[
         Card.outlined(
           key: ValueKey(run.id),
           margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -318,6 +317,80 @@ class TestSessionSheetContent extends StatelessWidget {
             ],
           ),
         ),
+        if (afterRun[i].isNotEmpty) _lockEvents(context, afterRun[i], labels),
+      ],
     ];
   }
+
+  /// The locks and releases decided between two runs, in one item.
+  Widget _lockEvents(BuildContext context, List<TestSessionLockEvent> events, _KnobLabels labels) {
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    final style = theme.textTheme.bodySmall?.copyWith(color: color);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          for (final event in events)
+            Row(
+              spacing: 8,
+              children: [
+                Icon(event.isRelease ? Icons.lock_open : Icons.lock, size: 16, color: color),
+                Expanded(
+                  child: Text(
+                    switch (event.value) {
+                      null => context.l10n.testSessionLockEventReleased(
+                        labels.labelOf(event.adjustmentId, context.l10n),
+                      ),
+                      final value => context.l10n.testSessionLockEventLocked(
+                        labels.labelOf(event.adjustmentId, context.l10n),
+                        labels.valueText(event.adjustmentId, value, context.l10n),
+                      ),
+                    },
+                    style: style,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The names of a session's adjustments, with the owner only where two share
+/// a name, e.g. the fork's and the shock's rebound.
+class _KnobLabels {
+  final Map<String, TestSessionKnob> knobs;
+  final List<String> _names;
+
+  _KnobLabels._(this.knobs, this._names);
+
+  factory _KnobLabels.of(AppRepository appRepository, TestSession session) {
+    final now = DateTime.now().toUtc();
+    final knobs = {
+      for (final knob in TestSessionService.knobsFor(
+        bikeComponents: appRepository.components.values.where(
+          (component) => appRepository.componentHierarchy.bikeAt(component.id, now) == session.bike,
+        ),
+        rider: appRepository.persons[appRepository.bikes[session.bike]?.person],
+      ))
+        knob.adjustment.id: knob,
+    };
+    return _KnobLabels._(knobs, session.adjustmentIds.map((id) => knobs[id]?.adjustment.name).nonNulls.toList());
+  }
+
+  String labelOf(String id, AppLocalizations l10n) {
+    final knob = knobs[id];
+    if (knob == null) return l10n.testSessionAdjustmentNotFoundCaps;
+    final name = knob.adjustment.name;
+    return _names.where((other) => other == name).length > 1 ? '${knob.ownerName} · $name' : name;
+  }
+
+  String valueText(String id, AdjustmentValue value, AppLocalizations l10n) =>
+      '${value.displayText(l10n)}${knobs[id]?.adjustment.unitSuffix() ?? ''}';
 }

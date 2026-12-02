@@ -6367,6 +6367,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String testSessionLockEventLocked(String adjustment, String value) {
+    return '$adjustment bloqueado en $value';
+  }
+
+  @override
+  String testSessionLockEventReleased(String adjustment) {
+    return '$adjustment desbloqueado';
+  }
+
+  @override
   String get testSessionNoRuns => 'Aún no hay runs.';
 
   @override

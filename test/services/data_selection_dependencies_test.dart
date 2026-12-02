@@ -6,6 +6,7 @@ import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/selected_data.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -69,7 +70,7 @@ TestSession makeTestSession(
   id: id,
   bike: bike,
   adjustmentIds: adjustmentIds,
-  locks: locks,
+  lockEvents: TestSessionLockEvent.lockedAt(locks ?? const {}, atUTC: _day, atLocal: _day),
   startedAtUTC: _day,
   startedAtLocal: _day,
 );

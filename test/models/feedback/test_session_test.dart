@@ -4,6 +4,7 @@ import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +26,20 @@ void main() {
       EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
       EndAspect(FeedbackEnd.front, FeedbackAttribute.grip),
     ],
-    locks: const {'lsr': StepValue(8)},
+    lockEvents: [
+      TestSessionLockEvent(
+        adjustmentId: 'lsr',
+        value: const StepValue(8),
+        atUTC: DateTime.utc(2026, 10, 1, 10),
+        atLocal: DateTime(2026, 10, 1, 12),
+      ),
+      TestSessionLockEvent(
+        adjustmentId: 'pressure',
+        value: null,
+        atUTC: DateTime.utc(2026, 10, 1, 11),
+        atLocal: DateTime(2026, 10, 1, 13),
+      ),
+    ],
     startedAtUTC: DateTime.utc(2026, 10, 1, 9),
     startedAtLocal: DateTime(2026, 10, 1, 11),
     endedAtUTC: DateTime.utc(2026, 10, 1, 12),
@@ -41,11 +55,46 @@ void main() {
     test('roundtrips all fields', () {
       final session = build();
       final json = session.toJson();
-      expect(json['version'], 1);
+      expect(json['version'], 2);
       expect(json['goal'], ['front.calm', 'front.grip']);
       final restored = TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes);
       expect(restored, session);
       expect(restored.hashCode, session.hashCode);
+    });
+
+    test('the locks are what the lock events leave: a release drops its lock', () {
+      final session = build();
+      expect(session.locks, {'lsr': const StepValue(8)});
+      final released = session.copyWith(
+        lockEvents: [
+          ...session.lockEvents,
+          TestSessionLockEvent(
+            adjustmentId: 'lsr',
+            value: null,
+            atUTC: DateTime.utc(2026, 10, 1, 11, 30),
+            atLocal: DateTime(2026, 10, 1, 13, 30),
+          ),
+        ],
+      );
+      expect(released.locks, isEmpty);
+    });
+
+    test('reads the locks of version 1 as held from the start', () {
+      final json = build().toJson()
+        ..['version'] = 1
+        ..remove('lockEvents')
+        ..['locks'] = {'lsr': 8};
+
+      final session = TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes);
+
+      expect(session.lockEvents, [
+        TestSessionLockEvent(
+          adjustmentId: 'lsr',
+          value: const StepValue(8),
+          atUTC: DateTime.utc(2026, 10, 1, 9),
+          atLocal: DateTime(2026, 10, 1, 11),
+        ),
+      ]);
     });
 
     test('defaults when optional fields are missing', () {
@@ -125,7 +174,7 @@ void main() {
         throwsException,
       );
       expect(
-        () => TestSession.fromJson(json: build().toJson()..['version'] = 2, adjustmentTypes: adjustmentTypes),
+        () => TestSession.fromJson(json: build().toJson()..['version'] = 3, adjustmentTypes: adjustmentTypes),
         throwsException,
       );
     });

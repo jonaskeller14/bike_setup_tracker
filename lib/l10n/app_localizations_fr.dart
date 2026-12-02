@@ -6383,6 +6383,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String testSessionLockEventLocked(String adjustment, String value) {
+    return '$adjustment verrouillé à $value';
+  }
+
+  @override
+  String testSessionLockEventReleased(String adjustment) {
+    return '$adjustment déverrouillé';
+  }
+
+  @override
   String get testSessionNoRuns => 'Pas encore de run.';
 
   @override

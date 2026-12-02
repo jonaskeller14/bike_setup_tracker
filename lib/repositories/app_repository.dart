@@ -1755,15 +1755,17 @@ class AppRepository extends ChangeNotifier {
     });
   }
 
-  /// Freezes [adjustmentId] at [value], or releases it when [value] is null.
+  /// Freezes [adjustmentId] at [value], or releases it when [value] is null,
+  /// as a lock event after the session's latest run.
   Future<void> setTestSessionLock(TestSession session, String adjustmentId, AdjustmentValue? value) {
-    final locks = {...session.locks};
-    if (value == null) {
-      locks.remove(adjustmentId);
-    } else {
-      locks[adjustmentId] = value;
-    }
-    return editTestSession(session.copyWith(locks: locks));
+    final lockEvents = TestSessionService.lockEventsWith(
+      session,
+      adjustmentId: adjustmentId,
+      value: value,
+      lastRunUtc: setupsInSession(session.id).lastOrNull?.datetime,
+      now: DateTime.now(),
+    );
+    return editTestSession(session.copyWith(lockEvents: lockEvents));
   }
 
   Future<void> endTestSession(TestSession session, {DateTime? at}) {

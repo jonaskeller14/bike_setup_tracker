@@ -9,6 +9,7 @@ import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/pages/forms/feedback_page.dart';
@@ -170,7 +171,7 @@ void main() {
       bike: _bikeId,
       method: method ?? const PatternSearch(),
       adjustmentIds: const [_reboundId],
-      locks: locks,
+      lockEvents: TestSessionLockEvent.lockedAt(locks, atUTC: started, atLocal: started),
       startedAtUTC: started.toUtc(),
       startedAtLocal: started,
       endedAtUTC: ended ? started.add(const Duration(hours: 2)).toUtc() : null,
@@ -1142,6 +1143,47 @@ void main() {
       expect(appRepository.testSessions['ts']!.locks, {_reboundId: const StepValue(7)});
       final locked = find.widgetWithText(FilterChip, 'Rebound · 7 clicks');
       expect(find.descendant(of: locked, matching: find.byIcon(Icons.lock)), findsOneWidget);
+      // The decision shows after the run it was taken on.
+      expect(find.text('Rebound locked at 7 clicks'), findsOneWidget);
+
+      // Unlocked before another run, the lock is taken back instead of shown as a release.
+      await tester.tap(locked);
+      await settle(tester);
+      await awaitData(tester, () => appRepository.testSessions['ts']!.locks.isEmpty);
+      expect(appRepository.testSessions['ts']!.lockEvents, isEmpty);
+      expect(find.text('Rebound locked at 7 clicks'), findsNothing);
+    });
+
+    testWidgets('shows a lock and its release as items between the runs', (tester) async {
+      final lockedAt = DateTime(2026, 5, 2, 10, 30);
+      final releasedAt = DateTime(2026, 5, 2, 11, 30);
+      await seed(
+        tester,
+        session: session().copyWith(
+          lockEvents: [
+            TestSessionLockEvent(
+              adjustmentId: _reboundId,
+              value: const StepValue(5),
+              atUTC: lockedAt.toUtc(),
+              atLocal: lockedAt,
+            ),
+            TestSessionLockEvent(adjustmentId: _reboundId, value: null, atUTC: releasedAt.toUtc(), atLocal: releasedAt),
+          ],
+        ),
+        runs: [run(1), run(2), run(3, rebound: 7)],
+      );
+      await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
+
+      double topOf(Finder finder) => tester.getTopLeft(finder).dy;
+      final lock = find.text('Rebound locked at 5 clicks');
+      final release = find.text('Rebound unlocked');
+      expect(lock, findsOneWidget);
+      expect(release, findsOneWidget);
+      // Run 1 at 10:00, the lock, run 2 at 11:00, the release, run 3 at 12:00.
+      expect(topOf(find.byKey(const ValueKey('r1'))), lessThan(topOf(lock)));
+      expect(topOf(lock), lessThan(topOf(find.byKey(const ValueKey('r2')))));
+      expect(topOf(find.byKey(const ValueKey('r2'))), lessThan(topOf(release)));
+      expect(topOf(release), lessThan(topOf(find.byKey(const ValueKey('r3')))));
     });
 
     testWidgets('shows the suggested next run as a ghost item with its changes', (tester) async {

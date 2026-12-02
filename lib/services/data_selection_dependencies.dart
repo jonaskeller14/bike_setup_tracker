@@ -162,7 +162,7 @@ class DataSelectionDependencies {
         if (session == null) return;
         yield DataRef(DataKind.bike, session.bike);
         yield* _ownersOf(session.adjustmentIds);
-        yield* _ownersOf(session.locks.keys);
+        yield* _ownersOf(session.lockEvents.map((event) => event.adjustmentId));
       case DataKind.feedback:
         final feedback = allData.feedbacks[ref.id];
         if (feedback == null) return;

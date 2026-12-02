@@ -8,6 +8,7 @@ import '../models/adjustment/adjustment.dart';
 import '../models/component/component.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/feedback/test_session.dart';
+import '../models/feedback/test_session_lock_event.dart';
 import '../models/feedback/test_session_method.dart';
 import '../models/person.dart';
 import '../models/setup.dart';
@@ -166,6 +167,26 @@ class TestSessionService {
   static Set<String> editableIds(TestSession session) {
     if (!session.isRunning) return const {};
     return session.adjustmentIds.toSet().difference(session.locks.keys.toSet());
+  }
+
+  /// [session]'s lock events once [adjustmentId] is locked at [value], or
+  /// released when it is null, at [now]. Only a decision that holds over a run
+  /// is kept: an event for the knob after [lastRunUtc] is replaced, and none
+  /// is added when the knob ends up as it was at that run.
+  static List<TestSessionLockEvent> lockEventsWith(
+    TestSession session, {
+    required String adjustmentId,
+    required AdjustmentValue? value,
+    required DateTime? lastRunUtc,
+    required DateTime now,
+  }) {
+    final since = lastRunUtc ?? session.startedAtUTC;
+    final kept = [
+      for (final event in session.lockEvents)
+        if (event.adjustmentId != adjustmentId || !event.atUTC.isAfter(since)) event,
+    ];
+    if (TestSessionLockEvent.locksAfter(kept)[adjustmentId] == value) return kept;
+    return [...kept, TestSessionLockEvent(adjustmentId: adjustmentId, value: value, atUTC: now.toUtc(), atLocal: now)];
   }
 
   /// Whether the rider locked every adjustment of a running [session], so

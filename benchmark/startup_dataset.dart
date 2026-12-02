@@ -48,7 +48,10 @@ class _Slot {
   final String? parent;
   final int? replaceEveryDays;
 
-  const _Slot(this.key, this.type, {this.parent, this.replaceEveryDays});
+  /// Off the bike for a week every so many days, then back on the same bike.
+  final int? serviceEveryDays;
+
+  const _Slot(this.key, this.type, {this.parent, this.replaceEveryDays, this.serviceEveryDays});
 }
 
 /// Parents are listed before their children.
@@ -58,8 +61,8 @@ const _slots = [
   _Slot('headsetBearing', ComponentType.bearing, parent: 'headset', replaceEveryDays: 400),
   _Slot('bottomBracket', ComponentType.bottomBracket, parent: 'frame'),
   _Slot('bbBearing', ComponentType.bearing, parent: 'bottomBracket', replaceEveryDays: 300),
-  _Slot('fork', ComponentType.fork),
-  _Slot('shock', ComponentType.shock),
+  _Slot('fork', ComponentType.fork, serviceEveryDays: 120),
+  _Slot('shock', ComponentType.shock, serviceEveryDays: 90),
   _Slot('stem', ComponentType.stem),
   _Slot('grips', ComponentType.grip, replaceEveryDays: 240),
   _Slot('wheelFront', ComponentType.wheelFront),
@@ -99,7 +102,8 @@ class _Generation {
 
 /// A deterministic dataset of a heavy, long-time user, for timing app start:
 /// wear parts replaced on a schedule (most components are retired
-/// generations, some archived), subcomponents up to three levels deep, wheels
+/// generations, some archived), forks and shocks serviced and reinstalled
+/// every few months, subcomponents up to three levels deep, wheels
 /// swapped between bikes, partial setups, ride feedback with observations and
 /// comparisons, test sessions, tasks with completion history and Strava
 /// activities. Dates count back from `today`, so task statuses and the
@@ -225,6 +229,18 @@ class StartupDataset {
                 ),
             ],
           );
+          // Fixed intervals, so the random sequence of the rest stays the same.
+          final serviceEvery = slot.serviceEveryDays;
+          if (serviceEvery != null) {
+            for (var out = from.add(Duration(days: serviceEvery)); out.isBefore(end);) {
+              final back = out.add(const Duration(days: 7));
+              component.installations.addAll([
+                Uninstallation(id: id('inst'), dateTimeUTC: out, dateTimeLocal: local(out)),
+                install(back),
+              ]);
+              out = back.add(Duration(days: serviceEvery));
+            }
+          }
           components.add(component);
           slotGenerations.add(_Generation(component, from, retired ? retiredAt : null));
           if (!retired) break;

@@ -329,7 +329,10 @@ void main() {
       expect(await storedFiles(), {'shared.jpg'});
     });
 
-    test('deletes files no row references', () async {
+    // Files written now count as older than a day.
+    DateTime aDayLater() => DateTime.now().add(TrashCleanupService.unlinkedFileMinAge + const Duration(minutes: 1));
+
+    test('deletes files no row references once they are older than a day', () async {
       await insert(
         SelectedData(
           bikes: {
@@ -339,9 +342,54 @@ void main() {
       );
       await storeFiles(['live', 'unlinked']);
 
-      await TrashCleanupService.run(database);
+      await TrashCleanupService.run(database, now: aDayLater());
 
       expect(await storedFiles(), {'live.jpg'});
+    });
+
+    test('keeps an unlinked file younger than a day, which an unsaved form may hold', () async {
+      await insert(SelectedData(bikes: {'live': bike('live')}));
+      await storeFiles(['picked']);
+
+      await TrashCleanupService.run(database);
+
+      expect(await storedFiles(), {'picked.jpg'});
+    });
+
+    group('frequency', () {
+      Future<void> insertExpired(String id) =>
+          insert(SelectedData(bikes: {id: bike(id, lastModified: expired, isDeleted: true)}));
+      Future<Set<String>> bikeIds() async => {for (final b in await database.select(database.bikes).get()) b.id};
+
+      test('runs at most once a day', () async {
+        await insertExpired('first');
+        await TrashCleanupService.run(database);
+        await insertExpired('second');
+
+        await TrashCleanupService.run(database, now: DateTime.now().add(const Duration(hours: 23)));
+
+        expect(await bikeIds(), {'second'});
+      });
+
+      test('runs again a day later', () async {
+        await insertExpired('first');
+        await TrashCleanupService.run(database);
+        await insertExpired('second');
+
+        await TrashCleanupService.run(database, now: DateTime.now().add(TrashCleanupService.frequency));
+
+        expect(await bikeIds(), isEmpty);
+      });
+
+      test('a last run dated in the future does not hold it off', () async {
+        await insertExpired('first');
+        await TrashCleanupService.run(database, now: DateTime.now().add(const Duration(days: 365)));
+        await insertExpired('second');
+
+        await TrashCleanupService.run(database);
+
+        expect(await bikeIds(), isEmpty);
+      });
     });
 
     test('keeps every file while the database holds no user data', () async {

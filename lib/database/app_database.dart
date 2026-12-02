@@ -97,6 +97,15 @@ class AppDatabase extends _$AppDatabase {
   @visibleForTesting
   AppDatabase.forTesting(super.executor);
 
+  /// Opens [file] the way the app does. Reads run on a pool of isolates of
+  /// their own, so a slow one (the stats) doesn't hold up the rest; the pool
+  /// needs write-ahead logging.
+  static QueryExecutor openFile(File file) => NativeDatabase.createInBackground(
+    file,
+    readPool: 2,
+    setup: (db) => db.execute('PRAGMA journal_mode = WAL'),
+  );
+
   @override
   int get schemaVersion => 29;
 
@@ -645,6 +654,6 @@ LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'bike_setup_tracker.sqlite'));
-    return NativeDatabase.createInBackground(file);
+    return AppDatabase.openFile(file);
   });
 }

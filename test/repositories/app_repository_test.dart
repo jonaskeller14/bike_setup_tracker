@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bike_setup_tracker/database/app_database.dart';
 import 'package:bike_setup_tracker/database/mappers.dart';
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
@@ -24,7 +26,8 @@ import 'package:bike_setup_tracker/models/task/task_threshold/task_threshold.dar
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/test_session/session_progress.dart';
 import 'package:bike_setup_tracker/utils/unit_conversion.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Allow Drift streams to propagate through subscriptions.
@@ -2069,5 +2072,84 @@ void main() {
         throwsA(isA<FormatException>()),
       );
     });
+
+    test("setups resolve once on start, whatever order the streams deliver in", () async {
+      final bike = Bike(name: "Bike", person: null);
+      final pressure = NumericalAdjustment(name: "Pressure", notes: null, unit: null);
+      // A file reopened like at app start: while it opens, the streams can
+      // deliver in another order than they subscribed in.
+      final dir = await Directory.systemTemp.createTemp('resolve_once');
+      final file = File('${dir.path}/db.sqlite');
+      final seeded = AppDatabase.forTesting(AppDatabase.openFile(file));
+      final seeding = AppRepository(seeded);
+      await seeding.initialDataLoaded;
+      await seeding.addBikes([bike]);
+      await seeding.addComponents([
+        Component(
+          name: "Fork",
+          componentType: ComponentType.fork,
+          installations: [Installation.sinceBeginning(parent: bike.id)],
+          adjustments: [pressure],
+        ),
+      ]);
+      await seeding.addSetups([
+        Setup(
+          name: "Setup",
+          tags: const {},
+          datetime: DateTime.utc(2026, 5, 1),
+          datetimeLocal: DateTime(2026, 5, 1),
+          bike: bike.id,
+          person: null,
+          bikeAdjustmentValues: {pressure.id: const NumericalValue(80)},
+          personAdjustmentValues: const {},
+        ),
+      ]);
+      await seeding.disposeAndAwaitCancellation();
+      await seeded.close();
+
+      final reopened = AppDatabase.forTesting(AppDatabase.openFile(file));
+      final repository = AppRepository(reopened);
+      // Every resolve builds a new history.
+      var resolves = 0;
+      var history = repository.setupHistory;
+      repository.addListener(() {
+        if (identical(repository.setupHistory, history)) return;
+        history = repository.setupHistory;
+        resolves++;
+      });
+      await repository.initialDataLoaded;
+      await pumpEventQueue();
+
+      expect(resolves, 1);
+      expect(repository.currentAdjustmentValues[pressure.id], const NumericalValue(80));
+      await repository.disposeAndAwaitCancellation();
+      await reopened.close();
+      await dir.delete(recursive: true);
+    });
+
+    test("the stats queries start only after the initial data has loaded", () async {
+      final statements = _StatementLog();
+      final recorded = AppDatabase.forTesting(NativeDatabase.memory().interceptWith(statements));
+      final repository = AppRepository(recorded);
+      await repository.initialDataLoaded;
+      expect(statements.selects.where((sql) => sql.contains('strava_activities')), isEmpty);
+
+      await pumpEventQueue();
+      expect(statements.selects.where((sql) => sql.contains('strava_activities')), isNotEmpty);
+      await repository.disposeAndAwaitCancellation();
+      await recorded.close();
+    });
   });
+}
+
+class _StatementLog extends QueryInterceptor {
+  final selects = <String>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) async {
+    selects.add(statement);
+    // Slow, like a file database, so queued queries overlap.
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return super.runSelect(executor, statement, args);
+  }
 }

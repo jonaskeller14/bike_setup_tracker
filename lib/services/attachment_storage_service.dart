@@ -138,15 +138,21 @@ class AttachmentStorageService {
     }
   }
 
-  /// Deletes every file in attachments/ whose name is not in [referenced].
-  Future<void> deleteUnreferenced(Set<String> referenced) async {
+  /// Deletes every file in attachments/ whose name is not in [referenced] and
+  /// that was created or last changed before [createdBefore].
+  Future<void> deleteUnreferenced(Set<String> referenced, {required DateTime createdBefore}) async {
     final dir = Directory(await _attachmentsPath());
     if (!dir.existsSync()) return;
-    final filenames = [
-      for (final entity in await dir.list().toList())
-        if (entity is File) p.basename(entity.path),
-    ];
-    await deleteFiles(filenames.where((filename) => !referenced.contains(filename)));
+    final filenames = <String>[];
+    await for (final entity in dir.list()) {
+      if (entity is! File || referenced.contains(p.basename(entity.path))) continue;
+      final stat = await entity.stat();
+      // A copy can keep its source's modification time, so the later of the
+      // two dates counts (`changed` is the creation time on Windows).
+      final touched = stat.changed.isAfter(stat.modified) ? stat.changed : stat.modified;
+      if (touched.isBefore(createdBefore)) filenames.add(p.basename(entity.path));
+    }
+    await deleteFiles(filenames);
   }
 
   Future<void> deleteAll() async {

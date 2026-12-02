@@ -11,11 +11,11 @@ import 'package:bike_setup_tracker/services/setup_resolution_service.dart';
 import 'package:bike_setup_tracker/services/task_forecast_service.dart';
 import 'package:bike_setup_tracker/services/trash_cleanup_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'startup_dataset.dart';
 
@@ -39,7 +39,7 @@ void main() {
   late File dbFile;
   late StartupDataset dataset;
 
-  AppDatabase open() => AppDatabase.forTesting(NativeDatabase.createInBackground(dbFile));
+  AppDatabase open() => AppDatabase.forTesting(AppDatabase.openFile(dbFile));
 
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('startup_benchmark');
@@ -116,7 +116,11 @@ void main() {
             maxLookback: TaskForecastService.maxLookback,
           )
           .first,
-      'trash cleanup': TrashCleanupService.run,
+      'trash cleanup': (db) {
+        // It runs at most once a day; a fresh store lets every run purge.
+        SharedPreferences.setMockInitialValues({});
+        return TrashCleanupService.run(db);
+      },
       // What forms use for a single snapshot.
       'one task snapshot': (db) =>
           db.stravaDao.getComponentStatsAt(snapshotEntry.componentId!, snapshotEntry.dateTimeUTC),
@@ -152,7 +156,7 @@ void main() {
     for (var i = 0; i < _runs; i++) {
       // A copy, so the edit doesn't reach the other tests' data.
       dbFile.copySync(editFile.path);
-      final database = AppDatabase.forTesting(NativeDatabase.createInBackground(editFile));
+      final database = AppDatabase.forTesting(AppDatabase.openFile(editFile));
       final repository = AppRepository(database);
       await repository.initialize();
       await repository.initialDataLoaded;
@@ -228,7 +232,7 @@ void main() {
       for (var i = 0; i < _runs; i++) {
         // A copy, so every run starts from the seeded data.
         dbFile.copySync(syncFile.path);
-        final database = AppDatabase.forTesting(NativeDatabase.createInBackground(syncFile));
+        final database = AppDatabase.forTesting(AppDatabase.openFile(syncFile));
         final repository = AppRepository(database);
         await repository.initialize();
         await repository.initialDataLoaded;
@@ -249,6 +253,8 @@ void main() {
 /// construction, then the gate awaits `initialize()` and the initial data.
 /// With [probeStalls], also records how long the UI isolate was blocked.
 Future<Map<String, double>> _measureStart(AppDatabase database, {bool probeStalls = false}) async {
+  // Trash cleanup runs at most once a day: time the launch that runs it.
+  SharedPreferences.setMockInitialValues({});
   final stopwatch = Stopwatch()..start();
   double now() => stopwatch.elapsedMicroseconds / 1000;
   final probe = probeStalls ? _StallProbe() : null;
@@ -280,7 +286,7 @@ Future<Map<String, double>> _measureStart(AppDatabase database, {bool probeStall
 
   final sample = <String, double>{};
   await repository.initialize();
-  sample['initialize (trash cleanup)'] = now();
+  sample['initialize'] = now();
   await repository.initialDataLoaded;
   sample['gate opens (UI mounts)'] = now();
   sample['stats loaded'] = await statsLoaded.future;
@@ -349,8 +355,12 @@ void _printMedians(String title, List<Map<String, double>> samples) {
   }
 }
 
-/// Completes once [repository] has gone [_quietPeriod] without a notification.
+/// Completes once the stats, which load after the gate, are in and
+/// [repository] has gone [_quietPeriod] without a notification.
 Future<void> _settled(AppRepository repository) async {
+  while (repository.componentStats.isEmpty || repository.bikeStats.isEmpty || repository.bikeActivityRates.isEmpty) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
   final stopwatch = Stopwatch()..start();
   void onNotify() => stopwatch.reset();
   repository.addListener(onNotify);

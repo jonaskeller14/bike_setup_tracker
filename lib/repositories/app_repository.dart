@@ -104,6 +104,7 @@ class AppRepository extends ChangeNotifier {
     _firedInitialStreams.add(name);
     if (_firedInitialStreams.containsAll(_requiredInitialStreams)) {
       _initialDataCompleter.complete();
+      _dataChanged({_DataInput.setups});
     }
   }
 
@@ -153,8 +154,8 @@ class AppRepository extends ChangeNotifier {
   Future<void> initialize() async {
     unawaited(BackupService.deleteOldBackups());
     unawaited(initialStravaLoad());
-    // Awaited, unlike the others: it has to finish before the UI mounts.
-    await TrashCleanupService.run(database);
+    // After the gate, so its queries don't queue ahead of the ones it waits for.
+    unawaited(initialDataLoaded.then((_) => _isDisposed ? null : TrashCleanupService.run(database), onError: (_) {}));
   }
 
   @override
@@ -401,30 +402,10 @@ class AppRepository extends ChangeNotifier {
       _dataChanged();
     }));
 
-    _subscriptions.add(database.stravaDao.watchComponentStats().listen((map) {
-      _componentStats = map;
-      _dataChanged();
-    }));
-
-    _subscriptions.add(database.stravaDao.watchBikeStats().listen((map) {
-      _bikeStats = map;
-      _dataChanged();
-    }));
-
-    _subscriptions.add(database.stravaDao.watchActivityBounds().listen((bounds) {
-      _activityBounds = bounds;
-      _dataChanged();
-    }));
-
-    _subscriptions.add(database.stravaDao
-        .watchBikeActivityRates(
-          sampleSize: TaskForecastService.sampleSize,
-          maxLookback: TaskForecastService.maxLookback,
-        )
-        .listen((map) {
-      _bikeActivityRates = map;
-      _dataChanged();
-    }));
+    // After the gate: on the one connection, the stats queries would otherwise
+    // run ahead of the streams it waits for. Until they arrive, stats fall
+    // back to the initial stats.
+    unawaited(initialDataLoaded.then((_) => _initStatsStreams(), onError: (_) {}));
 
     _subscriptions.add(database.feedbackDao.watchAllFeedbacksWithChildren().listen((list) {
       _feedbacks = {for (var f in list) f.feedback.id: f.toModel()};
@@ -471,6 +452,34 @@ class AppRepository extends ChangeNotifier {
     _subscriptions.add(database.feedbackDao.watchDeletedTestSessions().listen((list) {
       _deletedTestSessions = list.map((ts) => ts.toModel()).toList();
       _notifyIfActive();
+    }));
+  }
+
+  void _initStatsStreams() {
+    if (_isDisposed) return;
+    _subscriptions.add(database.stravaDao.watchComponentStats().listen((map) {
+      _componentStats = map;
+      _dataChanged();
+    }));
+
+    _subscriptions.add(database.stravaDao.watchBikeStats().listen((map) {
+      _bikeStats = map;
+      _dataChanged();
+    }));
+
+    _subscriptions.add(database.stravaDao.watchActivityBounds().listen((bounds) {
+      _activityBounds = bounds;
+      _dataChanged();
+    }));
+
+    _subscriptions.add(database.stravaDao
+        .watchBikeActivityRates(
+          sampleSize: TaskForecastService.sampleSize,
+          maxLookback: TaskForecastService.maxLookback,
+        )
+        .listen((map) {
+      _bikeActivityRates = map;
+      _dataChanged();
     }));
   }
 
@@ -525,7 +534,9 @@ class AppRepository extends ChangeNotifier {
   void _resolveData(Set<_DataInput> changed) {
     final derived = changed.expand(_invalidatedBy).toSet();
 
-    if (derived.contains(_Derived.setupResolution)) {
+    // Not before every input has loaded once: each one arriving would
+    // resolve all setups again, in whatever order the streams deliver.
+    if (derived.contains(_Derived.setupResolution) && _initialDataCompleter.isCompleted) {
       final result = SetupResolutionService.resolveSetups(
         setups: _setups,
         bikes: _bikes,

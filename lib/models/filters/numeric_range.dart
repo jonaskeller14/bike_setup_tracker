@@ -14,8 +14,14 @@ class NumericRange {
 
   Map<String, Object?> toJson() => {'min': min, 'max': max};
 
-  factory NumericRange.fromJson(Map<String, Object?> json) =>
-      NumericRange(min: (json['min'] as num?)?.toDouble(), max: (json['max'] as num?)?.toDouble());
+  /// A stored range whose min lies above its max comes back open, as the
+  /// sliders cannot show one.
+  factory NumericRange.fromJson(Map<String, Object?> json) {
+    final min = (json['min'] as num?)?.toDouble();
+    final max = (json['max'] as num?)?.toDouble();
+    if (min != null && max != null && min > max) return const NumericRange();
+    return NumericRange(min: min, max: max);
+  }
 
   @override
   bool operator ==(Object other) =>

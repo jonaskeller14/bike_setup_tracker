@@ -47,6 +47,24 @@ void main() {
     });
   });
 
+  group("NumericRange.fromJson", () {
+    test("round-trips open, one-sided and closed ranges", () {
+      for (final range in const [
+        NumericRange(),
+        NumericRange(min: -5),
+        NumericRange(max: 3),
+        NumericRange(min: -5, max: 3),
+        NumericRange(min: 2, max: 2),
+      ]) {
+        expect(NumericRange.fromJson(range.toJson()), range);
+      }
+    });
+
+    test("an inverted range comes back open", () {
+      expect(NumericRange.fromJson(const {'min': 20, 'max': 5}), const NumericRange());
+    });
+  });
+
   group("NumericRange value semantics", () {
     test("equality compares both bounds", () {
       // Built at runtime: const instances would be identical anyway.

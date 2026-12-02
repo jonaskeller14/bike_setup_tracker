@@ -346,6 +346,22 @@ void main() {
       expect(restoredChanges, 0);
     });
 
+    test("an inverted saved range is restored open and keeps the other criteria", () {
+      restored.restore({
+        'activity': {
+          'distance': {'min': 50000, 'max': 10000},
+          'elevationGain': {'max': 500},
+        },
+        'weather': {
+          'conditions': ['wet'],
+          'temperature': {'min': 20, 'max': 5},
+        },
+      });
+
+      expect(restored.activity, const ActivityFilter(elevationGain: NumericRange(max: 500)));
+      expect(restored.weather, const WeatherFilter(conditions: {Condition.wet}));
+    });
+
     test("malformed weather json keeps every criterion and does not fire", () {
       const weather = WeatherFilter(conditions: {Condition.dry});
       restored.toggleBike("b1");

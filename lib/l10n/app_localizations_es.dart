@@ -6377,6 +6377,28 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get testSessionRunLockedHint =>
+      'Bloqueado mientras se rodaba este run. Un valor distinto registra que se rodó de otra forma.';
+
+  @override
+  String get testSessionLockCorrectTitle => '¿Cambiar también el bloqueo?';
+
+  @override
+  String testSessionLockCorrectBody(String adjustment, String locked, String corrected) {
+    return '$adjustment se bloqueó en $locked tras este run. ¿Bloquearlo en el valor corregido, $corrected?';
+  }
+
+  @override
+  String testSessionLockCorrectKeep(String value) {
+    return 'Mantener $value';
+  }
+
+  @override
+  String testSessionLockCorrectApply(String value) {
+    return 'Bloquear en $value';
+  }
+
+  @override
   String get testSessionNoRuns => 'Aún no hay runs.';
 
   @override

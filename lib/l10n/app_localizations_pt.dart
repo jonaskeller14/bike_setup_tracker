@@ -6379,6 +6379,28 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get testSessionRunLockedHint =>
+      'Travada durante este run. Um valor diferente registra que ele foi rodado de outra forma.';
+
+  @override
+  String get testSessionLockCorrectTitle => 'Mudar também a trava?';
+
+  @override
+  String testSessionLockCorrectBody(String adjustment, String locked, String corrected) {
+    return '$adjustment foi travada em $locked após este run. Travar no valor corrigido, $corrected?';
+  }
+
+  @override
+  String testSessionLockCorrectKeep(String value) {
+    return 'Manter $value';
+  }
+
+  @override
+  String testSessionLockCorrectApply(String value) {
+    return 'Travar em $value';
+  }
+
+  @override
   String get testSessionNoRuns => 'Nenhum run ainda.';
 
   @override

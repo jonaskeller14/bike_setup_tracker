@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/adjustment_value_text.dart';
 import '../l10n/entity_names.dart';
 import '../l10n/l10n.dart';
 import '../models/adjustment/adjustment.dart';
@@ -331,6 +332,45 @@ class TestSessionActions {
       return;
     }
     await appRepository.setTestSessionLock(session, adjustmentId, value);
+  }
+
+  /// After [edited], a saved correction of a session's latest run, offers to
+  /// move each lock taken from that run to the corrected value.
+  static Future<void> offerLockCorrection(BuildContext context, {required Setup edited}) async {
+    final appRepository = context.read<AppRepository>();
+    final session = appRepository.testSessions[edited.testSessionId];
+    if (session == null) return;
+    final corrections = TestSessionService.locksToCorrect(
+      session,
+      runs: appRepository.setupsInSession(session.id),
+      edited: edited,
+    );
+    for (final MapEntry(key: id, value: corrected) in corrections.entries) {
+      final adjustment = appRepository.components.values
+          .expand((component) => component.adjustments)
+          .where((adjustment) => adjustment.id == id)
+          .firstOrNull;
+      final l10n = context.l10n;
+      String text(AdjustmentValue value) => '${value.displayText(l10n)}${adjustment?.unitSuffix() ?? ''}';
+      final locked = text(session.locks[id]!);
+      final apply = await showConfirmationDialog(
+        context,
+        title: l10n.testSessionLockCorrectTitle,
+        content: l10n.testSessionLockCorrectBody(
+          adjustment?.name ?? l10n.testSessionAdjustmentNotFoundCaps,
+          locked,
+          text(corrected),
+        ),
+        falseText: l10n.testSessionLockCorrectKeep(locked),
+        trueText: l10n.testSessionLockCorrectApply(text(corrected)),
+      );
+      if (!context.mounted) return;
+      if (!apply) continue;
+      if (appRepository.testSessions[session.id] case final current?) {
+        await appRepository.setTestSessionLock(current, id, corrected);
+      }
+      if (!context.mounted) return;
+    }
   }
 
   /// Ends [session]. With a best run the bike isn't on, the snackbar offers

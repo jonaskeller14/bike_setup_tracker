@@ -87,6 +87,8 @@ class SetupActions {
 
     await appRepository.editSetups([editedSetup]);
     await AttachmentActions.deleteUnsaved(setup.attachments, saved: editedSetup.attachments);
+    if (!context.mounted) return;
+    await TestSessionActions.offerLockCorrection(context, edited: editedSetup);
   }
 
   static Future<Setup?> duplicateSetup(BuildContext context, {required Setup setup}) async {

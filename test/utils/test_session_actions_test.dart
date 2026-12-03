@@ -989,6 +989,80 @@ void main() {
       expect(appRepository.testSessions['ts']!.locks, isEmpty);
     });
 
+    testWidgets('correcting the run a lock was taken from offers to move the lock', (tester) async {
+      final lockedAt = DateTime(2026, 5, 2, 10, 30);
+      await seed(
+        tester,
+        session: session().copyWith(
+          lockEvents: [
+            TestSessionLockEvent(
+              adjustmentId: _reboundId,
+              value: const StepValue(5),
+              atUTC: lockedAt.toUtc(),
+              atLocal: lockedAt,
+            ),
+          ],
+        ),
+        runs: [run(1)],
+      );
+      final corrected = run(1, rebound: 6);
+      await tester.runAsync(() => appRepository.editSetups([corrected]));
+      await awaitData(tester, () => appRepository.setups['r1']?.bikeAdjustmentValues[_reboundId] == const StepValue(6));
+      await pumpButton(tester, (context) => TestSessionActions.offerLockCorrection(context, edited: corrected));
+
+      expect(find.text('Rebound was locked at 5 clicks after this run. Lock it at the corrected 6 clicks?'), findsOneWidget);
+      await tester.tap(find.text('Lock at 6 clicks'));
+      await settle(tester);
+      await awaitData(tester, () => appRepository.testSessions['ts']!.locks[_reboundId] == const StepValue(6));
+
+      expect(appRepository.testSessions['ts']!.lockEvents.single.value, const StepValue(6));
+    });
+
+    testWidgets('the form of a run lists the locks it was ridden with', (tester) async {
+      final lockedAt = DateTime(2026, 5, 2, 10, 30);
+      await seed(
+        tester,
+        session: session().copyWith(
+          lockEvents: [
+            TestSessionLockEvent(
+              adjustmentId: _reboundId,
+              value: const StepValue(5),
+              atUTC: lockedAt.toUtc(),
+              atLocal: lockedAt,
+            ),
+          ],
+        ),
+        runs: [run(1), run(2)],
+      );
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: appSettings),
+            ChangeNotifierProvider.value(value: appRepository),
+            ChangeNotifierProvider<SubscriptionService>.value(value: _MockSubscriptionService()),
+          ],
+          child: localizedTestApp(theme: materialAppTheme, home: SetupPage.edit(setup: run(2))),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text('Rebound locked at 5 clicks'), findsOneWidget);
+      // Run 1 was ridden before the lock.
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider.value(value: appSettings),
+            ChangeNotifierProvider.value(value: appRepository),
+            ChangeNotifierProvider<SubscriptionService>.value(value: _MockSubscriptionService()),
+          ],
+          child: localizedTestApp(theme: materialAppTheme, home: SetupPage.edit(setup: run(1))),
+        ),
+      );
+      await settle(tester);
+
+      expect(find.text('Rebound locked at 5 clicks'), findsNothing);
+    });
+
     testWidgets('an Explore session takes no lock while its pattern is ridden', (tester) async {
       await seed(tester, session: session(method: const OrthogonalArray()), runs: [run(1, rebound: 6)]);
       await pumpButton(

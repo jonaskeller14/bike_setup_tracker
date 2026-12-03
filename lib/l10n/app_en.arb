@@ -8332,6 +8332,52 @@
       }
     }
   },
+  "testSessionRunLockedHint": "Locked while this run was ridden. A different value records that it was ridden differently.",
+  "@testSessionRunLockedHint": {
+    "description": "Below the locks listed at the top of the form of a run being edited: these adjustments were locked while the run was ridden."
+  },
+  "testSessionLockCorrectTitle": "Move the lock too?",
+  "@testSessionLockCorrectTitle": {
+    "description": "Title of the dialog after correcting a locked adjustment on the run the lock was taken from."
+  },
+  "testSessionLockCorrectBody": "{adjustment} was locked at {locked} after this run. Lock it at the corrected {corrected}?",
+  "@testSessionLockCorrectBody": {
+    "description": "Body of the dialog after correcting a locked adjustment on the run the lock was taken from.",
+    "placeholders": {
+      "adjustment": {
+        "type": "String",
+        "example": "Rebound"
+      },
+      "locked": {
+        "type": "String",
+        "example": "8 clicks"
+      },
+      "corrected": {
+        "type": "String",
+        "example": "9 clicks"
+      }
+    }
+  },
+  "testSessionLockCorrectKeep": "Keep {value}",
+  "@testSessionLockCorrectKeep": {
+    "description": "Button keeping the lock at its value.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "8 clicks"
+      }
+    }
+  },
+  "testSessionLockCorrectApply": "Lock at {value}",
+  "@testSessionLockCorrectApply": {
+    "description": "Button moving the lock to the corrected value.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "9 clicks"
+      }
+    }
+  },
   "testSessionNoRuns": "No runs yet.",
   "@testSessionNoRuns": {
     "description": "Shown when a test session has no run."

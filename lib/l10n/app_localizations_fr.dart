@@ -6393,6 +6393,28 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get testSessionRunLockedHint =>
+      'Verrouillé pendant ce run. Une autre valeur indique qu\'il a été roulé autrement.';
+
+  @override
+  String get testSessionLockCorrectTitle => 'Modifier aussi le verrouillage ?';
+
+  @override
+  String testSessionLockCorrectBody(String adjustment, String locked, String corrected) {
+    return '$adjustment a été verrouillé à $locked après ce run. Le verrouiller à la valeur corrigée, $corrected ?';
+  }
+
+  @override
+  String testSessionLockCorrectKeep(String value) {
+    return 'Garder $value';
+  }
+
+  @override
+  String testSessionLockCorrectApply(String value) {
+    return 'Verrouiller à $value';
+  }
+
+  @override
   String get testSessionNoRuns => 'Pas encore de run.';
 
   @override

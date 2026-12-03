@@ -6396,6 +6396,28 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get testSessionRunLockedHint =>
+      'Beim Fahren dieses Laufs festgesetzt. Ein anderer Wert hält fest, dass er anders gefahren wurde.';
+
+  @override
+  String get testSessionLockCorrectTitle => 'Festsetzung mitändern?';
+
+  @override
+  String testSessionLockCorrectBody(String adjustment, String locked, String corrected) {
+    return '$adjustment wurde nach diesem Lauf auf $locked festgesetzt. Auf die korrigierten $corrected festsetzen?';
+  }
+
+  @override
+  String testSessionLockCorrectKeep(String value) {
+    return '$value behalten';
+  }
+
+  @override
+  String testSessionLockCorrectApply(String value) {
+    return 'Auf $value festsetzen';
+  }
+
+  @override
   String get testSessionNoRuns => 'Noch keine Läufe.';
 
   @override

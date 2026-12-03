@@ -10471,6 +10471,36 @@ abstract class AppLocalizations {
   /// **'{adjustment} unlocked'**
   String testSessionLockEventReleased(String adjustment);
 
+  /// Below the locks listed at the top of the form of a run being edited: these adjustments were locked while the run was ridden.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked while this run was ridden. A different value records that it was ridden differently.'**
+  String get testSessionRunLockedHint;
+
+  /// Title of the dialog after correcting a locked adjustment on the run the lock was taken from.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the lock too?'**
+  String get testSessionLockCorrectTitle;
+
+  /// Body of the dialog after correcting a locked adjustment on the run the lock was taken from.
+  ///
+  /// In en, this message translates to:
+  /// **'{adjustment} was locked at {locked} after this run. Lock it at the corrected {corrected}?'**
+  String testSessionLockCorrectBody(String adjustment, String locked, String corrected);
+
+  /// Button keeping the lock at its value.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {value}'**
+  String testSessionLockCorrectKeep(String value);
+
+  /// Button moving the lock to the corrected value.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock at {value}'**
+  String testSessionLockCorrectApply(String value);
+
   /// Shown when a test session has no run.
   ///
   /// In en, this message translates to:

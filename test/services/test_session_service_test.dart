@@ -330,6 +330,40 @@ void main() {
     });
   });
 
+  group('locksToCorrect', () {
+    Setup runAt(String id, int hour, int a) => setup(id, bike: {'a': StepValue(a)}).copyWith(
+      datetime: DateTime.utc(2026, 5, 2, hour),
+      datetimeLocal: DateTime(2026, 5, 2, hour),
+    );
+    TestSessionLockEvent lockAt(int hour, int a) => TestSessionLockEvent(
+      adjustmentId: 'a',
+      value: StepValue(a),
+      atUTC: DateTime.utc(2026, 5, 2, hour),
+      atLocal: DateTime(2026, 5, 2, hour),
+    );
+
+    test('a lock taken after the latest run follows its corrected value', () {
+      final locked = session().copyWith(lockEvents: [lockAt(11, 8)]);
+      final runs = [runAt('r1', 10, 9)];
+
+      expect(TestSessionService.locksToCorrect(locked, runs: runs, edited: runs.single), {'a': const StepValue(9)});
+    });
+
+    test('nothing to correct when the value still matches, a run followed, or the lock came earlier', () {
+      final locked = session().copyWith(lockEvents: [lockAt(11, 8)]);
+      final same = [runAt('r1', 10, 8)];
+      expect(TestSessionService.locksToCorrect(locked, runs: same, edited: same.single), isEmpty);
+
+      final followed = [runAt('r1', 10, 9), runAt('r2', 12, 8)];
+      expect(TestSessionService.locksToCorrect(locked, runs: followed, edited: followed.first), isEmpty);
+
+      // Locked before the run: the run held the lock, so the lock wasn't taken from it.
+      final earlier = session().copyWith(lockEvents: [lockAt(9, 8)]);
+      final held = [runAt('r1', 10, 9)];
+      expect(TestSessionService.locksToCorrect(earlier, runs: held, edited: held.single), isEmpty);
+    });
+  });
+
   group('lockEventsWith', () {
     final lastRun = DateTime.utc(2026, 5, 2, 10);
     final later = DateTime.utc(2026, 5, 2, 11);

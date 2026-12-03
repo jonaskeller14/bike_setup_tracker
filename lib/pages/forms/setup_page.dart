@@ -8,6 +8,7 @@ import 'package:geocoding/geocoding.dart' as geo;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/adjustment_value_text.dart';
 import '../../l10n/entity_names.dart';
 import '../../l10n/enum_labels.dart';
 import '../../l10n/l10n.dart';
@@ -1510,6 +1511,53 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     );
   }
 
+  /// While a run is edited, the locks that held when it was ridden. They stay
+  /// editable: a different value records what was really ridden.
+  Widget? _runLocksNote(List<Component> bikeComponents) {
+    final session = _runSession;
+    final run = widget.setup;
+    if (widget.mode != SetupPageMode.edit || session == null || run == null) return null;
+    final locks = TestSessionService.locksDuring(session, run);
+    if (locks.isEmpty) return null;
+
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    final style = theme.textTheme.bodySmall?.copyWith(color: color);
+    final adjustments = {
+      for (final component in bikeComponents)
+        for (final adjustment in component.adjustments) adjustment.id: adjustment,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          for (final MapEntry(key: id, value: value) in locks.entries)
+            Row(
+              spacing: 8,
+              children: [
+                Icon(Icons.lock, size: 16, color: color),
+                Expanded(
+                  child: Text(
+                    l10n.testSessionLockEventLocked(
+                      adjustments[id]?.name ?? l10n.testSessionAdjustmentNotFoundCaps,
+                      '${value.displayText(l10n)}${adjustments[id]?.unitSuffix() ?? ''}',
+                    ),
+                    style: style,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          Text(l10n.testSessionRunLockedHint, style: style),
+        ],
+      ),
+    );
+  }
+
   Widget? _setupGuide(List<Component> bikeComponents) {
     final appSettings = context.read<AppSettings>();
     if (!appSettings.enableSetupGuides) return null;
@@ -1741,7 +1789,9 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
             for (final component in bikeComponents)
               if (component.adjustments.any((a) => visible.contains(a.id))) _onlyVisible(component, visible),
           ];
-    final headers = inSession ? const <Widget>[] : [?_setupGuide(bikeComponents), ?_pressureCheck(bikeComponents)];
+    final headers = inSession
+        ? [?_runLocksNote(bikeComponents)]
+        : [?_setupGuide(bikeComponents), ?_pressureCheck(bikeComponents)];
     final tab = SetupBikeTab(
       bike: _bike,
       header: headers.length > 1

@@ -217,6 +217,28 @@ class TestSessionService {
     return [...kept, TestSessionLockEvent(adjustmentId: adjustmentId, value: value, atUTC: now.toUtc(), atLocal: now)];
   }
 
+  /// The locks that held while [run] of [session] was ridden.
+  static Map<String, AdjustmentValue> locksDuring(TestSession session, Setup run) =>
+      TestSessionLockEvent.locksAfter(session.lockEvents.where((event) => event.atUTC.isBefore(run.datetime)));
+
+  /// The locks taken after [edited], the latest run of a running [session],
+  /// that hold a value [edited] now corrects: adjustment id → the corrected
+  /// value. A lock holds what was ridden, so it may follow the correction.
+  static Map<String, AdjustmentValue> locksToCorrect(
+    TestSession session, {
+    required Iterable<Setup> runs,
+    required Setup edited,
+  }) {
+    if (!session.isRunning || runs.lastOrNull?.id != edited.id) return const {};
+    final during = locksDuring(session, edited);
+    return {
+      for (final MapEntry(key: id, value: lock) in session.locks.entries)
+        if (during[id] != lock)
+          if (edited.bikeAdjustmentValues[id] ?? edited.personAdjustmentValues[id] case final value? when value != lock)
+            id: value,
+    };
+  }
+
   /// Whether the rider locked every adjustment of a running [session], so
   /// nothing is left to tune. A Compare session has nothing to lock.
   static bool isSettled(TestSession session) =>

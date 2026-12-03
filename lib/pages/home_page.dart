@@ -163,12 +163,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _testSessionFab(AppRepository appRepository) {
+  Widget? _testSessionFab(AppRepository appRepository) {
     final sessions = TestSessionActions.runningSessionsInView(appRepository);
     // With several sessions, the primary button picks one; this one starts another.
     final running = sessions.length == 1 ? sessions.single : null;
     if (running != null) {
       final step = TestSessionActions.stepsFor(appRepository, running, context.l10n).secondary;
+      if (step == null) return null;
       final scheme = Theme.of(context).colorScheme;
       return FloatingActionButton.small(
         heroTag: "testSession",
@@ -544,7 +545,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
               if (appSettings.enableRating) ...[
-                _testSessionFab(appRepository),
+                ?_testSessionFab(appRepository),
               ],
               Semantics(
                 key: const ValueKey(AutomationIds.addSetupFab),

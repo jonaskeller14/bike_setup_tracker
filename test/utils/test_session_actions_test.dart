@@ -7,6 +7,8 @@ import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
+import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
+import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
@@ -717,13 +719,17 @@ void main() {
       expect(find.byType(FeedbackPage), findsOneWidget);
     });
 
-    testWidgets('with every adjustment locked, ending is the next step and another run the alternative', (tester) async {
+    testWidgets('with every adjustment locked, ending is the only step', (tester) async {
       await seed(tester, session: session(locks: {_reboundId: const StepValue(5)}), runs: [run(1)]);
 
-      final (:primary, :secondary) = TestSessionActions.stepsFor(appRepository, session(), englishL10n);
+      final (:primary, :secondary) = TestSessionActions.stepsFor(appRepository, appRepository.testSessions['ts']!, englishL10n);
       expect((primary.label, primary.ends), ('End session', true));
-      expect((secondary.label, secondary.ends), ('Ride again', false));
+      expect(secondary, isNull, reason: 'a run could only copy the setup on the bike');
       expect(TestSessionActions.nextStepFor(appRepository, englishL10n)!.label, 'End session');
+
+      await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
+      expect(find.textContaining('unlock an adjustment to keep testing'), findsOneWidget);
+      expect(find.byType(TextButton), findsOneWidget, reason: "only the test's own button");
     });
 
     testWidgets('a converged session promotes ending and names its best run', (tester) async {
@@ -734,13 +740,93 @@ void main() {
 
       final (:primary, :secondary) = TestSessionActions.stepsFor(appRepository, session(), englishL10n);
       expect((primary.label, primary.ends), ('End session', true));
-      expect(secondary.label, 'Ride again');
+      expect(secondary?.label, 'Try another value');
 
       await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
-      expect(find.text('Run 1 is the best. End the session, or ride again to check it.'), findsOneWidget);
+      expect(find.text('Run 1 is the best.'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'End session'), findsOneWidget);
       // The last run rode run 1 again, so the bike is on the best setup already.
       expect(find.text('Apply best setup'), findsNothing);
+    });
+
+    testWidgets('trying another value starts from the best run and asks before repeating the bike setup', (
+      tester,
+    ) async {
+      const rebounds = [5, 8, 2, 7, 3, 6, 4, 5];
+      await seed(tester, session: session(), runs: [for (final (i, rebound) in rebounds.indexed) run(i + 1, rebound: rebound)]);
+      final step = TestSessionActions.stepsFor(appRepository, session(), englishL10n).secondary!;
+      await pumpButton(tester, step.run);
+
+      expect(find.text('Setup for run 9'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.check));
+      await settle(tester);
+      expect(find.text('Same values again?'), findsOneWidget);
+      expect(find.textContaining('the same values as Run 8'), findsOneWidget);
+
+      await tester.tap(find.text('Change values'));
+      await settle(tester);
+      expect(find.text('Setup for run 9'), findsOneWidget, reason: 'the form opens again');
+      expect(appRepository.setupsInSession('ts'), hasLength(8));
+
+      await tester.tap(find.byIcon(Icons.check));
+      await settle(tester);
+      await tester.tap(find.text('Record anyway'));
+      await settle(tester);
+      await awaitData(tester, () => appRepository.setupsInSession('ts').length == 9);
+
+      final recorded = appRepository.setupsInSession('ts').last;
+      expect(recorded.sourceSetupId, 'r1');
+      expect(recorded.bikeAdjustmentValues[_reboundId], const StepValue(5));
+    });
+
+    testWidgets('a Compare session on its best setup offers another setup', (tester) async {
+      final other = baseSetup().copyWith(
+        id: 's2',
+        name: 'Other',
+        datetime: DateTime(2026, 5, 1, 12).toUtc(),
+        datetimeLocal: DateTime(2026, 5, 1, 12),
+        bikeAdjustmentValues: {_reboundId: const StepValue(12), _compressionId: const StepValue(8)},
+      );
+      final second = run(2, rebound: 12).copyWith(sourceSetupId: 's2');
+      await seed(
+        tester,
+        session: session(method: const Tournament(candidateSetupIds: ['s1', 's2'])),
+        runs: [other, run(1).copyWith(sourceSetupId: 's1'), second],
+        rated: false,
+        moreFeedbacks: [
+          RideFeedback(
+            id: 'fb2',
+            bike: _bikeId,
+            setupId: second.id,
+            dateTimeUTC: second.datetime.add(const Duration(minutes: 30)),
+            dateTimeLocal: second.datetimeLocal.add(const Duration(minutes: 30)),
+            observations: const {},
+            comparisons: {const FeedbackComparison(referenceSetupId: 'r1', aspect: OverallAspect(), outcome: 2)},
+          ),
+        ],
+      );
+      expect(appRepository.suggestionFor('ts'), const Converged(bestSetupId: 's2'));
+
+      final secondary = TestSessionActions.stepsFor(appRepository, appRepository.testSessions['ts']!, englishL10n).secondary;
+      expect(secondary?.label, 'Ride another setup');
+    });
+
+    testWidgets('a converged session whose bike is not on the best run offers to apply it once', (tester) async {
+      final runs = [for (final (i, rebound) in const [5, 8, 2, 7, 3, 6, 4, 5].indexed) run(i + 1, rebound: rebound)];
+      final later = baseSetup().copyWith(
+        id: 'later',
+        name: 'Later',
+        datetime: DateTime(2026, 5, 3).toUtc(),
+        datetimeLocal: DateTime(2026, 5, 3),
+        bikeAdjustmentValues: const {_reboundId: StepValue(9), _compressionId: StepValue(8)},
+      );
+      await seed(tester, session: session(), runs: [...runs, later]);
+
+      final secondary = TestSessionActions.stepsFor(appRepository, session(), englishL10n).secondary;
+      expect(secondary?.label, 'Apply best setup');
+
+      await pumpButton(tester, (context) => showTestSessionSheet(context: context, sessionId: 'ts'));
+      expect(find.text('Apply best setup'), findsOneWidget, reason: 'the next step, not the result card too');
     });
 
     group('apply best setup', () {

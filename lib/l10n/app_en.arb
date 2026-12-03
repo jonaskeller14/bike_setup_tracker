@@ -8470,7 +8470,7 @@
       }
     }
   },
-  "testSessionStepSettled": "{name} is rated. With every adjustment locked, this is your setup: end the session, or ride again to check it.",
+  "testSessionStepSettled": "{name} is rated. With every adjustment locked, this is your setup: end the session, or unlock an adjustment to keep testing.",
   "@testSessionStepSettled": {
     "description": "Next step text of a running test session whose adjustments are all locked, once its latest run has feedback.",
     "placeholders": {
@@ -8479,7 +8479,7 @@
       }
     }
   },
-  "testSessionStepConverged": "{best} is the best. End the session, or ride again to check it.",
+  "testSessionStepConverged": "{best} is the best.",
   "@testSessionStepConverged": {
     "description": "Next step text of a running test session whose method found its result. {best} is the best run, or for Compare the best setup.",
     "placeholders": {
@@ -8525,9 +8525,34 @@
   "@testSessionEndSession": {
     "description": "Button that ends a test session."
   },
-  "testSessionRideAgain": "Ride again",
-  "@testSessionRideAgain": {
-    "description": "Button that records one more run of a test session that has nothing left to tune or has found its best run."
+  "testSessionTryAnotherValue": "Try another value",
+  "@testSessionTryAnotherValue": {
+    "description": "Button of a test session whose method found its best run, with the bike on it: records one more run, starting from the best run, with a value the rider picks by hand."
+  },
+  "testSessionRideAnotherSetup": "Ride another setup",
+  "@testSessionRideAnotherSetup": {
+    "description": "Button of a Compare test session that found its best setup, with the bike on it: records one more run on a setup the rider picks."
+  },
+  "testSessionSameValuesTitle": "Same values again?",
+  "@testSessionSameValuesTitle": {
+    "description": "Title of the dialog after saving a run (tried by hand after the test session found its result) whose values equal the bike's current setup."
+  },
+  "testSessionSameValuesBody": "This run has the same values as {name}, the setup on your bike now. A run only tells something new when a value changes.",
+  "@testSessionSameValuesBody": {
+    "description": "Body of the dialog after saving a run whose values equal the bike's current setup. {name} is that setup, usually the latest run.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "testSessionChangeValues": "Change values",
+  "@testSessionChangeValues": {
+    "description": "Dialog button: reopens the run form to change its values instead of recording the same setup again."
+  },
+  "testSessionRecordAnyway": "Record anyway",
+  "@testSessionRecordAnyway": {
+    "description": "Dialog button: records the run although its values equal the bike's current setup."
   },
   "testSessionProgressLeft": "{count, plural, =1{1 more run} other{{count} more runs}}",
   "@testSessionProgressLeft": {

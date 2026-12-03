@@ -10612,13 +10612,13 @@ abstract class AppLocalizations {
   /// Next step text of a running test session whose adjustments are all locked, once its latest run has feedback.
   ///
   /// In en, this message translates to:
-  /// **'{name} is rated. With every adjustment locked, this is your setup: end the session, or ride again to check it.'**
+  /// **'{name} is rated. With every adjustment locked, this is your setup: end the session, or unlock an adjustment to keep testing.'**
   String testSessionStepSettled(String name);
 
   /// Next step text of a running test session whose method found its result. {best} is the best run, or for Compare the best setup.
   ///
   /// In en, this message translates to:
-  /// **'{best} is the best. End the session, or ride again to check it.'**
+  /// **'{best} is the best.'**
   String testSessionStepConverged(String best);
 
   /// Next step text when the latest run waits for feedback.
@@ -10657,11 +10657,41 @@ abstract class AppLocalizations {
   /// **'End session'**
   String get testSessionEndSession;
 
-  /// Button that records one more run of a test session that has nothing left to tune or has found its best run.
+  /// Button of a test session whose method found its best run, with the bike on it: records one more run, starting from the best run, with a value the rider picks by hand.
   ///
   /// In en, this message translates to:
-  /// **'Ride again'**
-  String get testSessionRideAgain;
+  /// **'Try another value'**
+  String get testSessionTryAnotherValue;
+
+  /// Button of a Compare test session that found its best setup, with the bike on it: records one more run on a setup the rider picks.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride another setup'**
+  String get testSessionRideAnotherSetup;
+
+  /// Title of the dialog after saving a run (tried by hand after the test session found its result) whose values equal the bike's current setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Same values again?'**
+  String get testSessionSameValuesTitle;
+
+  /// Body of the dialog after saving a run whose values equal the bike's current setup. {name} is that setup, usually the latest run.
+  ///
+  /// In en, this message translates to:
+  /// **'This run has the same values as {name}, the setup on your bike now. A run only tells something new when a value changes.'**
+  String testSessionSameValuesBody(String name);
+
+  /// Dialog button: reopens the run form to change its values instead of recording the same setup again.
+  ///
+  /// In en, this message translates to:
+  /// **'Change values'**
+  String get testSessionChangeValues;
+
+  /// Dialog button: records the run although its values equal the bike's current setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Record anyway'**
+  String get testSessionRecordAnyway;
 
   /// Label under the progress bar of a running test session: the exact number of runs the method still needs.
   ///

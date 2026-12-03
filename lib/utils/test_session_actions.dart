@@ -81,8 +81,8 @@ class TestSessionActions {
   /// What a running [session] waits for, and the other way to go on: feedback
   /// on its latest run, then the next run, either one with ending as the
   /// alternative. Once the best run is found or every knob is locked, ending,
-  /// with one more run as the alternative.
-  static ({SessionStep primary, SessionStep secondary}) stepsFor(
+  /// with [_afterResult] as the alternative.
+  static ({SessionStep primary, SessionStep? secondary}) stepsFor(
     AppRepository appRepository,
     TestSession session,
     AppLocalizations l10n,
@@ -106,15 +106,7 @@ class TestSessionActions {
       );
     }
     if (latest != null && appRepository.isSessionDone(session.id)) {
-      return (
-        primary: end,
-        secondary: (
-          label: l10n.testSessionRideAgain,
-          icon: Icons.add,
-          ends: false,
-          run: (context) => addRun(context, session: session),
-        ),
-      );
+      return (primary: end, secondary: _afterResult(appRepository, session, l10n));
     }
     return (
       primary: (
@@ -124,6 +116,39 @@ class TestSessionActions {
         run: (context) => addRun(context, session: session),
       ),
       secondary: end,
+    );
+  }
+
+  /// What a done [session] offers besides ending: its best run when the bike
+  /// isn't on it, another Compare setup, or another value from the best run.
+  /// With every knob locked, a run could only copy the bike's setup, so none.
+  static SessionStep? _afterResult(AppRepository appRepository, TestSession session, AppLocalizations l10n) {
+    if (bestToApply(appRepository, session) != null) {
+      return (
+        label: l10n.testSessionApplyBest,
+        icon: Icons.check,
+        ends: false,
+        run: (context) => applyBestSetup(context, session: session),
+      );
+    }
+    if (TestSessionService.isSettled(session)) return null;
+    if (session.method is Tournament) {
+      return (
+        label: l10n.testSessionRideAnotherSetup,
+        icon: Icons.add,
+        ends: false,
+        run: (context) => addRun(context, session: session),
+      );
+    }
+    return (
+      label: l10n.testSessionTryAnotherValue,
+      icon: Icons.tune,
+      ends: false,
+      run: (context) {
+        final result = context.read<AppRepository>().suggestionFor(session.id);
+        final best = result is Converged ? context.read<AppRepository>().setups[result.bestSetupId] : null;
+        return addRun(context, session: session, source: best, askIfUnchanged: true);
+      },
     );
   }
 
@@ -236,8 +261,14 @@ class TestSessionActions {
   /// The next run of a running [session]: a copy of [source] (default: the last
   /// run, with the strategy's proposal set) where only the session's knobs can
   /// change. A Compare session copies one of its candidates with every
-  /// adjustment locked. Returns the recorded run.
-  static Future<Setup?> addRun(BuildContext context, {required TestSession session, Setup? source}) async {
+  /// adjustment locked. With [askIfUnchanged], a run with the values of the
+  /// bike's current setup is recorded only on request. Returns the recorded run.
+  static Future<Setup?> addRun(
+    BuildContext context, {
+    required TestSession session,
+    Setup? source,
+    bool askIfUnchanged = false,
+  }) async {
     final appRepository = context.read<AppRepository>();
     if (!session.isRunning) return null;
 
@@ -275,12 +306,39 @@ class TestSessionActions {
       carryOver: carryOver,
     );
 
-    final saved = await Navigator.push<Setup>(
+    var saved = await Navigator.push<Setup>(
       context,
       MaterialPageRoute(
         builder: (context) => SetupPage.nextRun(run: run, session: session),
       ),
     );
+    final current = appRepository.setups[appRepository.resolveSetupId(
+      bikeId: session.bike,
+      atUtc: DateTime.now().toUtc(),
+    )];
+    while (askIfUnchanged &&
+        saved != null &&
+        current != null &&
+        TestSessionHistory.differingIds(current, saved).isEmpty) {
+      if (!context.mounted) return null;
+      final l10n = context.l10n;
+      final record = await showConfirmationDialog(
+        context,
+        title: l10n.testSessionSameValuesTitle,
+        content: l10n.testSessionSameValuesBody(current.label(l10n)),
+        falseText: l10n.testSessionChangeValues,
+        trueText: l10n.testSessionRecordAnyway,
+      );
+      if (record) break;
+      if (!context.mounted) return null;
+      final reopened = saved;
+      saved = await Navigator.push<Setup>(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SetupPage.nextRun(run: reopened, session: session),
+        ),
+      );
+    }
     if (saved == null) return null;
     await appRepository.addTestSessionRun(session, saved, proposal: proposal?.values);
     return saved;

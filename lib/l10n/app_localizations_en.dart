@@ -6459,12 +6459,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String testSessionStepSettled(String name) {
-    return '$name is rated. With every adjustment locked, this is your setup: end the session, or ride again to check it.';
+    return '$name is rated. With every adjustment locked, this is your setup: end the session, or unlock an adjustment to keep testing.';
   }
 
   @override
   String testSessionStepConverged(String best) {
-    return '$best is the best. End the session, or ride again to check it.';
+    return '$best is the best.';
   }
 
   @override
@@ -6490,7 +6490,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get testSessionEndSession => 'End session';
 
   @override
-  String get testSessionRideAgain => 'Ride again';
+  String get testSessionTryAnotherValue => 'Try another value';
+
+  @override
+  String get testSessionRideAnotherSetup => 'Ride another setup';
+
+  @override
+  String get testSessionSameValuesTitle => 'Same values again?';
+
+  @override
+  String testSessionSameValuesBody(String name) {
+    return 'This run has the same values as $name, the setup on your bike now. A run only tells something new when a value changes.';
+  }
+
+  @override
+  String get testSessionChangeValues => 'Change values';
+
+  @override
+  String get testSessionRecordAnyway => 'Record anyway';
 
   @override
   String testSessionProgressLeft(int count) {

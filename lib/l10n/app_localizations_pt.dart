@@ -6482,12 +6482,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String testSessionStepSettled(String name) {
-    return '$name foi avaliado. Com todas as regulagens travadas, este é o seu setup: encerre a sessão ou faça outro run para conferir.';
+    return '$name foi avaliado. Com todas as regulagens travadas, este é o seu setup: encerre a sessão ou destrave uma regulagem para continuar testando.';
   }
 
   @override
   String testSessionStepConverged(String best) {
-    return '$best é o melhor. Encerre a sessão ou faça outro run para conferir.';
+    return '$best é o melhor.';
   }
 
   @override
@@ -6513,7 +6513,24 @@ class AppLocalizationsPt extends AppLocalizations {
   String get testSessionEndSession => 'Encerrar sessão';
 
   @override
-  String get testSessionRideAgain => 'Mais um run';
+  String get testSessionTryAnotherValue => 'Testar outro valor';
+
+  @override
+  String get testSessionRideAnotherSetup => 'Pedalar outro setup';
+
+  @override
+  String get testSessionSameValuesTitle => 'Os mesmos valores de novo?';
+
+  @override
+  String testSessionSameValuesBody(String name) {
+    return 'Este run tem os mesmos valores de $name, o setup atual da sua bike. Um run só mostra algo novo quando um valor muda.';
+  }
+
+  @override
+  String get testSessionChangeValues => 'Alterar valores';
+
+  @override
+  String get testSessionRecordAnyway => 'Salvar mesmo assim';
 
   @override
   String testSessionProgressLeft(int count) {

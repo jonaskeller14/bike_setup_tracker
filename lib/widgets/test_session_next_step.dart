@@ -69,10 +69,11 @@ class TestSessionNextStep extends StatelessWidget {
               icon: Icon(primary.icon),
               label: Text(rated ? primary.label : context.l10n.feedbackAddButton),
             ),
-            TextButton(
-              onPressed: () => unawaited(secondary.run(context)),
-              child: Text(secondary.label),
-            ),
+            if (secondary != null)
+              TextButton(
+                onPressed: () => unawaited(secondary.run(context)),
+                child: Text(secondary.label),
+              ),
           ],
         ),
       ],

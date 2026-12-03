@@ -57,7 +57,8 @@ class TestSessionSuggestion extends StatelessWidget {
           _ => context.l10n.testSessionConvergedCompare,
         },
         drift: drift,
-        canApply: TestSessionActions.bestToApply(appRepository, session) != null,
+        // While the session runs, the next step offers it.
+        canApply: !session.isRunning && TestSessionActions.bestToApply(appRepository, session) != null,
       ),
       NoSuggestion(:final reason) when session.isRunning && reason.kind == SuggestionNoteKind.noneMovable => _notice(
         context,

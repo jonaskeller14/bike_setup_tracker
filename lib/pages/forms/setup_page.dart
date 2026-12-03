@@ -302,21 +302,32 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     return person?.adjustments.any((a) => visible.contains(a.id)) ?? false;
   }
 
-  /// What a next run must be recorded after: the session's last run, or its
-  /// start; null outside a next run and for the first run, which sets the start.
-  DateTime? get _runAfterUtc {
-    final session = widget.session;
-    if (widget.mode != SetupPageMode.nextRun || session == null || _isFirstRun) return null;
-    final previous = context.read<AppRepository>().setupsInSession(session.id).lastOrNull?.datetime;
-    return previous != null && previous.isAfter(session.startedAtUTC) ? previous : session.startedAtUTC;
+  /// The span a run must be recorded in, so the runs and lock events of its
+  /// session keep their order (see [TestSessionService.runWindow]); null
+  /// outside a session and for the first run, which sets the start.
+  ({DateTime after, DateTime? before})? get _runWindow {
+    final appRepository = context.read<AppRepository>();
+    final session = switch (widget.mode) {
+      SetupPageMode.nextRun => widget.session,
+      SetupPageMode.edit => appRepository.testSessions[widget.setup?.testSessionId],
+      SetupPageMode.add || SetupPageMode.restore => null,
+    };
+    if (session == null || _isFirstRun) return null;
+    return TestSessionService.runWindow(
+      session,
+      runs: appRepository.setupsInSession(session.id),
+      runId: widget.mode == SetupPageMode.edit ? widget.setup?.id : null,
+    );
   }
 
-  bool _isBeforeRunStart(DateTime dateTimeUtc) {
-    final after = _runAfterUtc;
-    return after != null && !dateTimeUtc.isAfter(after);
+  bool _isOutsideRunWindow(DateTime dateTimeUtc) {
+    final window = _runWindow;
+    if (window == null) return false;
+    final before = window.before;
+    return !dateTimeUtc.isAfter(window.after) || (before != null && !dateTimeUtc.isBefore(before));
   }
 
-  void _showRunStartError() {
+  void _showRunOrderError() {
     ScaffoldMessenger.of(context).showAppSnackBar(
       AppSnackBar.error(context, context.l10n.setupFormRunOrder),
     );
@@ -694,8 +705,11 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
         year: pickedDate.year,
       ).isAfter(DateTime.now()),
       initialDate: _selectedDateTimeLocal,
-      firstDate: _runAfterUtc?.toLocal() ?? DateTime(2000),
-      lastDate: DateTime.now(),
+      firstDate: _runWindow?.after.toLocal() ?? DateTime(2000),
+      lastDate: switch (_runWindow?.before?.toLocal()) {
+        final before? when before.isBefore(DateTime.now()) => before,
+        _ => DateTime.now(),
+      },
     );
     if (!mounted || pickedDate == null) return;
 
@@ -705,8 +719,8 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       year: pickedDate.year,
     );
     if (newDateTimeLocal == _selectedDateTimeLocal) return;
-    if (_isBeforeRunStart(newDateTimeLocal.toUtc())) {
-      _showRunStartError();
+    if (_isOutsideRunWindow(newDateTimeLocal.toUtc())) {
+      _showRunOrderError();
       return;
     }
 
@@ -745,8 +759,8 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       ScaffoldMessenger.of(context).showAppSnackBar(AppSnackBar.error(context, context.l10n.setupFormDateTimeInFuture));
       return;
     }
-    if (_isBeforeRunStart(newDateTimeLocal.toUtc())) {
-      _showRunStartError();
+    if (_isOutsideRunWindow(newDateTimeLocal.toUtc())) {
+      _showRunOrderError();
       return;
     }
 
@@ -890,8 +904,8 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       _revealFirstInvalidField();
       return;
     }
-    if (_isBeforeRunStart(_selectedDateTimeUtc)) {
-      _showRunStartError();
+    if (_isOutsideRunWindow(_selectedDateTimeUtc)) {
+      _showRunOrderError();
       return;
     }
     final nameText = _nameController.text.trim();

@@ -1183,7 +1183,7 @@
   "setupFormSessionRunningEdit": "Auf diesem Bike läuft eine Testsession. Beende sie, bevor du ihre Setups bearbeitest.",
   "setupFormSessionRunningRecord": "Auf diesem Bike läuft eine Testsession. Beende sie, bevor du ein Setup aufzeichnest.",
   "setupFormSessionRunning": "Session läuft",
-  "setupFormRunOrder": "Ein Lauf muss nach dem vorherigen Lauf seiner Testsession liegen.",
+  "setupFormRunOrder": "Ein Lauf muss seinen Platz zwischen den Läufen und Festsetzungen seiner Testsession behalten.",
   "setupFormLocationDisabled": "Ortungsdienste sind deaktiviert.",
   "setupFormLocationNoPermission": "Standortberechtigung wurde nicht erteilt.",
   "setupFormLocationDeniedForever": "Standortberechtigung ist dauerhaft verweigert.",

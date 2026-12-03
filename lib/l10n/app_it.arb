@@ -1183,7 +1183,7 @@
   "setupFormSessionRunningEdit": "Su questa bici è in corso una sessione di test. Terminala prima di modificarne i setup.",
   "setupFormSessionRunningRecord": "Su questa bici è in corso una sessione di test. Terminala prima di registrare un setup.",
   "setupFormSessionRunning": "Sessione in corso",
-  "setupFormRunOrder": "Un run deve essere successivo al run precedente della sua sessione di test.",
+  "setupFormRunOrder": "Un run deve mantenere il suo posto tra i run e i blocchi della sua sessione di test.",
   "setupFormLocationDisabled": "I servizi di localizzazione sono disattivati.",
   "setupFormLocationNoPermission": "L’autorizzazione alla posizione non è stata concessa.",
   "setupFormLocationDeniedForever": "L’autorizzazione alla posizione è negata in modo permanente.",

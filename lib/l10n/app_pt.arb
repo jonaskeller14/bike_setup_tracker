@@ -1183,7 +1183,7 @@
   "setupFormSessionRunningEdit": "Há uma sessão de teste em andamento nesta bike. Encerre-a antes de editar os setups dela.",
   "setupFormSessionRunningRecord": "Há uma sessão de teste em andamento nesta bike. Encerre-a antes de registrar um setup.",
   "setupFormSessionRunning": "Sessão em andamento",
-  "setupFormRunOrder": "Um run deve ser posterior ao run anterior da sua sessão de teste.",
+  "setupFormRunOrder": "Um run deve manter seu lugar entre os runs e travas da sua sessão de teste.",
   "setupFormLocationDisabled": "Os serviços de localização estão desativados.",
   "setupFormLocationNoPermission": "A permissão de localização não foi concedida.",
   "setupFormLocationDeniedForever": "A permissão de localização está negada permanentemente.",

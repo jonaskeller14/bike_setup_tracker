@@ -4254,7 +4254,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get setupFormSessionRunning => 'Session en cours';
 
   @override
-  String get setupFormRunOrder => 'Un run doit être postérieur au run précédent de sa session de test.';
+  String get setupFormRunOrder => 'Un run doit garder sa place parmi les runs et verrouillages de sa session de test.';
 
   @override
   String get setupFormLocationDisabled => 'Les services de localisation sont désactivés.';

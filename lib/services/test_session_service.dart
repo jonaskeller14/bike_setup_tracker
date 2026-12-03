@@ -169,6 +169,34 @@ class TestSessionService {
     return session.adjustmentIds.toSet().difference(session.locks.keys.toSet());
   }
 
+  /// The span a run of [session] must stay strictly inside, so it never
+  /// changes places with another of its [runs] or a lock event: the run
+  /// [runId] between its neighbours, a new run ([runId] null) after them all.
+  /// The session's start and end bound it too.
+  static ({DateTime after, DateTime? before}) runWindow(
+    TestSession session, {
+    required Iterable<Setup> runs,
+    String? runId,
+  }) {
+    final at = runs.where((run) => run.id == runId).firstOrNull?.datetime;
+    // The first run may sit right at the start and the last right at the end.
+    var after = session.startedAtUTC.subtract(const Duration(microseconds: 1));
+    DateTime? before = session.endedAtUTC?.add(const Duration(microseconds: 1));
+    final marks = [
+      for (final run in runs)
+        if (run.id != runId) run.datetime,
+      for (final event in session.lockEvents) event.atUTC,
+    ];
+    for (final mark in marks) {
+      if (at == null || mark.isBefore(at)) {
+        if (mark.isAfter(after)) after = mark;
+      } else if (mark.isAfter(at) && (before == null || mark.isBefore(before))) {
+        before = mark;
+      }
+    }
+    return (after: after, before: before);
+  }
+
   /// [session]'s lock events once [adjustmentId] is locked at [value], or
   /// released when it is null, at [now]. Only a decision that holds over a run
   /// is kept: an event for the knob after [lastRunUtc] is replaced, and none

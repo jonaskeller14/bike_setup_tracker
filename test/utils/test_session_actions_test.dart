@@ -550,7 +550,55 @@ void main() {
       await tester.tap(find.byIcon(Icons.check));
       await settle(tester);
 
-      expect(find.text('A run must be after the previous run of its test session.'), findsOneWidget);
+      expect(find.text('A run must keep its place among the runs and locks of its test session.'), findsOneWidget);
+      expect(find.byType(SetupPage), findsOneWidget);
+    });
+
+    testWidgets('refuses an edit that moves a run past another run or a lock, also once the session ended', (
+      tester,
+    ) async {
+      final lockedAt = DateTime(2026, 5, 2, 10, 30);
+      await seed(
+        tester,
+        session: session(ended: true).copyWith(
+          lockEvents: [
+            TestSessionLockEvent(
+              adjustmentId: _reboundId,
+              value: const StepValue(5),
+              atUTC: lockedAt.toUtc(),
+              atLocal: lockedAt,
+            ),
+          ],
+        ),
+        runs: [run(1), run(2)],
+      );
+      Future<void> saveRun2At(DateTime local) async {
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider.value(value: appSettings),
+              ChangeNotifierProvider.value(value: appRepository),
+              ChangeNotifierProvider<SubscriptionService>.value(value: _MockSubscriptionService()),
+            ],
+            child: localizedTestApp(
+              theme: materialAppTheme,
+              home: SetupPage.edit(setup: run(2).copyWith(datetime: local.toUtc(), datetimeLocal: local)),
+            ),
+          ),
+        );
+        await settle(tester);
+        await tester.tap(find.byIcon(Icons.check));
+        await settle(tester);
+      }
+
+      // Run 1 at 10:00, the lock at 10:30, run 2 at 11:00: run 2 can't go before the lock.
+      await saveRun2At(DateTime(2026, 5, 2, 10, 15));
+      expect(find.text('A run must keep its place among the runs and locks of its test session.'), findsOneWidget);
+      expect(find.byType(SetupPage), findsOneWidget);
+
+      // Nor after the session's end at 11:00 (its start plus two hours).
+      await saveRun2At(DateTime(2026, 5, 2, 11, 30));
+      expect(find.text('A run must keep its place among the runs and locks of its test session.'), findsOneWidget);
       expect(find.byType(SetupPage), findsOneWidget);
     });
 

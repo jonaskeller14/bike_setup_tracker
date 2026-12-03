@@ -279,6 +279,57 @@ void main() {
     });
   });
 
+  group('runWindow', () {
+    Setup runAt(String id, int hour) => setup(id, bike: const {}).copyWith(
+      datetime: DateTime.utc(2026, 5, 2, hour),
+      datetimeLocal: DateTime(2026, 5, 2, hour),
+    );
+    final runs = [runAt('r1', 10), runAt('r2', 12), runAt('r3', 14)];
+    final lock = TestSessionLockEvent(
+      adjustmentId: 'a',
+      value: const StepValue(1),
+      atUTC: DateTime.utc(2026, 5, 2, 13),
+      atLocal: DateTime(2026, 5, 2, 13),
+    );
+
+    test('keeps a run between its neighbours, lock events included', () {
+      final window = TestSessionService.runWindow(
+        session().copyWith(lockEvents: [lock]),
+        runs: runs,
+        runId: 'r2',
+      );
+
+      expect(window, (after: DateTime.utc(2026, 5, 2, 10), before: DateTime.utc(2026, 5, 2, 13)));
+    });
+
+    test('lets the first run sit at the start and the last at the end', () {
+      final ended = session(ended: true).copyWith(
+        startedAtUTC: DateTime.utc(2026, 5, 2, 10),
+        endedAtUTC: DateTime.utc(2026, 5, 2, 14),
+        endedAtLocal: DateTime(2026, 5, 2, 14),
+      );
+
+      final first = TestSessionService.runWindow(ended, runs: runs, runId: 'r1');
+      final last = TestSessionService.runWindow(ended, runs: runs, runId: 'r3');
+
+      expect(first.after.isBefore(DateTime.utc(2026, 5, 2, 10)), isTrue);
+      expect(last.before!.isAfter(DateTime.utc(2026, 5, 2, 14)), isTrue);
+    });
+
+    test('puts a new run after every run and lock event', () {
+      final late = TestSessionLockEvent(
+        adjustmentId: 'a',
+        value: null,
+        atUTC: DateTime.utc(2026, 5, 2, 15),
+        atLocal: DateTime(2026, 5, 2, 15),
+      );
+
+      final window = TestSessionService.runWindow(session().copyWith(lockEvents: [late]), runs: runs);
+
+      expect(window, (after: DateTime.utc(2026, 5, 2, 15), before: null));
+    });
+  });
+
   group('lockEventsWith', () {
     final lastRun = DateTime.utc(2026, 5, 2, 10);
     final later = DateTime.utc(2026, 5, 2, 11);

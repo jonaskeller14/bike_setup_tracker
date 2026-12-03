@@ -7201,10 +7201,10 @@ abstract class AppLocalizations {
   /// **'Session running'**
   String get setupFormSessionRunning;
 
-  /// Snackbar shown when a run is dated before the previous run.
+  /// Snackbar shown when a run of a test session is dated before the run or lock before it, or after the one after it.
   ///
   /// In en, this message translates to:
-  /// **'A run must be after the previous run of its test session.'**
+  /// **'A run must keep its place among the runs and locks of its test session.'**
   String get setupFormRunOrder;
 
   /// Snackbar shown when fetching the location failed because services are off.

@@ -5404,9 +5404,9 @@
   "@setupFormSessionRunning": {
     "description": "Label next to a bike in the bike dropdown that has a running test session."
   },
-  "setupFormRunOrder": "A run must be after the previous run of its test session.",
+  "setupFormRunOrder": "A run must keep its place among the runs and locks of its test session.",
   "@setupFormRunOrder": {
-    "description": "Snackbar shown when a run is dated before the previous run."
+    "description": "Snackbar shown when a run of a test session is dated before the run or lock before it, or after the one after it."
   },
   "setupFormLocationDisabled": "Location services are disabled.",
   "@setupFormLocationDisabled": {

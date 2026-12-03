@@ -1183,7 +1183,7 @@
   "setupFormSessionRunningEdit": "Une session de test est en cours sur ce vélo. Terminez-la avant de modifier ses setups.",
   "setupFormSessionRunningRecord": "Une session de test est en cours sur ce vélo. Terminez-la avant d’enregistrer un setup.",
   "setupFormSessionRunning": "Session en cours",
-  "setupFormRunOrder": "Un run doit être postérieur au run précédent de sa session de test.",
+  "setupFormRunOrder": "Un run doit garder sa place parmi les runs et verrouillages de sa session de test.",
   "setupFormLocationDisabled": "Les services de localisation sont désactivés.",
   "setupFormLocationNoPermission": "L’autorisation de localisation n’a pas été accordée.",
   "setupFormLocationDeniedForever": "L’autorisation de localisation est refusée définitivement.",

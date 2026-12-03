@@ -1183,7 +1183,7 @@
   "setupFormSessionRunningEdit": "Hay una sesión de pruebas en curso en esta bici. Finalízala antes de editar sus setups.",
   "setupFormSessionRunningRecord": "Hay una sesión de pruebas en curso en esta bici. Finalízala antes de registrar un setup.",
   "setupFormSessionRunning": "Sesión en curso",
-  "setupFormRunOrder": "Un run debe ser posterior al run anterior de su sesión de pruebas.",
+  "setupFormRunOrder": "Un run debe mantener su lugar entre los runs y bloqueos de su sesión de pruebas.",
   "setupFormLocationDisabled": "Los servicios de ubicación están desactivados.",
   "setupFormLocationNoPermission": "No se concedió el permiso de ubicación.",
   "setupFormLocationDeniedForever": "El permiso de ubicación está denegado de forma permanente.",

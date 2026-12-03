@@ -50,8 +50,8 @@ class _FakeAppRepository extends ChangeNotifier implements AppRepository {
 const _recordedBelowZero = WeatherBounds(minTemperature: -13.4, maxTemperature: 27.8, maxPrecipitation: 18.3);
 
 const _everything = WeatherFilter(
-  conditions: {Condition.moist, Condition.muddy},
-  types: {WeatherType.drizzle, WeatherType.thunderstorm},
+  hiddenConditions: {Condition.moist, Condition.muddy},
+  hiddenTypes: {WeatherType.drizzle, WeatherType.thunderstorm},
   temperature: NumericRange(min: -7.5, max: 12.3),
   precipitation: NumericRange(min: 1.2, max: 13.3),
 );
@@ -91,13 +91,17 @@ const _cases = [
     bounds: WeatherBounds.empty,
   ),
   _Case('empty-recorded', 'Nothing set · recorded −13.4…27.8 °C, ≤ 18.3 mm'),
-  _Case('one-condition', 'One condition', filter: WeatherFilter(conditions: {Condition.wet})),
+  _Case(
+    'one-condition',
+    'Only Wet shown',
+    filter: WeatherFilter(hiddenConditions: {Condition.dry, Condition.moist, Condition.muddy}),
+  ),
   _Case(
     'chips',
-    'Several conditions and weather types',
+    'Several conditions and weather types hidden',
     filter: WeatherFilter(
-      conditions: {Condition.wet, Condition.muddy},
-      types: {WeatherType.rain, WeatherType.snow, WeatherType.fog},
+      hiddenConditions: {Condition.wet, Condition.muddy},
+      hiddenTypes: {WeatherType.rain, WeatherType.snow, WeatherType.fog},
     ),
   ),
   _Case('everything', 'Every criterion set', filter: _everything),
@@ -200,9 +204,9 @@ void main() {
 
       // One chip at a time: each tap rebuilds the section with the new criteria.
       while (true) {
-        final selected = find.byWidgetPredicate((w) => w is FilterChip && w.selected);
-        if (selected.evaluate().isEmpty) break;
-        await tester.tap(selected.first);
+        final hidden = find.byWidgetPredicate((w) => w is FilterChip && !w.selected);
+        if (hidden.evaluate().isEmpty) break;
+        await tester.tap(hidden.first);
         await tester.pump();
       }
       for (var i = 0; i < 2; i++) {

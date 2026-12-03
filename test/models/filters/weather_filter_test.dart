@@ -18,8 +18,8 @@ void main() {
     });
 
     test("is true for each criterion on its own", () {
-      expect(const WeatherFilter(conditions: {Condition.wet}).isActive, true);
-      expect(const WeatherFilter(types: {WeatherType.rain}).isActive, true);
+      expect(const WeatherFilter(hiddenConditions: {Condition.wet}).isActive, true);
+      expect(const WeatherFilter(hiddenTypes: {WeatherType.rain}).isActive, true);
       expect(const WeatherFilter(temperature: NumericRange(min: -5)).isActive, true);
       expect(const WeatherFilter(precipitation: NumericRange(max: 3)).isActive, true);
     });
@@ -33,22 +33,32 @@ void main() {
       expect(filter.matches(weather(temperature: 20, code: 0, precipitation: 0, condition: Condition.dry)), true);
     });
 
-    test("conditions accept any selected condition", () {
-      const filter = WeatherFilter(conditions: {Condition.wet, Condition.muddy});
+    test("conditions reject the hidden ones and an unknown condition", () {
+      const filter = WeatherFilter(hiddenConditions: {Condition.dry, Condition.moist});
       expect(filter.matches(weather(condition: Condition.wet)), true);
       expect(filter.matches(weather(condition: Condition.muddy)), true);
       expect(filter.matches(weather(condition: Condition.dry)), false);
       expect(filter.matches(weather()), false);
     });
 
-    test("types accept any selected weather type by code", () {
-      const filter = WeatherFilter(types: {WeatherType.rain, WeatherType.snow});
+    test("types reject the hidden ones by code and an unknown code", () {
+      const filter = WeatherFilter(
+        hiddenTypes: {WeatherType.clear, WeatherType.cloudy, WeatherType.fog, WeatherType.drizzle},
+      );
       expect(filter.matches(weather(code: 63)), true);
-      expect(filter.matches(weather(code: 81)), true);
       expect(filter.matches(weather(code: 86)), true);
+      expect(filter.matches(weather(code: 95)), true);
       expect(filter.matches(weather(code: 0)), false);
       expect(filter.matches(weather(code: 4)), false);
       expect(filter.matches(weather()), false);
+    });
+
+    test("shows reports whether a condition or type is hidden", () {
+      const filter = WeatherFilter(hiddenConditions: {Condition.wet}, hiddenTypes: {WeatherType.fog});
+      expect(filter.shows(Condition.wet), false);
+      expect(filter.shows(Condition.dry), true);
+      expect(filter.showsType(WeatherType.fog), false);
+      expect(filter.showsType(WeatherType.rain), true);
     });
 
     test("temperature is inclusive, open-ended and may be negative", () {
@@ -79,8 +89,8 @@ void main() {
 
     test("every active criterion must hold", () {
       const filter = WeatherFilter(
-        conditions: {Condition.wet},
-        types: {WeatherType.rain},
+        hiddenConditions: {Condition.dry},
+        hiddenTypes: {WeatherType.clear},
         temperature: NumericRange(min: 0, max: 10),
         precipitation: NumericRange(min: 2),
       );
@@ -103,8 +113,8 @@ void main() {
   group("WeatherFilter JSON", () {
     test("round-trips every criterion", () {
       const filter = WeatherFilter(
-        conditions: {Condition.wet, Condition.muddy},
-        types: {WeatherType.fog, WeatherType.thunderstorm},
+        hiddenConditions: {Condition.wet, Condition.muddy},
+        hiddenTypes: {WeatherType.fog, WeatherType.thunderstorm},
         temperature: NumericRange(min: -5.5, max: 20),
         precipitation: NumericRange(max: 3),
       );
@@ -114,10 +124,10 @@ void main() {
 
     test("drops unknown enum names and non-strings", () {
       final filter = WeatherFilter.fromJson(const {
-        'conditions': ['wet', 'swampy', 3, null],
-        'types': ['rain', 'hail'],
+        'hiddenConditions': ['wet', 'swampy', 3, null],
+        'hiddenTypes': ['rain', 'hail'],
       });
-      expect(filter, const WeatherFilter(conditions: {Condition.wet}, types: {WeatherType.rain}));
+      expect(filter, const WeatherFilter(hiddenConditions: {Condition.wet}, hiddenTypes: {WeatherType.rain}));
     });
 
     test("missing keys leave the criterion off", () {
@@ -133,17 +143,17 @@ void main() {
 
   group("WeatherFilter value semantics", () {
     const filter = WeatherFilter(
-      conditions: {Condition.wet},
-      types: {WeatherType.rain},
+      hiddenConditions: {Condition.wet},
+      hiddenTypes: {WeatherType.rain},
       temperature: NumericRange(min: 0),
       precipitation: NumericRange(max: 3),
     );
 
     test("copyWith replaces only the given fields", () {
       expect(
-        filter.copyWith(conditions: const {}),
+        filter.copyWith(hiddenConditions: const {}),
         const WeatherFilter(
-          types: {WeatherType.rain},
+          hiddenTypes: {WeatherType.rain},
           temperature: NumericRange(min: 0),
           precipitation: NumericRange(max: 3),
         ),
@@ -155,16 +165,16 @@ void main() {
     test("equality compares sets by content", () {
       // Built at runtime: const instances would be identical anyway.
       final a = WeatherFilter(
-        conditions: {Condition.wet, Condition.muddy}.toSet(),
-        types: {WeatherType.rain, WeatherType.snow}.toSet(),
+        hiddenConditions: {Condition.wet, Condition.muddy}.toSet(),
+        hiddenTypes: {WeatherType.rain, WeatherType.snow}.toSet(),
       );
       final b = WeatherFilter(
-        conditions: {Condition.muddy, Condition.wet}.toSet(),
-        types: {WeatherType.snow, WeatherType.rain}.toSet(),
+        hiddenConditions: {Condition.muddy, Condition.wet}.toSet(),
+        hiddenTypes: {WeatherType.snow, WeatherType.rain}.toSet(),
       );
       expect(a, b);
       expect(a.hashCode, b.hashCode);
-      expect(a, isNot(a.copyWith(types: const {})));
+      expect(a, isNot(a.copyWith(hiddenTypes: const {})));
       expect(a, isNot(a.copyWith(precipitation: const NumericRange(max: 1))));
     });
   });

@@ -79,8 +79,15 @@ void main() {
     expect(precipitationSlider(tester).values, const RangeValues(0, 50));
   });
 
-  testWidgets('toggles condition and weather type chips', (tester) async {
+  bool chipSelected(WidgetTester tester, String label) =>
+      tester.widget<FilterChip>(find.widgetWithText(FilterChip, label)).selected;
+
+  testWidgets('starts with every chip selected and hides a deselected one', (tester) async {
     await pumpSection(tester);
+
+    for (final label in ['Dry', 'Wet', 'Rain', 'Snow']) {
+      expect(chipSelected(tester, label), true, reason: label);
+    }
 
     for (final label in ['Wet', 'Muddy', 'Snow']) {
       await tester.tap(find.widgetWithText(FilterChip, label));
@@ -88,12 +95,30 @@ void main() {
     }
     expect(
       filters.weather,
-      const WeatherFilter(conditions: {Condition.wet, Condition.muddy}, types: {WeatherType.snow}),
+      const WeatherFilter(hiddenConditions: {Condition.wet, Condition.muddy}, hiddenTypes: {WeatherType.snow}),
     );
+    expect(chipSelected(tester, 'Wet'), false);
 
     await tester.tap(find.widgetWithText(FilterChip, 'Wet'));
     await tester.pump();
-    expect(filters.weather.conditions, {Condition.muddy});
+    expect(filters.weather.hiddenConditions, {Condition.muddy});
+  });
+
+  testWidgets('a long-press shows only that option, a second one shows all again', (tester) async {
+    await pumpSection(tester);
+
+    await tester.longPress(find.widgetWithText(FilterChip, 'Wet'));
+    await tester.pump();
+    expect(filters.weather.hiddenConditions, {Condition.dry, Condition.moist, Condition.muddy});
+
+    await tester.longPress(find.widgetWithText(FilterChip, 'Rain'));
+    await tester.pump();
+    expect(filters.weather.hiddenTypes, WeatherType.values.toSet()..remove(WeatherType.rain));
+
+    await tester.longPress(find.widgetWithText(FilterChip, 'Wet'));
+    await tester.pump();
+    expect(filters.weather.hiddenConditions, isEmpty);
+    expect(filters.weather.isActive, true);
   });
 
   testWidgets('the tracks cover the recorded weather, below zero too', (tester) async {
@@ -128,8 +153,8 @@ void main() {
         await tester.binding.setSurfaceSize(const Size(320, 900));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         filters.weather = const WeatherFilter(
-          conditions: {Condition.moist, Condition.muddy},
-          types: {WeatherType.thunderstorm, WeatherType.drizzle},
+          hiddenConditions: {Condition.moist, Condition.muddy},
+          hiddenTypes: {WeatherType.thunderstorm, WeatherType.drizzle},
           temperature: NumericRange(min: -7.5, max: 12.3),
           precipitation: NumericRange(min: 1.2, max: 33.3),
         );

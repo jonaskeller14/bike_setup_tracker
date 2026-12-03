@@ -31,7 +31,7 @@ const dateSections = {FilterSection.bike, FilterSection.dateRange};
 const weatherSections = {FilterSection.bike, FilterSection.weather};
 
 const activityRanges = ActivityFilter(distance: NumericRange(min: 10000), elevationGain: NumericRange(max: 500));
-const wetAndCold = WeatherFilter(conditions: {Condition.wet}, temperature: NumericRange(max: 5));
+const wetAndCold = WeatherFilter(hiddenConditions: {Condition.dry}, temperature: NumericRange(max: 5));
 final dateRange = LocalDateRange(start: DateTime(2024, 5, 10), end: DateTime(2024, 5, 12));
 
 void main() {
@@ -331,27 +331,39 @@ void main() {
 
     test('label each weather criterion, in the user\'s units', () {
       filters.weather = const WeatherFilter(
-        conditions: {Condition.wet},
-        types: {WeatherType.rain},
+        hiddenConditions: {Condition.dry, Condition.moist, Condition.muddy},
+        hiddenTypes: {WeatherType.clear},
         temperature: NumericRange(min: -5, max: 20),
         precipitation: NumericRange(max: 3),
       );
 
       expect(isFiltered(weatherSections), true);
-      expect(labels(weatherSections), ['-5–20 °C', 'Wet', '1 Weather type', '≤ 3 mm']);
+      expect(labels(weatherSections), ['-5–20 °C', 'Wet', '6 Weather types', '≤ 3 mm']);
 
       settings.temperatureUnit = '°F';
       settings.precipitationUnit = 'in';
-      expect(labels(weatherSections), ['23–68 °F', 'Wet', '1 Weather type', '≤ 0.1 in']);
+      expect(labels(weatherSections), ['23–68 °F', 'Wet', '6 Weather types', '≤ 0.1 in']);
     });
 
-    test('count several conditions and weather types', () {
+    test('count the shown conditions and weather types', () {
       filters.weather = const WeatherFilter(
-        conditions: {Condition.wet, Condition.muddy},
-        types: {WeatherType.rain, WeatherType.snow},
+        hiddenConditions: {Condition.dry, Condition.moist},
+        hiddenTypes: {
+          WeatherType.clear,
+          WeatherType.cloudy,
+          WeatherType.fog,
+          WeatherType.drizzle,
+          WeatherType.thunderstorm,
+        },
       );
 
       expect(labels(weatherSections), ['2 Conditions', '2 Weather types']);
+    });
+
+    test('count zero when every condition is hidden', () {
+      filters.weather = WeatherFilter(hiddenConditions: Condition.values.toSet());
+
+      expect(labels(weatherSections), ['0 Conditions']);
     });
 
     test('label one weather range without the other', () {

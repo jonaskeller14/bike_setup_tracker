@@ -257,7 +257,7 @@ void main() {
     testWidgets('shows one label per weather criterion and resets them', (tester) async {
       selectBike();
       filters.weather = const WeatherFilter(
-        conditions: {Condition.wet, Condition.muddy},
+        hiddenConditions: {Condition.dry, Condition.moist},
         temperature: NumericRange(min: 5, max: 20),
       );
       await tester.pumpWidget(createWidgetUnderTest(FilterSheetChip.calendar));
@@ -272,7 +272,7 @@ void main() {
     testWidgets('ignores the weather criteria while advanced filters are off', (tester) async {
       appSettings.enableAdvancedFilters = false;
       appSettings.enableSetupTags = true;
-      filters.weather = const WeatherFilter(conditions: {Condition.dry});
+      filters.weather = const WeatherFilter(hiddenConditions: {Condition.dry});
       await tester.pumpWidget(createWidgetUnderTest(FilterSheetChip.bikeDetailsPage));
 
       expect(find.text('Filter'), findsOneWidget);

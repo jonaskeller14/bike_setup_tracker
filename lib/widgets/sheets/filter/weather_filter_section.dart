@@ -46,30 +46,29 @@ class WeatherFilterSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SheetSectionTitle(title: l10n.filterWeatherTitle),
-        Wrap(
-          spacing: 6,
-          children: [
+        IsolatableChips(
+          options: [
             for (final condition in Condition.values)
-              _ToggleChip(
+              IsolatableChipOption(
                 icon: condition.iconData,
                 label: condition.label(l10n),
-                selected: weather.conditions.contains(condition),
-                onSelected: (selected) => filters.weather = weather.copyWith(
-                  conditions: toggled(weather.conditions, condition, selected: selected),
+                selected: weather.shows(condition),
+                onChanged: (selected) => filters.weather = filters.weather.copyWith(
+                  hiddenConditions: toggled(filters.weather.hiddenConditions, condition, selected: !selected),
                 ),
               ),
           ],
         ),
-        Wrap(
-          spacing: 6,
-          children: [
+        IsolatableChips(
+          options: [
             for (final type in WeatherType.values)
-              _ToggleChip(
+              IsolatableChipOption(
                 icon: type.iconData,
                 label: type.label(l10n),
-                selected: weather.types.contains(type),
-                onSelected: (selected) =>
-                    filters.weather = weather.copyWith(types: toggled(weather.types, type, selected: selected)),
+                selected: weather.showsType(type),
+                onChanged: (selected) => filters.weather = filters.weather.copyWith(
+                  hiddenTypes: toggled(filters.weather.hiddenTypes, type, selected: !selected),
+                ),
               ),
           ],
         ),
@@ -94,27 +93,6 @@ class WeatherFilterSection extends StatelessWidget {
           onChanged: (range) => filters.weather = weather.copyWith(precipitation: range),
         ),
       ],
-    );
-  }
-}
-
-class _ToggleChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final ValueChanged<bool> onSelected;
-
-  const _ToggleChip({required this.icon, required this.label, required this.selected, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    return FilterChip(
-      avatar: Icon(icon),
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      onSelected: onSelected,
-      onDeleted: selected ? () => onSelected(false) : null,
     );
   }
 }

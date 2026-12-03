@@ -125,6 +125,7 @@ class FilterActions {
       unit: appSettings.precipitationUnit,
       fromBase: ContextWeather.convertPrecipitationFromMm,
     );
+    final shownConditions = Condition.values.where(weather.shows).toList();
     final layers = availableLayers(sections, appSettings: appSettings, stravaActive: stravaActive);
 
     return [
@@ -139,11 +140,12 @@ class FilterActions {
       ?distanceLabel,
       ?elevationGainLabel,
       ?temperatureLabel,
-      if (weather.conditions.length == 1)
-        weather.conditions.single.label(l10n)
-      else if (weather.conditions.length > 1)
-        l10n.filterCountConditions(weather.conditions.length),
-      if (weather.types.isNotEmpty) l10n.filterCountWeatherTypes(weather.types.length),
+      if (shownConditions.length == 1)
+        shownConditions.single.label(l10n)
+      else if (weather.hiddenConditions.isNotEmpty)
+        l10n.filterCountConditions(shownConditions.length),
+      if (weather.hiddenTypes.isNotEmpty)
+        l10n.filterCountWeatherTypes(WeatherType.values.where(weather.showsType).length),
       ?precipitationLabel,
       if (filters.layers.isActiveFor(layers)) l10n.filterLayersActive,
     ];

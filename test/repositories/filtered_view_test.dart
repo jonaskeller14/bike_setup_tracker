@@ -317,7 +317,7 @@ void main() {
       feedback("noneOnWet", "wetSetup", null),
     ], (feedback) => feedback.id);
 
-    const wetFilter = WeatherFilter(conditions: {Condition.wet});
+    const wetFilter = WeatherFilter(hiddenConditions: {Condition.dry, Condition.moist, Condition.muddy});
 
     test("without a criterion nothing changes", () {
       final view = build(setups: setups, feedbacks: feedbacks);

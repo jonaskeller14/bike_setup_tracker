@@ -110,12 +110,12 @@ void main() {
     });
 
     test("weather fires once per actual change", () {
-      filters.weather = const WeatherFilter(conditions: {Condition.wet});
-      expect(filters.weather.conditions, {Condition.wet});
+      filters.weather = const WeatherFilter(hiddenConditions: {Condition.wet});
+      expect(filters.weather.hiddenConditions, {Condition.wet});
       expect(changes, 1);
 
       // An equal value that is not the same instance.
-      filters.weather = WeatherFilter(conditions: {Condition.wet}.toSet());
+      filters.weather = WeatherFilter(hiddenConditions: {Condition.wet}.toSet());
       expect(changes, 1);
 
       filters.weather = filters.weather.copyWith(temperature: const NumericRange(max: 0));
@@ -154,12 +154,12 @@ void main() {
         filters.setup = const SetupFilter(tags: {"race"});
         expect(changes, 0);
         filters.activity = const ActivityFilter(distance: NumericRange(min: 10000));
-        filters.weather = const WeatherFilter(conditions: {Condition.wet});
+        filters.weather = const WeatherFilter(hiddenConditions: {Condition.wet});
       });
       expect(filters.bikeId, "b1");
       expect(filters.setup, const SetupFilter(tags: {"race"}));
       expect(filters.activity.distance, const NumericRange(min: 10000));
-      expect(filters.weather, const WeatherFilter(conditions: {Condition.wet}));
+      expect(filters.weather, const WeatherFilter(hiddenConditions: {Condition.wet}));
       expect(changes, 1);
     });
 
@@ -279,8 +279,8 @@ void main() {
         elevationGain: NumericRange(max: 500),
       );
       filters.weather = const WeatherFilter(
-        conditions: {Condition.wet, Condition.muddy},
-        types: {WeatherType.rain},
+        hiddenConditions: {Condition.wet, Condition.muddy},
+        hiddenTypes: {WeatherType.rain},
         temperature: NumericRange(min: -5, max: 10),
         precipitation: NumericRange(max: 3),
       );
@@ -353,17 +353,17 @@ void main() {
           'elevationGain': {'max': 500},
         },
         'weather': {
-          'conditions': ['wet'],
+          'hiddenConditions': ['wet'],
           'temperature': {'min': 20, 'max': 5},
         },
       });
 
       expect(restored.activity, const ActivityFilter(elevationGain: NumericRange(max: 500)));
-      expect(restored.weather, const WeatherFilter(conditions: {Condition.wet}));
+      expect(restored.weather, const WeatherFilter(hiddenConditions: {Condition.wet}));
     });
 
     test("malformed weather json keeps every criterion and does not fire", () {
-      const weather = WeatherFilter(conditions: {Condition.dry});
+      const weather = WeatherFilter(hiddenConditions: {Condition.dry});
       restored.toggleBike("b1");
       restored.weather = weather;
       restoredChanges = 0;

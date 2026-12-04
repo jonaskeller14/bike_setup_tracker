@@ -18,6 +18,7 @@ import '../../services/test_session_service.dart';
 import '../../utils/test_session_actions.dart';
 import '../display_data/test_session_run_table.dart';
 import '../empty_state_placeholder.dart';
+import '../initial_changed_value_legend.dart';
 import '../items/feedback_list_tile.dart';
 import '../items/setup_tile.dart';
 import '../items/tile_meta_row.dart';
@@ -116,16 +117,14 @@ class TestSessionSheetContent extends StatelessWidget {
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                           ),
                         ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: _knobs(context, appRepository, session),
-                      ),
+                      _knobs(context, appRepository, session),
                     ],
                   ),
                   if (runs.isNotEmpty)
                     _section(
                       context,
                       title: context.l10n.testSessionRunTableTitle,
+                      legend: InitialChangedValueLegend.tooltipSpan(context, showDangling: true),
                       children: [TestSessionRunTable(session: session)],
                     ),
                   _section(
@@ -184,9 +183,17 @@ class TestSessionSheetContent extends StatelessWidget {
   }
 
   /// A section whose title stays pinned to the top while its content scrolls.
-  Widget _section(BuildContext context, {required String title, required List<Widget> children}) {
+  Widget _section(
+    BuildContext context, {
+    required String title,
+    InlineSpan? legend,
+    required List<Widget> children,
+  }) {
     return StickySection(
-      header: ColoredBox(color: Theme.of(context).colorScheme.surface, child: SectionTitle(title: title)),
+      header: ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: SectionTitle(title: title, legend: legend),
+      ),
       content: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
     );
   }
@@ -215,12 +222,15 @@ class TestSessionSheetContent extends StatelessWidget {
         for (final id in session.adjustmentIds)
           if (knobs[id]?.isRider ?? false) labelOf(id),
       ];
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(context.l10n.testSessionDiffering, style: style),
-          for (final label in labels) Text('•  $label', style: style),
-        ],
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(context.l10n.testSessionDiffering, style: style),
+            for (final label in labels) Text('•  $label', style: style),
+          ],
+        ),
       );
     }
 
@@ -251,10 +261,13 @@ class TestSessionSheetContent extends StatelessWidget {
       );
     }
 
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      children: [for (final id in session.adjustmentIds) chip(id)],
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        spacing: 8,
+        children: [for (final id in session.adjustmentIds) chip(id)],
+      ),
     );
   }
 

@@ -1,11 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
+import '../tooltips/info_tooltip.dart';
+import '../tooltips/tooltip_style.dart';
+
 class SectionTitle extends StatelessWidget {
   final String title;
   final String? infoText;
+  final InlineSpan? legend;
   final Widget? trailing;
 
-  const SectionTitle({super.key, required this.title, this.infoText, this.trailing});
+  const SectionTitle({super.key, required this.title, this.infoText, this.legend, this.trailing});
 
   @override
   Widget build(BuildContext context) {
@@ -32,13 +37,13 @@ class SectionTitle extends StatelessWidget {
                   color: Theme.of(context).colorScheme.primary
                 )),
               ),
-              if (infoText != null)
-                Tooltip(
-                  message: infoText,
+              if (infoText != null || legend != null)
+                infoTooltip(
+                  context: context,
+                  style: TooltipStyle.inverse(context),
                   triggerMode: TooltipTriggerMode.tap,
-                  padding: const EdgeInsets.all(12),
                   margin: const EdgeInsets.symmetric(horizontal: 24),
-                  showDuration: const Duration(seconds: 5),
+                  message: _info(context),
                   child: Icon(
                     Icons.info_outline_rounded,
                     size: 16,
@@ -57,6 +62,31 @@ class SectionTitle extends StatelessWidget {
             child: Center(child: t),
           ),
       ],
+    );
+  }
+
+  Widget _info(BuildContext context) {
+    final theme = Theme.of(context);
+    return DefaultTextStyle.merge(
+      style: theme.textTheme.bodyMedium?.copyWith(color: TooltipStyle.inverse(context).foreground),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [
+          if (infoText case final infoText?) Text(infoText),
+          if (legend case final legend?)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 4,
+              children: [
+                Text(context.l10n.legendTitle, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text.rich(legend),
+              ],
+            ),
+        ],
+      ),
     );
   }
 }

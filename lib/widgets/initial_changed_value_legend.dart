@@ -10,6 +10,26 @@ class InitialChangedValueLegend extends StatelessWidget {
 
   final bool showDangling;
 
+  /// The legend as lines of a section's info tooltip, which has no room
+  /// for widgets.
+  static InlineSpan tooltipSpan(BuildContext context, {bool showDangling = false}) {
+    final highlights = Theme.of(context).extension<ValueHighlightColors>();
+    final items = [
+      (highlights?.initial ?? Colors.green, context.l10n.legendInitialValue),
+      (highlights?.changed ?? Colors.orange, context.l10n.legendChangedValue),
+      if (showDangling) (Theme.of(context).colorScheme.error, context.l10n.legendDanglingValue),
+    ];
+    return TextSpan(
+      children: [
+        for (final (i, (color, text)) in items.indexed) ...[
+          if (i > 0) const TextSpan(text: '\n'),
+          TextSpan(text: '●  ', style: TextStyle(color: color)),
+          TextSpan(text: text),
+        ],
+      ],
+    );
+  }
+
   Widget _buildLegendItem(BuildContext context, Color color, String text) {
     return Row(
       mainAxisSize: MainAxisSize.min,

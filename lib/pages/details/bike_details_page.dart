@@ -348,6 +348,9 @@ class _BikeDetailsPageState extends State<BikeDetailsPage> {
         SectionTitle(
           title: l10n.bikeDetailsSetupHistoryTitle,
           infoText: l10n.bikeDetailsSetupHistoryInfo + l10n.bikeDetailsMergedColumnsInfo,
+          legend: activeColumns.any((c) => c is PersonAttributeColumn || c is BikeAdjustmentColumn)
+              ? InitialChangedValueLegend.tooltipSpan(context, showDangling: hasDanglingValues)
+              : null,
         ),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -457,8 +460,6 @@ class _BikeDetailsPageState extends State<BikeDetailsPage> {
               }
             }),
           ),
-          if (activeColumns.any((c) => c is PersonAttributeColumn || c is BikeAdjustmentColumn))
-            InitialChangedValueLegend(showDangling: hasDanglingValues),
         ],
         const SizedBox(height: 16),
         const Divider(height: 1),

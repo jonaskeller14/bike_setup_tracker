@@ -391,6 +391,9 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
                 child: SectionTitle(
                   title: l10n.componentDetailsAdjustmentHistoryTitle,
                   infoText: l10n.componentDetailsAdjustmentHistoryInfo,
+                  legend: activeColumns.isNotEmpty && setups.isNotEmpty
+                      ? InitialChangedValueLegend.tooltipSpan(context, showDangling: hasDanglingValues)
+                      : null,
                 ),
               ),
 
@@ -488,7 +491,6 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
                   title: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsTitle : l10n.noSetupsTitle,
                   subtitle: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsSubtitle : null,
                 ),
-              if (activeColumns.isNotEmpty && setups.isNotEmpty) InitialChangedValueLegend(showDangling: hasDanglingValues),
               const SizedBox(height: 16),
 
               const Divider(height: 1),

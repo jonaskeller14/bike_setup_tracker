@@ -7519,6 +7519,12 @@ abstract class AppLocalizations {
   /// **'Any value'**
   String get adjustmentChipAnyValue;
 
+  /// Heading above the value colour legend in a section's info tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Legend'**
+  String get legendTitle;
+
   /// Legend entry for a value recorded for the first time.
   ///
   /// In en, this message translates to:

@@ -4462,6 +4462,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get adjustmentChipAnyValue => 'Beliebiger Wert';
 
   @override
+  String get legendTitle => 'Legende';
+
+  @override
   String get legendInitialValue => 'Erster Wert';
 
   @override

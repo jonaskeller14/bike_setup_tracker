@@ -10,6 +10,7 @@ Tooltip infoTooltip({
   required Widget message,
   required Widget child,
   TooltipTriggerMode triggerMode = TooltipTriggerMode.longPress,
+  EdgeInsetsGeometry? margin,
 }) {
   return Tooltip(
     triggerMode: triggerMode,
@@ -22,6 +23,7 @@ Tooltip infoTooltip({
       boxShadow: [BoxShadow(color: Theme.of(context).colorScheme.shadow, blurRadius: 4, offset: const Offset(0, 2))],
     ),
     padding: const EdgeInsets.all(12),
+    margin: margin,
     richMessage: WidgetSpan(child: message),
     child: child,
   );

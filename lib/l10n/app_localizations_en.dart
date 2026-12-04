@@ -4432,6 +4432,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adjustmentChipAnyValue => 'Any value';
 
   @override
+  String get legendTitle => 'Legend';
+
+  @override
   String get legendInitialValue => 'Initial Value';
 
   @override

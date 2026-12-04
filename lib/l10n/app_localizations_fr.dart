@@ -4461,6 +4461,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get adjustmentChipAnyValue => 'Toute valeur';
 
   @override
+  String get legendTitle => 'Légende';
+
+  @override
   String get legendInitialValue => 'Valeur initiale';
 
   @override

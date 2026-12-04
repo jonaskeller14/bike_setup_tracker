@@ -1236,6 +1236,7 @@
   "adjustmentChipStep": "Pas {step}",
   "adjustmentChipFreeText": "Texte libre",
   "adjustmentChipAnyValue": "Toute valeur",
+  "legendTitle": "Légende",
   "legendInitialValue": "Valeur initiale",
   "legendChangedValue": "Valeur modifiée",
   "legendDanglingValue": "Valeur orpheline",

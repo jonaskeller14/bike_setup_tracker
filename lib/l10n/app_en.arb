@@ -5717,6 +5717,10 @@
   "@adjustmentChipAnyValue": {
     "description": "Shown on an adjustment card that has no constraints."
   },
+  "legendTitle": "Legend",
+  "@legendTitle": {
+    "description": "Heading above the value colour legend in a section's info tooltip."
+  },
   "legendInitialValue": "Initial Value",
   "@legendInitialValue": {
     "description": "Legend entry for a value recorded for the first time."

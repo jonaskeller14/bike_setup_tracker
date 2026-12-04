@@ -19,8 +19,8 @@ import '../../services/bike_adjustment_column_service.dart';
 import '../../services/test_session_service.dart';
 import '../../utils/table_column.dart';
 import '../../utils/table_column_comparator.dart';
+import '../current_setup_highlight.dart';
 import '../empty_state_placeholder.dart';
-import '../initial_changed_value_legend.dart';
 import '../sheets/column_filter.dart';
 import 'setup_table_cells.dart';
 
@@ -203,9 +203,8 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
       }
     }
 
-    final showLegend = activeColumns.any((column) => column is BikeAdjustmentColumn || column is PersonAttributeColumn);
-    final hasDanglingValues = activeColumns.whereType<TableColumn>().any(
-      (column) => runs.any((run) => valueFor(run, column) != null && isDangling(run, column)),
+    final currentRowColor = WidgetStatePropertyAll(
+      Theme.of(context).colorScheme.primary.withValues(alpha: CurrentSetupHighlight.fillAlpha),
     );
 
     return Column(
@@ -245,7 +244,7 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
             title: l10n.tableNoColumnsTitle,
             subtitle: l10n.tableNoColumnsSubtitle,
           )
-        else ...[
+        else
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -275,13 +274,12 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
                 for (final run in runs)
                   DataRow(
                     key: ValueKey(run.id),
+                    color: appRepository.setupHistory.isCurrent(run.id) ? currentRowColor : null,
                     cells: [for (final column in activeColumns) cellFor(run, column)],
                   ),
               ],
             ),
           ),
-          if (showLegend) InitialChangedValueLegend(showDangling: hasDanglingValues),
-        ],
       ],
     );
   }

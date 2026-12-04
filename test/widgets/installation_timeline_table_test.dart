@@ -46,11 +46,9 @@ void main() {
           body: Center(
             child: SizedBox(
               width: width,
-              child: SingleChildScrollView(
-                child: InstallationTimelineTable(
-                  bikeId: 'bike',
-                  componentHierarchy: ComponentHierarchyResolver({for (final c in components) c.id: c}),
-                ),
+              child: InstallationTimelineTable(
+                bikeId: 'bike',
+                componentHierarchy: ComponentHierarchyResolver({for (final c in components) c.id: c}),
               ),
             ),
           ),

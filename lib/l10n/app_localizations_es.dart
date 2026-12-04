@@ -2560,7 +2560,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bikeDetailsSetupHistoryInfo =>
-      'Todos los setups de esta bici. Añade o quita columnas con el botón Columnas, o mantén pulsado el encabezado de una columna para quitarla. Los valores verdes son nuevos (sin valor anterior) y los naranjas han cambiado respecto al setup anterior. Selecciona filas para comparar setups en los gráficos de abajo.';
+      'Todos los setups de esta bici. Añade o quita columnas con el botón Columnas, o mantén pulsado el encabezado de una columna para quitarla. Los valores verdes son nuevos (sin valor anterior) y los naranjas han cambiado respecto al setup anterior. Selecciona filas, o usa los chips sobre la tabla, para comparar setups en el gráfico de arriba.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
@@ -2589,21 +2589,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get bikeDetailsLineChartInfo =>
-      '• Muestra los setups seleccionados en la tabla de arriba, en su orden actual.\n• El eje y representa los valores de los ajustes.\n• Selecciona al menos dos setups para ver una tendencia.\n• Toca una entrada de la leyenda para resaltar una línea concreta.\n• Mantén pulsada una entrada de la leyenda para quitar su columna.';
+      '• Muestra los setups seleccionados en la tabla de abajo, en su orden actual.\n• El eje y representa los valores de los ajustes.\n• Selecciona al menos dos setups para ver una tendencia.\n• Toca una entrada de la leyenda para resaltar una línea concreta.\n• Mantén pulsada una entrada de la leyenda para quitar su columna.';
 
   @override
   String get chartRadialTitle => 'Gráfico radar';
 
   @override
   String get chartRadialInfo =>
-      '• Muestra los setups seleccionados en la tabla de arriba.\n• Los ejes se normalizan con todos los datos para que la comparación sea estable.\n• Toca una entrada de la leyenda para resaltar un gráfico concreto.\n• Mantén pulsada una entrada de la leyenda para quitarla de la selección.';
+      '• Muestra los setups seleccionados en la tabla de abajo.\n• Los ejes se normalizan con todos los datos para que la comparación sea estable.\n• Toca una entrada de la leyenda para resaltar un gráfico concreto.\n• Mantén pulsada una entrada de la leyenda para quitarla de la selección.';
 
   @override
   String get chartHistogramTitle => 'Histograma de actividades';
 
   @override
   String get bikeDetailsHistogramInfo =>
-      '• Muestra cuántas actividades de Strava se hicieron con cada valor de ajuste.\n• Cuenta todos los setups de la tabla de arriba, no solo los seleccionados.\n• Los componentes que se han ido sucediendo en la misma posición se cuentan juntos en una columna.\n• Los valores numéricos se agrupan en rangos cuando hay muchos valores distintos.\n• Toca una entrada de la leyenda para mostrar otro ajuste.\n• Mantén pulsada una entrada de la leyenda para quitar su columna.';
+      '• Muestra cuántas actividades de Strava se hicieron con cada valor de ajuste.\n• Cuenta todos los setups de la tabla de abajo, no solo los seleccionados.\n• Los componentes que se han ido sucediendo en la misma posición se cuentan juntos en una columna.\n• Los valores numéricos se agrupan en rangos cuando hay muchos valores distintos.\n• Toca una entrada de la leyenda para mostrar otro ajuste.\n• Mantén pulsada una entrada de la leyenda para quitar su columna.';
 
   @override
   String get chartHistogramLockedTitle => 'Se requiere Strava Sync';
@@ -2636,7 +2636,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Añade o quita columnas con el botón Columnas.\n• Mantén pulsado el encabezado de una columna para quitarla.\n• Toca el encabezado de una columna para ordenar.\n• Usa el botón de filtro para acotar por bici o tags.\n• Selecciona filas para comparar setups en los gráficos de abajo.\n\nColores de los valores:\n• Verde: valor nuevo (sin valor anterior).\n• Naranja: cambiado respecto al setup anterior.\n• Rojo: valor huérfano (componente sin montar o rider sin vincular en el momento del setup).';
+      '• Añade o quita columnas con el botón Columnas.\n• Mantén pulsado el encabezado de una columna para quitarla.\n• Toca el encabezado de una columna para ordenar.\n• Usa el botón de filtro para acotar por bici o tags.\n• Selecciona filas, o usa los chips sobre la tabla, para comparar setups en el gráfico de arriba.\n\nColores de los valores:\n• Verde: valor nuevo (sin valor anterior).\n• Naranja: cambiado respecto al setup anterior.\n• Rojo: valor huérfano (componente sin montar o rider sin vincular en el momento del setup).';
 
   @override
   String get componentDetailsNoAdjustmentsTitle => 'Sin ajustes';
@@ -2646,11 +2646,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get componentDetailsLineChartInfo =>
-      '• Muestra los setups seleccionados en la tabla de arriba, en su orden actual.\n• El eje y representa los valores de los ajustes.\n• Selecciona al menos dos setups para ver una tendencia.\n• Toca una entrada de la leyenda para resaltar una línea concreta.\n• Mantén pulsada una entrada de la leyenda para quitarla de la selección.';
+      '• Muestra los setups seleccionados en la tabla de abajo, en su orden actual.\n• El eje y representa los valores de los ajustes.\n• Selecciona al menos dos setups para ver una tendencia.\n• Toca una entrada de la leyenda para resaltar una línea concreta.\n• Mantén pulsada una entrada de la leyenda para quitarla de la selección.';
 
   @override
   String get componentDetailsHistogramInfo =>
-      '• Muestra cuántas actividades de Strava se hicieron con cada valor de ajuste.\n• Cuenta todos los setups de la tabla de arriba, no solo los seleccionados.\n• Los valores numéricos se agrupan en rangos cuando hay muchos valores distintos.\n• Toca una entrada de la leyenda para mostrar otro ajuste.\n• Mantén pulsada una entrada de la leyenda para quitar su columna.';
+      '• Muestra cuántas actividades de Strava se hicieron con cada valor de ajuste.\n• Cuenta todos los setups de la tabla de abajo, no solo los seleccionados.\n• Los valores numéricos se agrupan en rangos cuando hay muchos valores distintos.\n• Toca una entrada de la leyenda para mostrar otro ajuste.\n• Mantén pulsada una entrada de la leyenda para quitar su columna.';
 
   @override
   String get snackbarAdd => 'AÑADIR';
@@ -8345,7 +8345,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get chartNoSetupsSelectedTitle => 'Ningún setup seleccionado';
 
   @override
-  String get chartNoSetupsSelectedSubtitle => 'Selecciona setups en la tabla de arriba para ver el gráfico';
+  String get chartNoSetupsSelectedSubtitle => 'Selecciona setups en la tabla de abajo para ver el gráfico';
 
   @override
   String get chartNoNumericalTitle => 'Sin datos numéricos';
@@ -10528,4 +10528,38 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountStorageLoadFailed => 'No se pudo cargar el uso del almacenamiento. Toca para reintentar.';
+
+  @override
+  String get analysisTitle => 'Análisis';
+
+  @override
+  String analysisSetupsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count setups',
+      one: '1 setup',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartSegmentLine => 'Líneas';
+
+  @override
+  String get chartSegmentRadial => 'Radar';
+
+  @override
+  String get chartSegmentHistogram => 'Histograma';
+
+  @override
+  String setupQuickPickLast(int count) {
+    return 'Últimos $count';
+  }
+
+  @override
+  String get setupQuickPickBookmarked => 'Con marcador';
+
+  @override
+  String get setupQuickPickCustom => 'Personalizado';
 }

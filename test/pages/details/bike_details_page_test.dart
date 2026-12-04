@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:bike_setup_tracker/database/app_database.dart';
-import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/attachment.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
@@ -9,20 +8,18 @@ import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
+import 'package:bike_setup_tracker/pages/details/bike_analysis_page.dart';
 import 'package:bike_setup_tracker/pages/details/bike_details_page.dart';
+import 'package:bike_setup_tracker/pages/details/installation_timeline_page.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/setup_activity_analysis_service.dart';
 import 'package:bike_setup_tracker/services/subscription_service.dart';
 import 'package:bike_setup_tracker/theme.dart';
 import 'package:bike_setup_tracker/widgets/attachment_row.dart';
-import 'package:bike_setup_tracker/widgets/display_data/setup_histogram_chart.dart';
-import 'package:bike_setup_tracker/widgets/display_data/setup_line_chart.dart';
-import 'package:bike_setup_tracker/widgets/display_data/setup_radial_chart.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_table.dart';
-import 'package:bike_setup_tracker/widgets/initial_changed_value_legend.dart';
+import 'package:bike_setup_tracker/widgets/installation_timeline_table.dart';
 import 'package:bike_setup_tracker/widgets/items/component_list_card.dart';
 import 'package:bike_setup_tracker/widgets/items/test_session_options_menu.dart';
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,58 +118,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('lists only the setups of this bike, without a bike column', (WidgetTester tester) async {
-    await pumpPageWith(tester, () async {
-      await appRepository.addBikes([
-        Bike(id: 'bike1', name: 'Test Bike', person: null),
-        Bike(id: 'bike2', name: 'Other Bike', person: null),
-      ]);
-      await appRepository.addSetups([
-        setup('s1', 'Alpha Setup', 'bike1'),
-        setup('s2', 'Beta Setup', 'bike2'),
-      ]);
-    });
-
-    expect(find.text('SETUP HISTORY'), findsOneWidget);
-    expect(find.byType(SetupTable), findsOneWidget);
-    expect(find.text('Alpha Setup'), findsOneWidget);
-    expect(find.text('Beta Setup'), findsNothing);
-
-    expect(find.descendant(of: find.byType(SetupTable), matching: find.byType(Checkbox)), findsWidgets);
-
-    await tester.tap(find.widgetWithText(FilterChip, 'Columns'));
-    await tester.pumpAndSettle();
-
-    expect(find.descendant(of: find.byType(Wrap), matching: find.text('Bike')), findsNothing);
-    expect(find.text('Component Adjustments'), findsNothing);
-    expect(find.descendant(of: find.byType(Wrap), matching: find.text('Temperature')), findsOneWidget);
-  });
-
-  testWidgets('keeps the setups of this bike when another bike is selected', (WidgetTester tester) async {
-    await pumpPageWith(tester, () async {
-      await appRepository.addBikes([
-        Bike(id: 'bike1', name: 'Test Bike', person: null),
-        Bike(id: 'bike2', name: 'Other Bike', person: null),
-      ]);
-      await appRepository.addSetups([setup('s1', 'Alpha Setup', 'bike1')]);
-    });
-
-    appRepository.filters.toggleBike('bike2');
-    await tester.pumpAndSettle();
-
-    expect(find.text('Alpha Setup'), findsOneWidget);
-  });
-
-  testWidgets('shows a placeholder when no setup references the bike', (WidgetTester tester) async {
-    await pumpPageWith(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addSetups([setup('s2', 'Beta Setup', 'bike2')]);
-    });
-
-    expect(find.byType(SetupTable), findsNothing);
-    expect(find.text('No setups reference this bike'), findsOneWidget);
-  });
-
   testWidgets('offers to start a test session only while Feedback is on', skip: _testSessionsHidden, (WidgetTester tester) async {
     await pumpPageWith(tester, () async {
       await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
@@ -256,138 +201,55 @@ void main() {
     expect(find.text('Frame Manual.pdf'), findsOneWidget);
   });
 
-  group('bike adjustment columns', () {
-    const columnLabel = 'Pressure · Tire (Front Wheel)';
-
-    Installation onBike(int day) => BikeInstallation(
-      bikeId: 'bike1',
-      dateTimeUTC: DateTime.utc(2026, 1, day),
-      dateTimeLocal: DateTime(2026, 1, day),
-    );
-
-    Installation onWheel(int day) => ComponentInstallation(
-      parentComponentId: 'wheel',
-      dateTimeUTC: DateTime.utc(2026, 1, day),
-      dateTimeLocal: DateTime(2026, 1, day),
-    );
-
-    Setup setupOn(String id, int day, Map<String, AdjustmentValue> values) => Setup(
-      id: id,
-      name: id,
-      datetime: DateTime.utc(2026, 1, day, 12),
-      datetimeLocal: DateTime.utc(2026, 1, day, 12).toLocal(),
-      tags: const {},
-      bike: 'bike1',
-      person: null,
-      bikeAdjustmentValues: values,
-      personAdjustmentValues: const {},
-    );
-
-    /// Tire A is replaced by tire B on the front wheel on day 5.
-    Future<void> seedTireReplacement({String tireName = 'Tire'}) async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([
-        Component(
-          id: 'wheel',
-          name: 'Front Wheel',
-          componentType: ComponentType.wheelFront,
-          installations: [onBike(1)],
-        ),
-        Component(
-          id: 'tire-a',
-          name: '$tireName A',
-          componentType: ComponentType.tire,
-          installations: [
-            onWheel(1),
-            Uninstallation(dateTimeUTC: DateTime.utc(2026, 1, 5), dateTimeLocal: DateTime(2026, 1, 5)),
-          ],
-          adjustments: [NumericalAdjustment(id: 'pa', name: 'Pressure', notes: null, unit: null)],
-        ),
-        Component(
-          id: 'tire-b',
-          name: '$tireName B',
-          componentType: ComponentType.tire,
-          installations: [onWheel(5)],
-          adjustments: [NumericalAdjustment(id: 'pb', name: 'Pressure', notes: null, unit: null)],
-        ),
+  testWidgets('counts the setups of this bike on the Analysis tile, without a date or table', (WidgetTester tester) async {
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([
+        Bike(id: 'bike1', name: 'Test Bike', person: null),
+        Bike(id: 'bike2', name: 'Other Bike', person: null),
       ]);
       await appRepository.addSetups([
-        setupOn('s1', 2, {'pa': const NumericalValue(25.0)}),
-        setupOn('s2', 6, {'pb': const NumericalValue(22.0)}),
+        setup('s1', 'Alpha Setup', 'bike1'),
+        setup('s2', 'Beta Setup', 'bike1'),
+        setup('s3', 'Gamma Setup', 'bike2'),
       ]);
-    }
-
-    Finder inTable(String text) => find.descendant(of: find.byType(SetupTable), matching: find.text(text));
-
-    testWidgets('merges a replaced tire into one column', (WidgetTester tester) async {
-      await pumpPageWith(tester, seedTireReplacement);
-
-      expect(inTable(columnLabel), findsOneWidget);
-      expect(inTable('25'), findsOneWidget);
-      expect(inTable('22'), findsOneWidget);
-      // The replacement has no previous value of its own, so its first value is "initial".
-      final initial = materialAppTheme.extension<ValueHighlightColors>()!.initial;
-      expect(tester.widget<Text>(inTable('22')).style?.color, initial);
-      expect(find.byType(InitialChangedValueLegend), findsOneWidget);
     });
+    // The count ignores the global bike filter, like the analysis page.
+    appRepository.filters.toggleBike('bike2');
+    await tester.pumpAndSettle();
 
-    testWidgets('charts the merged column for the newest setups', (WidgetTester tester) async {
-      await pumpPageWith(tester, seedTireReplacement);
+    final tile = find.widgetWithText(ListTile, 'Analysis');
+    expect(tile, findsOneWidget);
+    expect(find.descendant(of: tile, matching: find.text('2 setups')), findsOneWidget);
+    expect(find.descendant(of: tile, matching: find.textContaining('2024')), findsNothing);
+    expect(find.byType(SetupTable), findsNothing);
 
-      final lineChart = find.byType(SetupLineChart);
-      expect(find.descendant(of: find.byType(SetupTable), matching: find.byType(Checkbox)), findsWidgets);
-      expect(find.descendant(of: lineChart, matching: find.byType(LineChart)), findsOneWidget);
-      expect(find.descendant(of: lineChart, matching: find.text(columnLabel)), findsOneWidget);
-      expect(find.byType(SetupRadialChart), findsOneWidget);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(BikeAnalysisPage), findsOneWidget);
+    expect(find.text('Alpha Setup'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(BikeDetailsPage), findsOneWidget);
+  });
+
+  testWidgets('shows the Installation timeline tile only with the flag on, and it opens the timeline', (
+    WidgetTester tester,
+  ) async {
+    appSettings.enableInstallationTimeline = false;
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
     });
+    final tile = find.widgetWithText(ListTile, 'Installation Timeline');
+    expect(tile, findsNothing);
 
-    testWidgets('long-pressing a line chart legend entry deactivates its column', (WidgetTester tester) async {
-      await pumpPageWith(tester, seedTireReplacement);
+    appSettings.enableInstallationTimeline = true;
+    await tester.pumpAndSettle();
+    expect(tile, findsOneWidget);
+    expect(find.byType(InstallationTimelineTable), findsNothing);
 
-      final legendEntry = find.descendant(of: find.byType(SetupLineChart), matching: find.text(columnLabel));
-      await tester.ensureVisible(legendEntry);
-      await tester.longPress(legendEntry);
-      await tester.pumpAndSettle();
-
-      expect(inTable(columnLabel), findsNothing);
-      expect(find.text('No adjustments selected'), findsNWidgets(2));
-    });
-
-    testWidgets('counts the activities of a replaced tire in one histogram', (WidgetTester tester) async {
-      const counts = {'s1': 3, 's2': 2};
-      setupActivityAnalysisService.dispose();
-      final service = MockSetupActivityAnalysisService();
-      when(() => service.hasAnyActivity).thenReturn(true);
-      when(() => service.setupActivityCounts).thenReturn(counts);
-      when(() => service.setupActivityCountsLoaded).thenReturn(true);
-      when(() => service.setupActivityCountsFailed).thenReturn(false);
-      when(service.getSetupActivityCounts).thenAnswer((_) async => counts);
-      setupActivityAnalysisService = service;
-      hasStravaEntitlement = true;
-
-      await pumpPageWith(tester, seedTireReplacement);
-
-      final histogram = find.byType(SetupHistogramChart);
-      final barChart = tester.widget<BarChart>(find.descendant(of: histogram, matching: find.byType(BarChart)));
-      // 22: tire B at s2, 25: tire A at s1.
-      expect(barChart.data.barGroups.map((group) => group.barRods.single.toY), [2, 3]);
-      expect(find.descendant(of: histogram, matching: find.text(columnLabel)), findsOneWidget);
-    });
-
-    testWidgets('does not overflow with long component names on a narrow screen', (WidgetTester tester) async {
-      tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-
-      await pumpPageWith(tester, () => seedTireReplacement(tireName: 'Extraordinarily Long Tubeless Tire Name ' * 3));
-      expect(inTable(columnLabel), findsOneWidget);
-
-      await tester.tap(find.widgetWithText(FilterChip, 'Columns'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Component Adjustments'), findsOneWidget);
-      expect(find.text('Tire (Front Wheel)'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(InstallationTimelinePage), findsOneWidget);
   });
 }

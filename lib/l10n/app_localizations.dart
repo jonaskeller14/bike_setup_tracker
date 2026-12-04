@@ -4600,7 +4600,7 @@ abstract class AppLocalizations {
   /// Info text of the setup history section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the charts below.'**
+  /// **'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the chart above, or pick them with the chips above the table.'**
   String get bikeDetailsSetupHistoryInfo;
 
   /// Second paragraph of the setup history info text, appended to it.
@@ -4654,7 +4654,7 @@ abstract class AppLocalizations {
   /// Info text of the line chart section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.'**
+  /// **'• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.'**
   String get bikeDetailsLineChartInfo;
 
   /// Section title of the radial chart on the bike details.
@@ -4666,7 +4666,7 @@ abstract class AppLocalizations {
   /// Info text of the radial chart section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows the setups selected in the table above.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.'**
+  /// **'• Shows the setups selected in the table below.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.'**
   String get chartRadialInfo;
 
   /// Section title of the activity histogram on the bike details.
@@ -4678,7 +4678,7 @@ abstract class AppLocalizations {
   /// Info text of the activity histogram section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
+  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
   String get bikeDetailsHistogramInfo;
 
   /// Title of the locked activity histogram without a Strava subscription.
@@ -4738,7 +4738,7 @@ abstract class AppLocalizations {
   /// Info text of the adjustment history section on the component details.
   ///
   /// In en, this message translates to:
-  /// **'• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the charts below.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).'**
+  /// **'• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).'**
   String get componentDetailsAdjustmentHistoryInfo;
 
   /// Title of the empty state of the adjustment history when the component has no adjustments.
@@ -4756,13 +4756,13 @@ abstract class AppLocalizations {
   /// Info text of the line chart section on the component details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.'**
+  /// **'• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.'**
   String get componentDetailsLineChartInfo;
 
   /// Info text of the activity histogram section on the component details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
+  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
   String get componentDetailsHistogramInfo;
 
   /// Snackbar action that starts adding the missing item.
@@ -13450,7 +13450,7 @@ abstract class AppLocalizations {
   /// Empty state subtitle of a chart when no setup row is selected.
   ///
   /// In en, this message translates to:
-  /// **'Select setups in the table above to visualize the chart'**
+  /// **'Select setups in the table below to visualize the chart'**
   String get chartNoSetupsSelectedSubtitle;
 
   /// Empty state title of a chart when the chosen columns hold no numbers.
@@ -16890,6 +16890,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your storage use. Tap to try again.'**
   String get accountStorageLoadFailed;
+
+  /// Title of the analysis page (setup table and charts) of a bike or component, and of the tile on its details page that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis'**
+  String get analysisTitle;
+
+  /// Subtitle of the Analysis tile on the bike and component details pages. {count} is the number of setups.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 setup} other{{count} setups}}'**
+  String analysisSetupsCount(int count);
+
+  /// Short segment label on the analysis page that shows the line chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get chartSegmentLine;
+
+  /// Short segment label on the analysis page that shows the radial chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Radial'**
+  String get chartSegmentRadial;
+
+  /// Short segment label on the analysis page that shows the activity histogram.
+  ///
+  /// In en, this message translates to:
+  /// **'Histogram'**
+  String get chartSegmentHistogram;
+
+  /// Chip on the analysis page that selects the newest {count} setups (by date) for the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count}'**
+  String setupQuickPickLast(int count);
+
+  /// Chip on the analysis page that selects the bookmarked setups for the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get setupQuickPickBookmarked;
+
+  /// Chip on the analysis page shown while the chart setups were ticked by hand in the table.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get setupQuickPickCustom;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

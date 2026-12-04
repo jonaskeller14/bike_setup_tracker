@@ -2544,7 +2544,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bikeDetailsSetupHistoryInfo =>
-      'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the charts below.';
+      'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the chart above, or pick them with the chips above the table.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
@@ -2573,21 +2573,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bikeDetailsLineChartInfo =>
-      '• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.';
+      '• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.';
 
   @override
   String get chartRadialTitle => 'Radial Chart';
 
   @override
   String get chartRadialInfo =>
-      '• Shows the setups selected in the table above.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.';
+      '• Shows the setups selected in the table below.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.';
 
   @override
   String get chartHistogramTitle => 'Activity Histogram';
 
   @override
   String get bikeDetailsHistogramInfo =>
-      '• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.';
+      '• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.';
 
   @override
   String get chartHistogramLockedTitle => 'Strava Sync required';
@@ -2620,7 +2620,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the charts below.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).';
+      '• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).';
 
   @override
   String get componentDetailsNoAdjustmentsTitle => 'No adjustments';
@@ -2630,11 +2630,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get componentDetailsLineChartInfo =>
-      '• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.';
+      '• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.';
 
   @override
   String get componentDetailsHistogramInfo =>
-      '• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.';
+      '• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.';
 
   @override
   String get snackbarAdd => 'ADD';
@@ -8311,7 +8311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chartNoSetupsSelectedTitle => 'No setups selected';
 
   @override
-  String get chartNoSetupsSelectedSubtitle => 'Select setups in the table above to visualize the chart';
+  String get chartNoSetupsSelectedSubtitle => 'Select setups in the table below to visualize the chart';
 
   @override
   String get chartNoNumericalTitle => 'No numerical data';
@@ -10477,4 +10477,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountStorageLoadFailed => 'Couldn\'t load your storage use. Tap to try again.';
+
+  @override
+  String get analysisTitle => 'Analysis';
+
+  @override
+  String analysisSetupsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count setups',
+      one: '1 setup',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartSegmentLine => 'Line';
+
+  @override
+  String get chartSegmentRadial => 'Radial';
+
+  @override
+  String get chartSegmentHistogram => 'Histogram';
+
+  @override
+  String setupQuickPickLast(int count) {
+    return 'Last $count';
+  }
+
+  @override
+  String get setupQuickPickBookmarked => 'Bookmarked';
+
+  @override
+  String get setupQuickPickCustom => 'Custom';
 }

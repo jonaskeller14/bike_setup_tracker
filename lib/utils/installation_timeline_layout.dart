@@ -77,8 +77,6 @@ class TimelineLayout {
   const TimelineLayout._(this.rows, this.columns, this.blocks, this._cells);
 
   TimelineBlock? blockAt(int row, int column) => _cells[column][row];
-
-  double get totalHeight => rows.fold(0.0, (sum, row) => sum + row.height);
 }
 
 /// Lays out the [intervals] of components whose type is in [visibleTypes]

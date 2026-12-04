@@ -265,18 +265,6 @@ void main() {
       expect(nested.rows.first.height, nestedBlockHeight);
     });
 
-    test('totalHeight sums all row heights', () {
-      final layout = layoutFor(
-        [component('fork', ComponentType.fork), component('shock', ComponentType.shock)],
-        [
-          interval('fork', local(1), local(4)),
-          interval('shock', local(2), local(3)),
-        ],
-      );
-
-      expect(layout.totalHeight, 3 * minRowHeight + blockHeight);
-    });
-
     test('an interval whose local end is not after its start covers no row', () {
       final layout = layoutFor(
         [component('fork', ComponentType.fork), component('shock', ComponentType.shock)],
@@ -299,7 +287,6 @@ void main() {
       expect(layout.rows, isEmpty);
       expect(layout.columns, isEmpty);
       expect(layout.blocks, isEmpty);
-      expect(layout.totalHeight, 0);
     });
   });
 }

@@ -20,8 +20,10 @@ import '../goldens/support/localized_test_app.dart';
 class MockAppRepository extends Mock implements AppRepository {}
 
 class MockSubscriptionService extends Mock implements SubscriptionService {
+  MockSubscriptionService({this.hasStravaEntitlement = false});
+
   @override
-  bool get hasStravaEntitlement => false;
+  final bool hasStravaEntitlement;
 }
 
 void main() {
@@ -74,13 +76,15 @@ void main() {
     when(() => mockRepository.componentStatsOf(any())).thenReturn(ComponentStats.zero);
   });
 
-  Widget harness({required ValueChanged<ReplaceComponentResult?> onResult}) {
+  Widget harness({required ValueChanged<ReplaceComponentResult?> onResult, bool hasStravaEntitlement = false}) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: appSettings),
         ChangeNotifierProvider<AppRepository>.value(value: mockRepository),
         ChangeNotifierProvider(create: (_) => AppHintService(appRepository: mockRepository, appSettings: appSettings)),
-        ChangeNotifierProvider<SubscriptionService>.value(value: MockSubscriptionService()),
+        ChangeNotifierProvider<SubscriptionService>.value(
+          value: MockSubscriptionService(hasStravaEntitlement: hasStravaEntitlement),
+        ),
       ],
       child: localizedTestApp(
         theme: materialAppTheme,
@@ -278,6 +282,19 @@ void main() {
 
       // Without keeping the selection in the item list, the dropdown asserts
       // "exactly one item with value <id>" and throws here.
+      expect(tester.takeException(), isNull);
+      expect(find.text('Spare Fork'), findsWidgets);
+    });
+
+    testWidgets('opens the replacement menu with Strava stats (no crash)', (tester) async {
+      await tester.pumpWidget(harness(onResult: (_) {}, hasStravaEntitlement: true));
+      await openSheet(tester);
+
+      await tester.tap(find.text('Existing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+
       expect(tester.takeException(), isNull);
       expect(find.text('Spare Fork'), findsWidgets);
     });

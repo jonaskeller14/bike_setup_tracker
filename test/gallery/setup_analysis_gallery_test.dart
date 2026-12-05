@@ -185,7 +185,8 @@ const _long = _Fork(
   setupName: 'myVeryLongSetupNameThatKeepsGoingAndGoing',
 );
 const _history = _Fork(8, setupCount: 30);
-const _forks = [_main, _many, _bookmarks, _noSetups, _noAdjustments, _long, _history];
+const _few = _Fork(9, setupCount: 3);
+const _forks = [_main, _many, _bookmarks, _noSetups, _noAdjustments, _long, _history, _few];
 
 /// Front tire A replaced by tire B on day 5 (merged into one bike column).
 const _tireBikeId = 'bike-7';
@@ -424,6 +425,7 @@ const _states = [
   _State('component_no_adjustments', 'Component · No adjustments', fork: _noAdjustments),
   _State('component_no_columns', 'Component · No columns (all deselected)', fork: _main, act: _noColumns),
   _State('component_last10', 'Component · Last 10 of 14 setups', fork: _many, act: _last10),
+  _State('component_few', 'Component · 3 setups: opens on All, the only pick', fork: _few),
   _State('component_all', 'Component · All of 30 setups (line chart)', fork: _history, act: _all),
   _State('component_all_radial', 'Component · All of 30 setups (radial chart)', fork: _history, act: _allRadial),
   _State(

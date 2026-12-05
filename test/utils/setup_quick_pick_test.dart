@@ -76,36 +76,83 @@ void main() {
     });
   });
 
-  test('All is offered once it selects more than Last 10', () {
-    expect(offersAllPick(10), isFalse);
-    expect(offersAllPick(11), isTrue);
+  group('offeredQuickPicks', () {
+    const last3 = SetupQuickPick.last3, last10 = SetupQuickPick.last10, all = SetupQuickPick.all;
+
+    test('offers a "Last N" pick only while it selects fewer setups than All', () {
+      expect(offeredQuickPicks(0, offerBookmarked: false), [all]);
+      expect(offeredQuickPicks(3, offerBookmarked: false), [all]);
+      expect(offeredQuickPicks(4, offerBookmarked: false), [last3, all]);
+      expect(offeredQuickPicks(10, offerBookmarked: false), [last3, all]);
+      expect(offeredQuickPicks(11, offerBookmarked: false), [last3, last10, all]);
+    });
+
+    test('adds Bookmarked last', () {
+      expect(offeredQuickPicks(2, offerBookmarked: true), [all, SetupQuickPick.bookmarked]);
+      expect(offeredQuickPicks(11, offerBookmarked: true), [last3, last10, all, SetupQuickPick.bookmarked]);
+    });
   });
 
   group('nextQuickPick', () {
-    SetupQuickPick next(SetupQuickPick pick, {bool offerAll = true, bool offerBookmarked = true}) =>
-        nextQuickPick(pick, offerAll: offerAll, offerBookmarked: offerBookmarked);
+    const every = [SetupQuickPick.last3, SetupQuickPick.last10, SetupQuickPick.all, SetupQuickPick.bookmarked];
 
-    test('cycles Last 3, Last 10, All and Bookmarked', () {
-      expect(next(SetupQuickPick.last3), SetupQuickPick.last10);
-      expect(next(SetupQuickPick.last10), SetupQuickPick.all);
-      expect(next(SetupQuickPick.all), SetupQuickPick.bookmarked);
-      expect(next(SetupQuickPick.bookmarked), SetupQuickPick.last3);
+    test('cycles through the offered picks and wraps around', () {
+      expect(nextQuickPick(SetupQuickPick.last3, every), SetupQuickPick.last10);
+      expect(nextQuickPick(SetupQuickPick.last10, every), SetupQuickPick.all);
+      expect(nextQuickPick(SetupQuickPick.all, every), SetupQuickPick.bookmarked);
+      expect(nextQuickPick(SetupQuickPick.bookmarked, every), SetupQuickPick.last3);
+      expect(nextQuickPick(SetupQuickPick.last3, const [SetupQuickPick.last3, SetupQuickPick.all]), SetupQuickPick.all);
     });
 
-    test('skips All when it is not offered, and leaves it if it no longer is', () {
-      expect(next(SetupQuickPick.last10, offerAll: false), SetupQuickPick.bookmarked);
-      expect(next(SetupQuickPick.all, offerAll: false), SetupQuickPick.bookmarked);
-      expect(next(SetupQuickPick.last10, offerAll: false, offerBookmarked: false), SetupQuickPick.last3);
+    test('stays on All when it is the only pick', () {
+      expect(nextQuickPick(SetupQuickPick.all, const [SetupQuickPick.all]), SetupQuickPick.all);
     });
 
-    test('skips Bookmarked when it is not offered, and leaves it if it no longer is', () {
-      expect(next(SetupQuickPick.all, offerBookmarked: false), SetupQuickPick.last3);
-      expect(next(SetupQuickPick.bookmarked, offerBookmarked: false), SetupQuickPick.last3);
+    test('starts a pick that is not offered over at the first one', () {
+      expect(nextQuickPick(SetupQuickPick.custom, every), SetupQuickPick.last3);
+      expect(nextQuickPick(SetupQuickPick.bookmarked, const [SetupQuickPick.last3, SetupQuickPick.all]), SetupQuickPick.last3);
+      expect(nextQuickPick(SetupQuickPick.custom, const [SetupQuickPick.all]), SetupQuickPick.all);
+    });
+  });
+
+  test('storedQuickPick turns a "Last N" pick that is no longer offered into All', () {
+    const offered = [SetupQuickPick.last3, SetupQuickPick.all];
+
+    expect(storedQuickPick(SetupQuickPick.last10, offered), SetupQuickPick.all);
+    expect(storedQuickPick(SetupQuickPick.last3, const [SetupQuickPick.all]), SetupQuickPick.all);
+    expect(storedQuickPick(SetupQuickPick.last3, offered), SetupQuickPick.last3);
+    expect(storedQuickPick(SetupQuickPick.bookmarked, offered), SetupQuickPick.bookmarked);
+    expect(storedQuickPick(SetupQuickPick.custom, offered), SetupQuickPick.custom);
+  });
+
+  group('quickPickMatching', () {
+    // s5 the newest; the three newest are bookmarked.
+    final setups = [for (int i = 1; i <= 5; i++) setup('s$i', DateTime(2024, 1, i), bookmarked: i >= 3)];
+    const offered = [SetupQuickPick.last3, SetupQuickPick.all, SetupQuickPick.bookmarked];
+
+    test('finds the pick that selects exactly the ticked setups', () {
+      expect(quickPickMatching({'s1', 's2', 's3', 's4', 's5'}, setups, offered), SetupQuickPick.all);
+      expect(quickPickMatching({'s3', 's4', 's5'}, setups, offered), SetupQuickPick.last3);
     });
 
-    test('starts a custom selection over at Last 3', () {
-      expect(next(SetupQuickPick.custom), SetupQuickPick.last3);
-      expect(next(SetupQuickPick.custom, offerAll: false, offerBookmarked: false), SetupQuickPick.last3);
+    test('prefers the given pick when several match', () {
+      expect(
+        quickPickMatching({'s3', 's4', 's5'}, setups, offered, preferred: SetupQuickPick.bookmarked),
+        SetupQuickPick.bookmarked,
+      );
+    });
+
+    test('ignores a preferred pick that is not offered', () {
+      expect(
+        quickPickMatching({'s3', 's4', 's5'}, setups, const [SetupQuickPick.last3, SetupQuickPick.all],
+            preferred: SetupQuickPick.bookmarked),
+        SetupQuickPick.last3,
+      );
+    });
+
+    test('finds none for an empty or a hand-picked selection', () {
+      expect(quickPickMatching({}, setups, offered), isNull);
+      expect(quickPickMatching({'s1', 's5'}, setups, offered), isNull);
     });
   });
 }

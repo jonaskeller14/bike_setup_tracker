@@ -1549,6 +1549,7 @@ void main() {
       int count, {
       Set<int> bookmarked = const {},
       String Function(int index) bikeOf = _onBike1,
+      List<Adjustment>? adjustments,
     }) async {
       await seedRepository(tester, () async {
         await appRepository.addBikes([
@@ -1559,7 +1560,7 @@ void main() {
           id: 'comp1', name: 'Test Fork',
           installations: [Installation.sinceBeginning(parent: 'bike1')],
           componentType: ComponentType.fork,
-          adjustments: [rebound],
+          adjustments: adjustments ?? [rebound],
         )]);
         await appRepository.addSetups([
           for (int i = 1; i <= count; i++)
@@ -1567,7 +1568,7 @@ void main() {
               id: 's$i', name: 'Setup $i',
               datetime: DateTime(2024, 1, i).toUtc(), datetimeLocal: DateTime(2024, 1, i),
               tags: const {}, bike: bikeOf(i), person: null,
-              bikeAdjustmentValues: {'adj1': StepValue(i % 10)},
+              bikeAdjustmentValues: {for (final adjustment in adjustments ?? [rebound]) adjustment.id: StepValue(i % 10)},
               personAdjustmentValues: const {},
               isBookmarked: bookmarked.contains(i),
             ),
@@ -1584,6 +1585,10 @@ void main() {
     Finder pickChip(String label) => find.widgetWithText(SetupQuickPickChip, label);
     Future<void> tapPick(WidgetTester tester) async {
       await tester.tap(find.byType(SetupQuickPickChip));
+      await tester.pumpAndSettle();
+    }
+    Future<void> tickRow(WidgetTester tester, String setupId) async {
+      await tester.tap(find.byKey(ValueKey('select-setup-$setupId')));
       await tester.pumpAndSettle();
     }
 
@@ -1707,13 +1712,137 @@ void main() {
 
     testWidgets('re-resolves Last 3 when the filters change', (tester) async {
       // The two newest setups are on another bike.
-      await pumpWithSetups(tester, 5, bikeOf: (i) => i > 3 ? 'bike2' : 'bike1');
-      expect(chartedIds(tester), unorderedEquals(['s5', 's4', 's3']));
+      await pumpWithSetups(tester, 6, bikeOf: (i) => i > 4 ? 'bike2' : 'bike1');
+      expect(chartedIds(tester), unorderedEquals(['s6', 's5', 's4']));
 
       appRepository.filters.toggleBike('bike1');
       await tester.pumpAndSettle();
 
-      expect(chartedIds(tester), unorderedEquals(['s3', 's2', 's1']));
+      expect(pickChip('Last 3'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals(['s4', 's3', 's2']));
+    });
+
+    testWidgets('opens on All with three setups or fewer, where it is the only pick', (tester) async {
+      await pumpWithSetups(tester, 3);
+      expect(pickChip('All'), findsOneWidget);
+
+      await tapPick(tester);
+      expect(pickChip('All'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals(['s1', 's2', 's3']));
+    });
+
+    testWidgets('skips Last 10 with ten setups or fewer', (tester) async {
+      await pumpWithSetups(tester, 8);
+      expect(pickChip('Last 3'), findsOneWidget);
+
+      await tapPick(tester);
+      expect(pickChip('All'), findsOneWidget);
+      await tapPick(tester);
+      expect(pickChip('Last 3'), findsOneWidget);
+    });
+
+    testWidgets('a Last 10 that a filter makes redundant becomes All, and stays All', (tester) async {
+      // The four newest setups are on another bike.
+      await pumpWithSetups(tester, 12, bikeOf: (i) => i > 8 ? 'bike2' : 'bike1');
+      await tapPick(tester);
+      expect(pickChip('Last 10'), findsOneWidget);
+
+      appRepository.filters.toggleBike('bike1');
+      await tester.pumpAndSettle();
+      expect(pickChip('All'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals([for (int i = 1; i <= 8; i++) 's$i']));
+
+      appRepository.filters.toggleBike('bike1');
+      await tester.pumpAndSettle();
+      expect(pickChip('All'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals([for (int i = 1; i <= 12; i++) 's$i']));
+    });
+
+    testWidgets('unticking and ticking a row again brings Last 3 and Last 10 back', (tester) async {
+      await pumpWithSetups(tester, 12);
+
+      await tickRow(tester, 's12');
+      expect(pickChip('Custom'), findsOneWidget);
+      await tickRow(tester, 's12');
+      expect(pickChip('Last 3'), findsOneWidget);
+
+      await tapPick(tester);
+      await tickRow(tester, 's12');
+      expect(pickChip('Custom'), findsOneWidget);
+      await tickRow(tester, 's12');
+      expect(pickChip('Last 10'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals([for (int i = 3; i <= 12; i++) 's$i']));
+    });
+
+    testWidgets('ticking an extra row and unticking it brings Bookmarked back', (tester) async {
+      appSettings.enableSetupBookmark = true;
+      await pumpWithSetups(tester, 12, bookmarked: {1, 2});
+      for (var taps = 0; taps < 3; taps++) {
+        await tapPick(tester);
+      }
+      expect(pickChip('Bookmarked'), findsOneWidget);
+
+      await tickRow(tester, 's12');
+      expect(pickChip('Custom'), findsOneWidget);
+      await tickRow(tester, 's12');
+      expect(pickChip('Bookmarked'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals(['s1', 's2']));
+    });
+
+    testWidgets('when two picks select the same setups, the one you came from comes back', (tester) async {
+      appSettings.enableSetupBookmark = true;
+      // The three newest setups are the bookmarked ones.
+      await pumpWithSetups(tester, 5, bookmarked: {3, 4, 5});
+
+      await tickRow(tester, 's5');
+      await tickRow(tester, 's5');
+      expect(pickChip('Last 3'), findsOneWidget);
+
+      await tapPick(tester);
+      await tapPick(tester);
+      expect(pickChip('Bookmarked'), findsOneWidget);
+      await tickRow(tester, 's5');
+      await tickRow(tester, 's5');
+      expect(pickChip('Bookmarked'), findsOneWidget);
+    });
+
+    testWidgets('ticking exactly the three newest setups by hand reads Last 3', (tester) async {
+      await pumpWithSetups(tester, 5);
+      // Partly ticked → all ticked → none ticked.
+      await tester.tap(find.byKey(const ValueKey('select-all-setups')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('select-all-setups')));
+      await tester.pumpAndSettle();
+      expect(pickChip('None selected'), findsOneWidget);
+
+      await tickRow(tester, 's5');
+      await tickRow(tester, 's4');
+      expect(pickChip('Custom'), findsOneWidget);
+      await tickRow(tester, 's3');
+      expect(pickChip('Last 3'), findsOneWidget);
+    });
+
+    testWidgets('a long press on a radial legend entry and ticking it again brings the pick back', (tester) async {
+      final adjustments = [
+        for (final id in ['adj1', 'adj2', 'adj3'])
+          StepAdjustment(id: id, name: id, notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
+      ];
+      await pumpWithSetups(tester, 5, adjustments: adjustments);
+      await showChart(tester, 'Radial');
+      Iterable<String> radialIds() =>
+          tester.widget<SetupRadialChart>(find.byType(SetupRadialChart)).selectedSetups.map((setup) => setup.id);
+
+      final legendEntry = find.descendant(of: find.byType(SetupRadialChart), matching: find.text('Setup 5'));
+      await tester.ensureVisible(legendEntry);
+      await tester.longPress(legendEntry);
+      await tester.pumpAndSettle();
+      expect(pickChip('Custom'), findsOneWidget);
+      expect(radialIds(), unorderedEquals(['s4', 's3']));
+
+      await tester.ensureVisible(find.byKey(const ValueKey('select-setup-s5')));
+      await tickRow(tester, 's5');
+      expect(pickChip('Last 3'), findsOneWidget);
+      expect(radialIds(), unorderedEquals(['s5', 's4', 's3']));
     });
   });
 }

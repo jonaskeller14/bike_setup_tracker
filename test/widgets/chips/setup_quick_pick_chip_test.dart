@@ -11,8 +11,7 @@ void main() {
     WidgetTester tester, {
     required SetupQuickPick selected,
     bool hasSelection = true,
-    bool offerAll = false,
-    bool offerBookmarked = true,
+    List<SetupQuickPick> offered = SetupQuickPick.values,
     Locale locale = const Locale('en'),
   }) async {
     final picked = <SetupQuickPick>[];
@@ -24,8 +23,7 @@ void main() {
           body: SetupQuickPickChip(
             selected: selected,
             hasSelection: hasSelection,
-            offerAll: offerAll,
-            offerBookmarked: offerBookmarked,
+            offered: offered.where((pick) => pick != SetupQuickPick.custom).toList(),
             onSelected: picked.add,
           ),
         ),
@@ -47,22 +45,20 @@ void main() {
     expect(find.text('Custom'), findsOneWidget);
   });
 
-  testWidgets('a tap reports the next pick', (tester) async {
-    final picked = await pumpChip(tester, selected: SetupQuickPick.last10);
+  testWidgets('a tap reports the next offered pick', (tester) async {
+    var picked = await pumpChip(tester, selected: SetupQuickPick.last10);
     await tester.tap(find.byType(FilterChip));
-    expect(picked, [SetupQuickPick.bookmarked]);
-  });
+    expect(picked, [SetupQuickPick.all]);
 
-  testWidgets('a tap moves on to All when it is offered', (tester) async {
-    final picked = await pumpChip(tester, selected: SetupQuickPick.last10, offerAll: true);
+    picked = await pumpChip(tester, selected: SetupQuickPick.last3, offered: const [SetupQuickPick.last3, SetupQuickPick.all]);
     await tester.tap(find.byType(FilterChip));
     expect(picked, [SetupQuickPick.all]);
   });
 
-  testWidgets('skips Bookmarked when it is not offered', (tester) async {
-    final picked = await pumpChip(tester, selected: SetupQuickPick.last10, offerBookmarked: false);
+  testWidgets('a tap keeps All when it is the only pick', (tester) async {
+    final picked = await pumpChip(tester, selected: SetupQuickPick.all, offered: const [SetupQuickPick.all]);
     await tester.tap(find.byType(FilterChip));
-    expect(picked, [SetupQuickPick.last3]);
+    expect(picked, [SetupQuickPick.all]);
   });
 
   testWidgets('an empty selection reads "None selected", unselected, and a tap brings Last 3 back', (tester) async {

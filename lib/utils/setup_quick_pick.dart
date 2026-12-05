@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import '../models/setup.dart';
 
 /// Which setups an analysis chart shows: a rule, or the rows ticked by hand.
@@ -37,19 +39,37 @@ Set<String> quickPickSetupIds(SetupQuickPick pick, Iterable<Setup> setups) {
   };
 }
 
-/// Whether "All" selects more than the largest "Last N" pick among [setupCount]
-/// setups.
-bool offersAllPick(int setupCount) => setupCount > SetupQuickPick.last10.count!;
+/// The picks the chip cycles through for [setupCount] setups, in cycle order. A
+/// "Last N" pick is offered only while it selects fewer setups than All.
+List<SetupQuickPick> offeredQuickPicks(int setupCount, {required bool offerBookmarked}) => [
+  for (final pick in [SetupQuickPick.last3, SetupQuickPick.last10])
+    if (setupCount > pick.count!) pick,
+  SetupQuickPick.all,
+  if (offerBookmarked) SetupQuickPick.bookmarked,
+];
 
-/// The pick after [pick] when cycling: Last 3 → Last 10 → All (only with
-/// [offerAll]) → Bookmarked (only with [offerBookmarked]) → Last 3. A custom
-/// selection starts over at Last 3.
-SetupQuickPick nextQuickPick(SetupQuickPick pick, {required bool offerAll, required bool offerBookmarked}) {
-  final afterAll = offerBookmarked ? SetupQuickPick.bookmarked : SetupQuickPick.last3;
-  return switch (pick) {
-    SetupQuickPick.last3 => SetupQuickPick.last10,
-    SetupQuickPick.last10 => offerAll ? SetupQuickPick.all : afterAll,
-    SetupQuickPick.all => afterAll,
-    SetupQuickPick.bookmarked || SetupQuickPick.custom => SetupQuickPick.last3,
-  };
+/// The pick after [pick] in [offered], wrapping around. A pick that isn't
+/// offered (Custom, Bookmarked with no bookmark left) starts over at the first.
+SetupQuickPick nextQuickPick(SetupQuickPick pick, List<SetupQuickPick> offered) {
+  final index = offered.indexOf(pick);
+  return index == -1 ? offered.first : offered[(index + 1) % offered.length];
+}
+
+/// [pick], or All for a "Last N" pick that is no longer offered: it would select
+/// every setup anyway.
+SetupQuickPick storedQuickPick(SetupQuickPick pick, List<SetupQuickPick> offered) =>
+    pick.count != null && !offered.contains(pick) ? SetupQuickPick.all : pick;
+
+/// The offered pick that selects exactly [selectedIds] from [setups], trying
+/// [preferred] first; null when none does, so the selection is a custom one.
+SetupQuickPick? quickPickMatching(
+  Set<String> selectedIds,
+  Iterable<Setup> setups,
+  List<SetupQuickPick> offered, {
+  SetupQuickPick? preferred,
+}) {
+  final candidates = [if (preferred != null && offered.contains(preferred)) preferred, ...offered];
+  return candidates.firstWhereOrNull(
+    (pick) => const SetEquality<String>().equals(quickPickSetupIds(pick, setups), selectedIds),
+  );
 }

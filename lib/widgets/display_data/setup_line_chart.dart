@@ -116,6 +116,9 @@ class _SetupLineChartState extends State<SetupLineChart> {
     }
 
     final lineChartColors = chartColors(Theme.of(context).colorScheme.primary, validColumns.length);
+    final effectiveSelectedColumn = validColumns.contains(widget.selectedLineChartColumn)
+        ? widget.selectedLineChartColumn
+        : null;
 
     return Column(
       children: [
@@ -126,9 +129,6 @@ class _SetupLineChartState extends State<SetupLineChart> {
           child: LineChart(
             LineChartData(
               lineBarsData: validColumns.mapIndexed((index, column) {
-                final effectiveSelectedColumn = validColumns.contains(widget.selectedLineChartColumn)
-                    ? widget.selectedLineChartColumn
-                    : null;
                 final isSelected = effectiveSelectedColumn == null || effectiveSelectedColumn == column;
                 final color = lineChartColors[index];
                 return LineChartBarData(
@@ -244,9 +244,14 @@ class _SetupLineChartState extends State<SetupLineChart> {
                   fitInsideVertically: true,
                   getTooltipColor: (touchedSpot) => Theme.of(context).colorScheme.surfaceContainerHighest,
                   getTooltipItems: (touchedSpots) {
-                    final hiddenCount = touchedSpots.length - _maxTooltipValues;
-                    return touchedSpots.mapIndexed((index, barSpot) {
-                      if (index >= _maxTooltipValues) return null;
+                    // fl_chart sorts touchedSpots by distance to the touch, so bar 0 isn't necessarily first.
+                    final shownSpots = effectiveSelectedColumn == null
+                        ? touchedSpots.take(_maxTooltipValues).toList()
+                        : touchedSpots.where((spot) => validColumns[spot.barIndex] == effectiveSelectedColumn).toList();
+                    final hiddenCount = effectiveSelectedColumn == null ? touchedSpots.length - shownSpots.length : 0;
+                    return touchedSpots.map((barSpot) {
+                      final shownIndex = shownSpots.indexOf(barSpot);
+                      if (shownIndex == -1) return null;
                       final column = validColumns[barSpot.barIndex];
                       final adjustment = widget.adjustmentFor(column);
                       final columnName = widget.columnLabel(column);
@@ -258,7 +263,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
                         fontWeight: FontWeight.bold,
                       );
                       final more = [
-                        if (index == _maxTooltipValues - 1 && hiddenCount > 0)
+                        if (shownIndex == shownSpots.length - 1 && hiddenCount > 0)
                           TextSpan(
                             text: '\n${context.l10n.plusMore(hiddenCount)}',
                             style: tooltipStyle.copyWith(
@@ -268,7 +273,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
                           ),
                       ];
 
-                      if (barSpot.barIndex == 0) {
+                      if (shownIndex == 0) {
                         final setup = chartSetups[barSpot.x.toInt()];
                         final dateStr = DateFormat(appSettings.dateFormat, context.l10n.localeName).format(setup.datetimeLocal);
                         return LineTooltipItem(
@@ -312,9 +317,6 @@ class _SetupLineChartState extends State<SetupLineChart> {
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: validColumns.mapIndexed((index, column) {
-              final effectiveSelectedColumn = validColumns.contains(widget.selectedLineChartColumn)
-                  ? widget.selectedLineChartColumn
-                  : null;
               final isSelected = effectiveSelectedColumn == column;
               final isDimmed = effectiveSelectedColumn != null && !isSelected;
               final color = lineChartColors[index];

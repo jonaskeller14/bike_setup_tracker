@@ -28,16 +28,41 @@ class _ComponentStatsCardState extends State<ComponentStatsCard> {
     super.dispose();
   }
 
+  static const double _iconSize = 20;
+  static const double _iconGap = 4;
+
+  /// The `PageView` needs a fixed height; it grows with the text scale, since
+  /// a constant one cut off the label line at large text sizes.
+  double _pageHeight(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    double lineHeight(TextStyle? style) => scaler.scale(style?.fontSize ?? 14) * (style?.height ?? 1.2);
+    return (_iconSize + _iconGap + lineHeight(textTheme.titleMedium) + lineHeight(textTheme.labelSmall))
+        .ceilToDouble();
+  }
+
   Widget _buildStatItem(BuildContext context, {required IconData icon, required String label, required String value}) {
     final theme = Theme.of(context);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20, color: theme.colorScheme.secondary),
-        const SizedBox(height: 4),
-        Text(value, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-      ],
+    return Flexible(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: _iconSize, color: theme.colorScheme.secondary),
+          const SizedBox(height: _iconGap),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
   }
 
@@ -50,7 +75,7 @@ class _ComponentStatsCardState extends State<ComponentStatsCard> {
       child: Column(
         children: [
           SizedBox(
-            height: 64,
+            height: _pageHeight(context),
             child: PageView(
               controller: _pageController,
               onPageChanged: (index) => setState(() {

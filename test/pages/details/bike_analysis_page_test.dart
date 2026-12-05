@@ -17,7 +17,7 @@ import 'package:bike_setup_tracker/widgets/display_data/setup_histogram_chart.da
 import 'package:bike_setup_tracker/widgets/display_data/setup_line_chart.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_radial_chart.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_table.dart';
-import 'package:bike_setup_tracker/widgets/text/section_title.dart';
+import 'package:bike_setup_tracker/widgets/sheets/analysis_info_sheet.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -138,7 +138,7 @@ void main() {
       ]);
     });
 
-    expect(find.text('SETUP HISTORY'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.byIcon(Bike.iconData)), findsOneWidget);
     expect(find.byType(SetupTable), findsOneWidget);
     expect(find.text('Alpha Setup'), findsOneWidget);
     expect(find.text('Beta Setup'), findsNothing);
@@ -250,8 +250,12 @@ void main() {
       // The replacement has no previous value of its own, so its first value is "initial".
       final initial = materialAppTheme.extension<ValueHighlightColors>()!.initial;
       expect(tester.widget<Text>(inTable('22')).style?.color, initial);
-      final legend = tester.widget<SectionTitle>(find.widgetWithText(SectionTitle, 'SETUP HISTORY')).legend;
-      expect(legend?.toPlainText(), contains('Changed Value'));
+      await tester.tap(find.byTooltip('Learn more'));
+      await tester.pumpAndSettle();
+      final sheet = find.byType(AnalysisInfoSheet);
+      expect(find.descendant(of: sheet, matching: find.text('Setup History Table')), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.textContaining('Changed Value')), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.textContaining('share a column')), findsOneWidget);
     });
 
     testWidgets('charts the merged column for the newest setups', (WidgetTester tester) async {
@@ -260,6 +264,9 @@ void main() {
       final lineChart = find.byType(SetupLineChart);
       expect(find.descendant(of: find.byType(SetupTable), matching: find.byType(Checkbox)), findsWidgets);
       expect(find.descendant(of: lineChart, matching: find.byType(LineChart)), findsOneWidget);
+      // A tooltip above the chart would slide under the pinned chart switcher.
+      final tooltip = tester.widget<LineChart>(find.byType(LineChart)).data.lineTouchData.touchTooltipData;
+      expect(tooltip.fitInsideVertically, isTrue);
       expect(find.descendant(of: lineChart, matching: find.text(columnLabel)), findsOneWidget);
       await showChart(tester, 'Radial');
       expect(find.byType(SetupRadialChart), findsOneWidget);

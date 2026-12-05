@@ -10,18 +10,28 @@ class InitialChangedValueLegend extends StatelessWidget {
 
   final bool showDangling;
 
+  /// Each value colour with its name and what it means.
+  static List<({Color color, String label, String hint})> entries(BuildContext context, {bool showDangling = false}) {
+    final highlights = Theme.of(context).extension<ValueHighlightColors>();
+    final l10n = context.l10n;
+    return [
+      (color: highlights?.initial ?? Colors.green, label: l10n.legendInitialValue, hint: l10n.legendInitialValueHint),
+      (color: highlights?.changed ?? Colors.orange, label: l10n.legendChangedValue, hint: l10n.legendChangedValueHint),
+      if (showDangling)
+        (
+          color: Theme.of(context).colorScheme.error,
+          label: l10n.legendDanglingValue,
+          hint: l10n.legendDanglingValueHint,
+        ),
+    ];
+  }
+
   /// The legend as lines of a section's info tooltip, which has no room
   /// for widgets.
   static InlineSpan tooltipSpan(BuildContext context, {bool showDangling = false}) {
-    final highlights = Theme.of(context).extension<ValueHighlightColors>();
-    final items = [
-      (highlights?.initial ?? Colors.green, context.l10n.legendInitialValue),
-      (highlights?.changed ?? Colors.orange, context.l10n.legendChangedValue),
-      if (showDangling) (Theme.of(context).colorScheme.error, context.l10n.legendDanglingValue),
-    ];
     return TextSpan(
       children: [
-        for (final (i, (color, text)) in items.indexed) ...[
+        for (final (i, (:color, label: text, hint: _)) in entries(context, showDangling: showDangling).indexed) ...[
           if (i > 0) const TextSpan(text: '\n'),
           TextSpan(text: '●  ', style: TextStyle(color: color)),
           TextSpan(text: text),

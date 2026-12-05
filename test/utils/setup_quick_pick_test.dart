@@ -68,4 +68,22 @@ void main() {
       expect(() => quickPickSetupIds(SetupQuickPick.custom, const []), throwsArgumentError);
     });
   });
+
+  group('nextQuickPick', () {
+    test('cycles Last 3, Last 10 and Bookmarked', () {
+      expect(nextQuickPick(SetupQuickPick.last3, offerBookmarked: true), SetupQuickPick.last10);
+      expect(nextQuickPick(SetupQuickPick.last10, offerBookmarked: true), SetupQuickPick.bookmarked);
+      expect(nextQuickPick(SetupQuickPick.bookmarked, offerBookmarked: true), SetupQuickPick.last3);
+    });
+
+    test('skips Bookmarked when it is not offered, and leaves it if it no longer is', () {
+      expect(nextQuickPick(SetupQuickPick.last10, offerBookmarked: false), SetupQuickPick.last3);
+      expect(nextQuickPick(SetupQuickPick.bookmarked, offerBookmarked: false), SetupQuickPick.last3);
+    });
+
+    test('starts a custom selection over at Last 3', () {
+      expect(nextQuickPick(SetupQuickPick.custom, offerBookmarked: true), SetupQuickPick.last3);
+      expect(nextQuickPick(SetupQuickPick.custom, offerBookmarked: false), SetupQuickPick.last3);
+    });
+  });
 }

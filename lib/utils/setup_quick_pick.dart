@@ -34,3 +34,11 @@ Set<String> quickPickSetupIds(SetupQuickPick pick, Iterable<Setup> setups) {
     SetupQuickPick.custom => throw ArgumentError.value(pick, 'pick', 'A custom selection has no rule to resolve'),
   };
 }
+
+/// The pick after [pick] when cycling: Last 3 → Last 10 → Bookmarked (only
+/// with [offerBookmarked]) → Last 3. A custom selection starts over at Last 3.
+SetupQuickPick nextQuickPick(SetupQuickPick pick, {required bool offerBookmarked}) => switch (pick) {
+  SetupQuickPick.last3 => SetupQuickPick.last10,
+  SetupQuickPick.last10 => offerBookmarked ? SetupQuickPick.bookmarked : SetupQuickPick.last3,
+  SetupQuickPick.bookmarked || SetupQuickPick.custom => SetupQuickPick.last3,
+};

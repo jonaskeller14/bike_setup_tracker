@@ -2563,15 +2563,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get startTestSession => 'Testsession starten';
 
   @override
-  String get bikeDetailsSetupHistoryTitle => 'Setup-Verlauf';
-
-  @override
   String get bikeDetailsSetupHistoryInfo =>
-      'Alle Setups dieses Bikes. Füge Spalten über die Schaltfläche „Spalten“ hinzu oder entferne sie, oder halte eine Spaltenüberschrift gedrückt, um sie zu entfernen. Grüne Werte sind neu (kein vorheriger Wert), orange Werte haben sich gegenüber dem vorherigen Setup geändert. Wähle Zeilen aus oder nutze die Chips über der Tabelle, um Setups im Diagramm darüber zu vergleichen.';
+      'Alle Setups dieses Bikes. Füge Spalten über die Schaltfläche „Spalten“ hinzu oder entferne sie, oder halte eine Spaltenüberschrift gedrückt, um sie zu entfernen. Wähle Zeilen aus oder nutze die Chips über der Tabelle, um Setups im Diagramm darüber zu vergleichen.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
-      '\n\nKomponenten, die nacheinander dieselbe Position hatten (z. B. der Reifen am Vorderrad), teilen sich eine Spalte. Ein Ersatzteil setzt also die Spalte seines Vorgängers fort und beginnt mit einem grünen Wert. Rote Werte gehören zu einer Komponente, die bei diesem Setup nicht verbaut war.';
+      '\n\nKomponenten, die nacheinander dieselbe Position hatten (z. B. der Reifen am Vorderrad), teilen sich eine Spalte. Ein Ersatzteil setzt also die Spalte seines Vorgängers fort und beginnt mit einem grünen Wert.';
 
   @override
   String get noSetupsTitle => 'Noch keine Setups';
@@ -2639,11 +2636,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get componentDetailsNoSubcomponentsSubtitle => 'Verbaue eine Komponente an dieser Komponente';
 
   @override
-  String get componentDetailsAdjustmentHistoryTitle => 'Einstellungsverlauf';
-
-  @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Füge Spalten über die Schaltfläche „Spalten“ hinzu oder entferne sie.\n• Halte eine Spaltenüberschrift gedrückt, um sie zu entfernen.\n• Tippe auf eine Spaltenüberschrift, um zu sortieren.\n• Nutze die Filterschaltfläche, um nach Bike oder Tags einzugrenzen.\n• Wähle Zeilen aus oder nutze die Chips über der Tabelle, um Setups im Diagramm darüber zu vergleichen.\n\nWertfarben:\n• Grün: neuer Wert (kein vorheriger Wert).\n• Orange: gegenüber dem vorherigen Setup geändert.\n• Rot: Wert ohne Zuordnung (Komponente nicht verbaut oder Rider nicht verknüpft zum Zeitpunkt des Setups).';
+      '• Füge Spalten über die Schaltfläche „Spalten“ hinzu oder entferne sie.\n• Halte eine Spaltenüberschrift gedrückt, um sie zu entfernen.\n• Tippe auf eine Spaltenüberschrift, um zu sortieren.\n• Nutze die Filterschaltfläche, um nach Bike oder Tags einzugrenzen.\n• Wähle Zeilen aus oder nutze die Chips über der Tabelle, um Setups im Diagramm darüber zu vergleichen.';
 
   @override
   String get componentDetailsNoAdjustmentsTitle => 'Keine Einstellungen';
@@ -4472,6 +4466,16 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get legendDanglingValue => 'Wert ohne Zuordnung';
+
+  @override
+  String get legendInitialValueHint => 'Kein vorheriger Wert.';
+
+  @override
+  String get legendChangedValueHint => 'Gegenüber dem vorherigen Setup geändert.';
+
+  @override
+  String get legendDanglingValueHint =>
+      'Die Komponente war zum Zeitpunkt des Setups nicht verbaut oder der Rider nicht verknüpft.';
 
   @override
   String adjustmentPresetAlreadyAdded(int count) {
@@ -10554,6 +10558,15 @@ class AppLocalizationsDe extends AppLocalizations {
   String get analysisTitle => 'Analyse';
 
   @override
+  String get analysisInfoTitle => 'So liest du die Analyse';
+
+  @override
+  String get analysisInfoSetupTableTitle => 'Tabelle: Setup-Verlauf';
+
+  @override
+  String get analysisInfoAdjustmentTableTitle => 'Tabelle: Einstellungsverlauf';
+
+  @override
   String analysisSetupsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10583,4 +10596,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get setupQuickPickCustom => 'Eigene Auswahl';
+
+  @override
+  String get setupQuickPickNone => 'Keine ausgewählt';
 }

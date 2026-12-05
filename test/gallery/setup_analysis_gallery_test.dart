@@ -10,8 +10,8 @@
 // few German shots at 320 px (the longest labels).
 //
 // Names that start with "my" are user data (Bike.name, Component.name,
-// Adjustment.name, Setup.name). Anything else on screen (ANALYSIS, SETUP
-// HISTORY, segment and chip labels, placeholders) comes from the UI.
+// Adjustment.name, Setup.name). Anything else on screen (Analysis, segment
+// and chip labels, the info sheet, placeholders) comes from the UI.
 //
 // Each component state gets its own bike and fork with its own adjustments, so
 // the component page (which shows the setups holding a value of the fork's
@@ -39,7 +39,7 @@ import 'package:bike_setup_tracker/pages/details/component_analysis_page.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/setup_activity_analysis_service.dart';
 import 'package:bike_setup_tracker/services/subscription_service.dart';
-import 'package:bike_setup_tracker/widgets/chips/setup_quick_pick_chips.dart';
+import 'package:bike_setup_tracker/widgets/chips/setup_quick_pick_chip.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_chart_switcher.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_table.dart';
 import 'package:flutter/material.dart';
@@ -306,9 +306,13 @@ Future<void> _showChart(WidgetTester tester, String segment) async {
   await _settle(tester);
 }
 
+/// Taps the cycling quick-pick chip until it shows [label].
 Future<void> _pick(WidgetTester tester, String label) async {
-  await tester.tap(find.descendant(of: find.byType(SetupQuickPickChips), matching: find.text(label)));
-  await _settle(tester);
+  final chip = find.byType(SetupQuickPickChip);
+  for (var taps = 0; taps < 4 && find.descendant(of: chip, matching: find.text(label)).evaluate().isEmpty; taps++) {
+    await tester.tap(chip);
+    await _settle(tester);
+  }
 }
 
 Future<void> _openColumns(WidgetTester tester, AppLocalizations l10n) async {
@@ -341,6 +345,25 @@ Future<void> _bookmarked(WidgetTester t, AppLocalizations l10n) => _pick(t, l10n
 Future<void> _custom(WidgetTester tester, AppLocalizations l10n) async {
   await tester.tap(find.descendant(of: find.byType(SetupTable), matching: find.text('mySetup2')));
   await _settle(tester);
+}
+
+/// Unticks every row: the header checkbox goes partly → all → none.
+Future<void> _none(WidgetTester tester, AppLocalizations l10n) async {
+  for (var i = 0; i < 2; i++) {
+    await tester.tap(find.byKey(const ValueKey('select-all-setups')));
+    await _settle(tester);
+  }
+}
+
+/// Opens the app bar's info sheet (on the chart that is showing).
+Future<void> _info(WidgetTester tester, AppLocalizations l10n) async {
+  await tester.tap(find.byTooltip(l10n.hintLearnMore));
+  await _settle(tester);
+}
+
+Future<void> _radialInfo(WidgetTester t, AppLocalizations l10n) async {
+  await _radial(t, l10n);
+  await _info(t, l10n);
 }
 
 class _State {
@@ -401,7 +424,10 @@ const _states = [
     bookmarks: true,
   ),
   _State('component_custom', 'Component · Custom (mySetup2 ticked)', fork: _main, act: _custom),
+  _State('component_none', 'Component · None selected (every row unticked)', fork: _main, act: _none),
   _State('component_long_names', 'Component · Long names', fork: _long),
+  _State('component_info', 'Component · Info sheet (line chart page)', fork: _main, act: _info, entitlement: true),
+  _State('component_info_radial', 'Component · Info sheet opened on the radial chart', fork: _main, act: _radialInfo),
   _State('bike_line_merged', 'Bike · Line chart, replaced tire merged into one column', bikeId: _tireBikeId),
   _State(
     'bike_histogram_merged',
@@ -412,6 +438,7 @@ const _states = [
     activities: true,
   ),
   _State('bike_no_setups', 'Bike · No setups', bikeId: 'bike-4'),
+  _State('bike_info', 'Bike · Info sheet (merged columns note)', bikeId: _tireBikeId, act: _info),
   _State(
     'de_component_line',
     'German · Component line chart, 320 px',
@@ -532,7 +559,9 @@ void main() {
             '${s.slug}_${width.round()}',
             title,
             tester.renderObject(find.byKey(_shotKey)),
-            crop: _contentRect(tester, width),
+            crop: find.byType(BottomSheet).evaluate().isNotEmpty
+                ? tester.getRect(find.byType(BottomSheet))
+                : _contentRect(tester, width),
           );
         }
       }
@@ -561,19 +590,19 @@ void main() {
       expect(find.byType(SetupTable), findsOneWidget, reason: 'no columns at $width: table not back');
       expect(find.byType(SetupChartSwitcher), findsOneWidget, reason: 'no columns at $width: chart not back');
 
-      // Custom: a rule chip leaves it, and the Custom chip goes away.
+      // Custom: the chip leaves it for a rule.
       await _pumpState(tester, world, theme, state('component_custom'), width);
       expect(find.text(l10n.setupQuickPickCustom), findsOneWidget, reason: 'custom at $width');
       await _pick(tester, l10n.setupQuickPickLast(3));
-      expect(find.text(l10n.setupQuickPickCustom), findsNothing, reason: 'custom at $width: chip stays');
+      expect(find.text(l10n.setupQuickPickCustom), findsNothing, reason: 'custom at $width: stays custom');
 
       // Locked histogram: says why and offers the plans; the other charts stay reachable.
       await _pumpState(tester, world, theme, state('component_histogram_locked'), width);
       expect(find.text(l10n.chartHistogramLockedTitle), findsOneWidget, reason: 'locked at $width');
       expect(find.text(l10n.viewPlans), findsOneWidget, reason: 'locked at $width: no way to the plans');
-      expect(find.byType(SetupQuickPickChips), findsNothing, reason: 'histogram at $width shows quick picks');
+      expect(find.byType(SetupQuickPickChip), findsNothing, reason: 'histogram at $width shows quick picks');
       await _showChart(tester, l10n.chartSegmentLine);
-      expect(find.byType(SetupQuickPickChips), findsOneWidget, reason: 'line at $width: quick picks not back');
+      expect(find.byType(SetupQuickPickChip), findsOneWidget, reason: 'line at $width: quick picks not back');
 
       expect(tester.takeException(), isNull, reason: 'recovery at $width overflows or throws');
     }

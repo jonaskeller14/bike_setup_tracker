@@ -2556,15 +2556,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get startTestSession => 'Iniciar sesión de pruebas';
 
   @override
-  String get bikeDetailsSetupHistoryTitle => 'Historial de setups';
-
-  @override
   String get bikeDetailsSetupHistoryInfo =>
-      'Todos los setups de esta bici. Añade o quita columnas con el botón Columnas, o mantén pulsado el encabezado de una columna para quitarla. Los valores verdes son nuevos (sin valor anterior) y los naranjas han cambiado respecto al setup anterior. Selecciona filas, o usa los chips sobre la tabla, para comparar setups en el gráfico de arriba.';
+      'Todos los setups de esta bici. Añade o quita columnas con el botón Columnas, o mantén pulsado el encabezado de una columna para quitarla. Selecciona filas, o usa los chips sobre la tabla, para comparar setups en el gráfico de arriba.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
-      '\n\nLos componentes que se han ido sucediendo en la misma posición (por ejemplo, el neumático de la rueda delantera) comparten una columna, así que un reemplazo continúa la columna de su predecesor y empieza con un valor verde. Los valores rojos pertenecen a un componente que no estaba montado en ese setup.';
+      '\n\nLos componentes que se han ido sucediendo en la misma posición (por ejemplo, el neumático de la rueda delantera) comparten una columna, así que un reemplazo continúa la columna de su predecesor y empieza con un valor verde.';
 
   @override
   String get noSetupsTitle => 'Aún no hay setups';
@@ -2632,11 +2629,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get componentDetailsNoSubcomponentsSubtitle => 'Monta un componente sobre este componente';
 
   @override
-  String get componentDetailsAdjustmentHistoryTitle => 'Historial de ajustes';
-
-  @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Añade o quita columnas con el botón Columnas.\n• Mantén pulsado el encabezado de una columna para quitarla.\n• Toca el encabezado de una columna para ordenar.\n• Usa el botón de filtro para acotar por bici o tags.\n• Selecciona filas, o usa los chips sobre la tabla, para comparar setups en el gráfico de arriba.\n\nColores de los valores:\n• Verde: valor nuevo (sin valor anterior).\n• Naranja: cambiado respecto al setup anterior.\n• Rojo: valor huérfano (componente sin montar o rider sin vincular en el momento del setup).';
+      '• Añade o quita columnas con el botón Columnas.\n• Mantén pulsado el encabezado de una columna para quitarla.\n• Toca el encabezado de una columna para ordenar.\n• Usa el botón de filtro para acotar por bici o tags.\n• Selecciona filas, o usa los chips sobre la tabla, para comparar setups en el gráfico de arriba.';
 
   @override
   String get componentDetailsNoAdjustmentsTitle => 'Sin ajustes';
@@ -4462,6 +4456,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get legendDanglingValue => 'Valor huérfano';
+
+  @override
+  String get legendInitialValueHint => 'Sin valor anterior.';
+
+  @override
+  String get legendChangedValueHint => 'Cambiado respecto al setup anterior.';
+
+  @override
+  String get legendDanglingValueHint =>
+      'El componente no estaba montado, o el rider no estaba vinculado, en el momento del setup.';
 
   @override
   String adjustmentPresetAlreadyAdded(int count) {
@@ -10533,6 +10537,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get analysisTitle => 'Análisis';
 
   @override
+  String get analysisInfoTitle => 'Cómo leer el análisis';
+
+  @override
+  String get analysisInfoSetupTableTitle => 'Tabla del historial de setups';
+
+  @override
+  String get analysisInfoAdjustmentTableTitle => 'Tabla del historial de ajustes';
+
+  @override
   String analysisSetupsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10562,4 +10575,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get setupQuickPickCustom => 'Personalizado';
+
+  @override
+  String get setupQuickPickNone => 'Ninguno seleccionado';
 }

@@ -16,14 +16,14 @@ import 'package:bike_setup_tracker/services/setup_activity_analysis_service.dart
 import 'package:bike_setup_tracker/services/subscription_service.dart';
 import 'package:bike_setup_tracker/theme.dart';
 import 'package:bike_setup_tracker/utils/automation_ids.dart';
-import 'package:bike_setup_tracker/widgets/chips/setup_quick_pick_chips.dart';
+import 'package:bike_setup_tracker/widgets/chips/setup_quick_pick_chip.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_chart_switcher.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_line_chart.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_radial_chart.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_table.dart';
-import 'package:bike_setup_tracker/widgets/text/section_title.dart';
+import 'package:bike_setup_tracker/widgets/sheets/analysis_info_sheet.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:fl_chart/fl_chart.dart' show RadarChart;
+import 'package:fl_chart/fl_chart.dart' show LineBarSpot, LineChart, RadarChart;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -475,8 +475,54 @@ void main() {
 
     expect(cellColor('3'), errorColor);
     expect(cellColor('7'), isNot(errorColor));
-    final legend = tester.widget<SectionTitle>(find.widgetWithText(SectionTitle, 'ADJUSTMENT HISTORY')).legend;
-    expect(legend?.toPlainText(), contains('Dangling Value'));
+    await tester.tap(find.byTooltip('Learn more'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: find.byType(AnalysisInfoSheet), matching: find.textContaining('Dangling Value')),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('the info sheet opens on the selected chart and explains the table', (WidgetTester tester) async {
+    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
+    await seedRepository(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addComponents([Component(
+        id: 'comp1', name: 'Test Fork',
+        installations: [Installation.sinceBeginning(parent: 'bike1')],
+        componentType: ComponentType.fork,
+        adjustments: [adjustment],
+      )]);
+      await appRepository.addSetups([
+        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3)}, personAdjustmentValues: const {}),
+      ]);
+    });
+    appRepository.dispose();
+    appRepository = AppRepository(database);
+    await tester.pumpWidget(createWidgetUnderTest('comp1'));
+    await tester.runAsync(() async {
+      for (var attempts = 0; appRepository.setups['s1'] == null && attempts < 10; attempts++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+    });
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: find.byType(AppBar), matching: find.byIcon(ComponentType.fork.getIconData())),
+      findsOneWidget,
+    );
+    expect(find.text('ADJUSTMENT HISTORY'), findsNothing);
+
+    await showChart(tester, 'Radial');
+    await tester.tap(find.byTooltip('Learn more'));
+    await tester.pumpAndSettle();
+
+    final sheet = find.byType(AnalysisInfoSheet);
+    final page = find.descendant(of: find.byType(PageView), matching: find.text('Radial Chart'));
+    expect(tester.getRect(page).left, greaterThanOrEqualTo(0), reason: 'the radial page is the one in view');
+    expect(tester.getRect(page).right, lessThanOrEqualTo(tester.view.physicalSize.width / tester.view.devicePixelRatio));
+    expect(find.descendant(of: sheet, matching: find.text('Adjustment History Table')), findsOneWidget);
+    expect(find.descendant(of: sheet, matching: find.textContaining('Changed Value')), findsOneWidget);
   });
 
   testWidgets('sortColumn and remove columns so that index >= length', (WidgetTester tester) async {
@@ -1080,6 +1126,45 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('the line chart tooltip lists five values and counts the rest', (WidgetTester tester) async {
+    final adjustments = [
+      for (var i = 0; i < 7; i++)
+        StepAdjustment(id: 'adj$i', name: 'Adjustment $i', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
+    ];
+    await seedRepository(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addComponents([Component(
+        id: 'comp1', name: 'Test Fork',
+        installations: [Installation.sinceBeginning(parent: 'bike1')],
+        componentType: ComponentType.fork,
+        adjustments: adjustments,
+      )]);
+      await appRepository.addSetups([
+        for (var day = 1; day <= 2; day++)
+          Setup(
+            id: 's$day', name: 'Setup $day',
+            datetime: DateTime(2024, 1, day).toUtc(), datetimeLocal: DateTime(2024, 1, day),
+            tags: const {}, bike: 'bike1', person: null,
+            bikeAdjustmentValues: {for (final adjustment in adjustments) adjustment.id: StepValue(day)},
+            personAdjustmentValues: const {},
+          ),
+      ]);
+    });
+    appRepository.dispose();
+    appRepository = AppRepository(database);
+    await tester.pumpWidget(createWidgetUnderTest('comp1'));
+    await _waitForComponent(tester, appRepository);
+
+    final data = tester.widget<LineChart>(find.byType(LineChart)).data;
+    final spots = [for (final (i, bar) in data.lineBarsData.indexed) LineBarSpot(bar, i, bar.spots.first)];
+    expect(spots, hasLength(7));
+    final items = data.lineTouchData.touchTooltipData.getTooltipItems(spots);
+
+    expect(items.nonNulls, hasLength(5));
+    final lastShown = items[4]!;
+    expect(TextSpan(text: lastShown.text, children: lastShown.children).toPlainText(), endsWith('+2 more'));
+  });
+
   testWidgets('tapping a selected row deselects it', (WidgetTester tester) async {
     final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
     await seedRepository(tester, () async {
@@ -1496,18 +1581,20 @@ void main() {
 
     Iterable<String> chartedIds(WidgetTester tester) =>
         tester.widget<SetupLineChart>(find.byType(SetupLineChart)).selectedSetups.map((setup) => setup.id);
-    bool chipSelected(WidgetTester tester, String label) =>
-        tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, label)).selected;
+    Finder pickChip(String label) => find.widgetWithText(SetupQuickPickChip, label);
+    Future<void> tapPick(WidgetTester tester) async {
+      await tester.tap(find.byType(SetupQuickPickChip));
+      await tester.pumpAndSettle();
+    }
 
     testWidgets('Last 10 selects the ten newest setups across table pages', (tester) async {
       await pumpWithSetups(tester, 12);
-      expect(chipSelected(tester, 'Last 3'), isTrue);
+      expect(pickChip('Last 3'), findsOneWidget);
       expect(chartedIds(tester), unorderedEquals(['s12', 's11', 's10']));
 
-      await tester.tap(find.text('Last 10'));
-      await tester.pumpAndSettle();
+      await tapPick(tester);
 
-      expect(chipSelected(tester, 'Last 10'), isTrue);
+      expect(pickChip('Last 10'), findsOneWidget);
       expect(chartedIds(tester), unorderedEquals([for (int i = 3; i <= 12; i++) 's$i']));
       // Only the first table page (5 rows) is on screen, all of them ticked.
       expect(tester.widget<Checkbox>(find.byKey(const ValueKey('select-setup-s8'))).value, isTrue);
@@ -1520,13 +1607,12 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('select-setup-s1')));
       await tester.pumpAndSettle();
 
-      expect(chipSelected(tester, 'Custom'), isTrue);
-      expect(chipSelected(tester, 'Last 3'), isFalse);
+      expect(pickChip('Custom'), findsOneWidget);
       expect(chartedIds(tester), unorderedEquals(['s5', 's4', 's3', 's1']));
 
-      await tester.tap(find.text('Last 3'));
-      await tester.pumpAndSettle();
-      expect(find.text('Custom'), findsNothing);
+      // From Custom the chip starts over at Last 3.
+      await tapPick(tester);
+      expect(pickChip('Last 3'), findsOneWidget);
       expect(chartedIds(tester), unorderedEquals(['s5', 's4', 's3']));
     });
 
@@ -1536,32 +1622,52 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('select-all-setups')));
       await tester.pumpAndSettle();
 
-      expect(chipSelected(tester, 'Custom'), isTrue);
+      expect(pickChip('Custom'), findsOneWidget);
       expect(chartedIds(tester), unorderedEquals(['s1', 's2', 's3', 's4']));
+    });
+
+    testWidgets('unticking every row shows "None selected", and the chip brings Last 3 back', (tester) async {
+      await pumpWithSetups(tester, 4);
+
+      // Partly ticked → all ticked → none ticked.
+      await tester.tap(find.byKey(const ValueKey('select-all-setups')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('select-all-setups')));
+      await tester.pumpAndSettle();
+
+      expect(pickChip('None selected'), findsOneWidget);
+      expect(find.text('Custom'), findsNothing);
+
+      await tapPick(tester);
+      expect(pickChip('Last 3'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals(['s4', 's3', 's2']));
     });
 
     testWidgets('Bookmarked needs the bookmark feature and a bookmarked setup', (tester) async {
       appSettings.enableSetupBookmark = false;
       await pumpWithSetups(tester, 5, bookmarked: {1, 2});
-      expect(find.text('Bookmarked'), findsNothing);
+      await tapPick(tester);
+      await tapPick(tester);
+      expect(pickChip('Last 3'), findsOneWidget, reason: 'Bookmarked is skipped without the feature');
 
       appSettings.enableSetupBookmark = true;
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Bookmarked'));
-      await tester.pumpAndSettle();
+      await tapPick(tester);
+      await tapPick(tester);
 
+      expect(pickChip('Bookmarked'), findsOneWidget);
       expect(chartedIds(tester), unorderedEquals(['s1', 's2']));
     });
 
-    testWidgets('hides the picks while the histogram is shown', (tester) async {
+    testWidgets('hides the pick while the histogram is shown', (tester) async {
       await pumpWithSetups(tester, 3);
-      expect(find.byType(SetupQuickPickChips), findsOneWidget);
+      expect(find.byType(SetupQuickPickChip), findsOneWidget);
 
       await showChart(tester, 'Histogram');
-      expect(find.byType(SetupQuickPickChips), findsNothing);
+      expect(find.byType(SetupQuickPickChip), findsNothing);
 
       await showChart(tester, 'Line');
-      expect(find.byType(SetupQuickPickChips), findsOneWidget);
+      expect(find.byType(SetupQuickPickChip), findsOneWidget);
     });
 
     testWidgets('re-resolves Last 3 when the filters change', (tester) async {

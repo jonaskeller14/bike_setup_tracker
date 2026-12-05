@@ -2562,15 +2562,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get startTestSession => 'Démarrer une session de test';
 
   @override
-  String get bikeDetailsSetupHistoryTitle => 'Historique des setups';
-
-  @override
   String get bikeDetailsSetupHistoryInfo =>
-      'Tous les setups de ce vélo. Ajoutez ou retirez des colonnes avec le bouton Colonnes, ou appuyez longuement sur un en-tête de colonne pour la retirer. Les valeurs vertes sont nouvelles (pas de valeur précédente), les valeurs orange ont changé par rapport au setup précédent. Sélectionnez des lignes, ou utilisez les puces au-dessus du tableau, pour comparer des setups dans le graphique ci-dessus.';
+      'Tous les setups de ce vélo. Ajoutez ou retirez des colonnes avec le bouton Colonnes, ou appuyez longuement sur un en-tête de colonne pour la retirer. Sélectionnez des lignes, ou utilisez les puces au-dessus du tableau, pour comparer des setups dans le graphique ci-dessus.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
-      '\n\nLes composants qui se sont succédé à la même position (par exemple le pneu de la roue avant) partagent une colonne : un remplacement poursuit donc la colonne de son prédécesseur et commence par une valeur verte. Les valeurs rouges appartiennent à un composant qui n’était pas monté lors de ce setup.';
+      '\n\nLes composants qui se sont succédé à la même position (par exemple le pneu de la roue avant) partagent une colonne : un remplacement poursuit donc la colonne de son prédécesseur et commence par une valeur verte.';
 
   @override
   String get noSetupsTitle => 'Pas encore de setup';
@@ -2639,11 +2636,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get componentDetailsNoSubcomponentsSubtitle => 'Montez un composant sur ce composant';
 
   @override
-  String get componentDetailsAdjustmentHistoryTitle => 'Historique des réglages';
-
-  @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Ajoutez ou retirez des colonnes avec le bouton Colonnes.\n• Appuyez longuement sur un en-tête de colonne pour la retirer.\n• Touchez un en-tête de colonne pour trier.\n• Utilisez le bouton de filtre pour affiner par vélo ou par tags.\n• Sélectionnez des lignes, ou utilisez les puces au-dessus du tableau, pour comparer des setups dans le graphique ci-dessus.\n\nCouleurs des valeurs :\n• Vert : nouvelle valeur (pas de valeur précédente).\n• Orange : modifiée par rapport au setup précédent.\n• Rouge : valeur orpheline (composant non monté ou pilote non associé au moment du setup).';
+      '• Ajoutez ou retirez des colonnes avec le bouton Colonnes.\n• Appuyez longuement sur un en-tête de colonne pour la retirer.\n• Touchez un en-tête de colonne pour trier.\n• Utilisez le bouton de filtre pour affiner par vélo ou par tags.\n• Sélectionnez des lignes, ou utilisez les puces au-dessus du tableau, pour comparer des setups dans le graphique ci-dessus.';
 
   @override
   String get componentDetailsNoAdjustmentsTitle => 'Aucun réglage';
@@ -4471,6 +4465,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get legendDanglingValue => 'Valeur orpheline';
+
+  @override
+  String get legendInitialValueHint => 'Pas de valeur précédente.';
+
+  @override
+  String get legendChangedValueHint => 'Modifiée par rapport au setup précédent.';
+
+  @override
+  String get legendDanglingValueHint => 'Le composant n’était pas monté, ou le pilote pas associé, au moment du setup.';
 
   @override
   String adjustmentPresetAlreadyAdded(int count) {
@@ -10557,6 +10560,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get analysisTitle => 'Analyse';
 
   @override
+  String get analysisInfoTitle => 'Comment lire l’analyse';
+
+  @override
+  String get analysisInfoSetupTableTitle => 'Tableau de l’historique des setups';
+
+  @override
+  String get analysisInfoAdjustmentTableTitle => 'Tableau de l’historique des réglages';
+
+  @override
   String analysisSetupsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10586,4 +10598,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get setupQuickPickCustom => 'Personnalisé';
+
+  @override
+  String get setupQuickPickNone => 'Aucun sélectionné';
 }

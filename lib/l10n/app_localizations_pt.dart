@@ -2557,15 +2557,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get startTestSession => 'Iniciar sessão de teste';
 
   @override
-  String get bikeDetailsSetupHistoryTitle => 'Histórico de setups';
-
-  @override
   String get bikeDetailsSetupHistoryInfo =>
-      'Todos os setups desta bike. Adicione ou remova colunas com o botão Colunas, ou mantenha pressionado o cabeçalho de uma coluna para removê-la. Valores verdes são novos (sem valor anterior) e valores laranja mudaram em relação ao setup anterior. Selecione linhas, ou use os chips acima da tabela, para comparar setups no gráfico acima.';
+      'Todos os setups desta bike. Adicione ou remova colunas com o botão Colunas, ou mantenha pressionado o cabeçalho de uma coluna para removê-la. Selecione linhas, ou use os chips acima da tabela, para comparar setups no gráfico acima.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
-      '\n\nOs componentes que se sucederam na mesma posição (por exemplo, o pneu da roda dianteira) compartilham uma coluna, então uma substituição continua a coluna do antecessor e começa com um valor verde. Valores vermelhos pertencem a um componente que não estava montado naquele setup.';
+      '\n\nOs componentes que se sucederam na mesma posição (por exemplo, o pneu da roda dianteira) compartilham uma coluna, então uma substituição continua a coluna do antecessor e começa com um valor verde.';
 
   @override
   String get noSetupsTitle => 'Nenhum setup ainda';
@@ -2633,11 +2630,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get componentDetailsNoSubcomponentsSubtitle => 'Monte um componente neste componente';
 
   @override
-  String get componentDetailsAdjustmentHistoryTitle => 'Histórico de regulagens';
-
-  @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Adicione ou remova colunas com o botão Colunas.\n• Mantenha pressionado o cabeçalho de uma coluna para removê-la.\n• Toque no cabeçalho de uma coluna para ordenar.\n• Use o botão de filtro para restringir por bike ou tags.\n• Selecione linhas, ou use os chips acima da tabela, para comparar setups no gráfico acima.\n\nCores dos valores:\n• Verde: valor novo (sem valor anterior).\n• Laranja: alterado em relação ao setup anterior.\n• Vermelho: valor órfão (componente não montado ou rider não vinculado no momento do setup).';
+      '• Adicione ou remova colunas com o botão Colunas.\n• Mantenha pressionado o cabeçalho de uma coluna para removê-la.\n• Toque no cabeçalho de uma coluna para ordenar.\n• Use o botão de filtro para restringir por bike ou tags.\n• Selecione linhas, ou use os chips acima da tabela, para comparar setups no gráfico acima.';
 
   @override
   String get componentDetailsNoAdjustmentsTitle => 'Nenhuma regulagem';
@@ -4462,6 +4456,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get legendDanglingValue => 'Valor órfão';
+
+  @override
+  String get legendInitialValueHint => 'Sem valor anterior.';
+
+  @override
+  String get legendChangedValueHint => 'Alterado em relação ao setup anterior.';
+
+  @override
+  String get legendDanglingValueHint =>
+      'O componente não estava montado, ou o rider não estava vinculado, no momento do setup.';
 
   @override
   String adjustmentPresetAlreadyAdded(int count) {
@@ -10527,6 +10531,15 @@ class AppLocalizationsPt extends AppLocalizations {
   String get analysisTitle => 'Análise';
 
   @override
+  String get analysisInfoTitle => 'Como ler a análise';
+
+  @override
+  String get analysisInfoSetupTableTitle => 'Tabela do histórico de setups';
+
+  @override
+  String get analysisInfoAdjustmentTableTitle => 'Tabela do histórico de regulagens';
+
+  @override
   String analysisSetupsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10556,4 +10569,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get setupQuickPickCustom => 'Personalizado';
+
+  @override
+  String get setupQuickPickNone => 'Nenhum selecionado';
 }

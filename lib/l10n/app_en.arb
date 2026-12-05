@@ -3258,15 +3258,11 @@
   "@startTestSession": {
     "description": "Button that starts a new test session."
   },
-  "bikeDetailsSetupHistoryTitle": "Setup History",
-  "@bikeDetailsSetupHistoryTitle": {
-    "description": "Section title of the setup table on the bike details."
-  },
-  "bikeDetailsSetupHistoryInfo": "All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the chart above, or pick them with the chips above the table.",
+  "bikeDetailsSetupHistoryInfo": "All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Select rows to compare setups in the chart above, or pick them with the chips above the table.",
   "@bikeDetailsSetupHistoryInfo": {
     "description": "Info text of the setup history section on the bike details."
   },
-  "bikeDetailsMergedColumnsInfo": "\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor's column and starts with a green value. Red values belong to a component that was not installed at that setup.",
+  "bikeDetailsMergedColumnsInfo": "\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor's column and starts with a green value.",
   "@bikeDetailsMergedColumnsInfo": {
     "description": "Second paragraph of the setup history info text, appended to it."
   },
@@ -3355,11 +3351,7 @@
   "@componentDetailsNoSubcomponentsSubtitle": {
     "description": "Subtitle of the empty state of the subcomponents section."
   },
-  "componentDetailsAdjustmentHistoryTitle": "Adjustment History",
-  "@componentDetailsAdjustmentHistoryTitle": {
-    "description": "Section title of the setup table on the component details."
-  },
-  "componentDetailsAdjustmentHistoryInfo": "• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).",
+  "componentDetailsAdjustmentHistoryInfo": "• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.",
   "@componentDetailsAdjustmentHistoryInfo": {
     "description": "Info text of the adjustment history section on the component details."
   },
@@ -5732,6 +5724,18 @@
   "legendDanglingValue": "Dangling Value",
   "@legendDanglingValue": {
     "description": "Legend entry for a value whose owner was not part of the setup."
+  },
+  "legendInitialValueHint": "No prior value.",
+  "@legendInitialValueHint": {
+    "description": "Explains the initial-value colour next to its legend entry in the analysis info sheet."
+  },
+  "legendChangedValueHint": "Changed from the previous setup.",
+  "@legendChangedValueHint": {
+    "description": "Explains the changed-value colour next to its legend entry in the analysis info sheet."
+  },
+  "legendDanglingValueHint": "The component was not installed, or the rider not linked, at the time of the setup.",
+  "@legendDanglingValueHint": {
+    "description": "Explains the dangling-value colour next to its legend entry in the analysis info sheet."
   },
   "adjustmentPresetAlreadyAdded": "Already added ({count})",
   "@adjustmentPresetAlreadyAdded": {
@@ -14055,6 +14059,18 @@
   "@analysisTitle": {
     "description": "Title of the analysis page (setup table and charts) of a bike or component, and of the tile on its details page that opens it."
   },
+  "analysisInfoTitle": "How to read the analysis",
+  "@analysisInfoTitle": {
+    "description": "Title of the info sheet on the analysis page that explains its charts and setup table."
+  },
+  "analysisInfoSetupTableTitle": "Setup History Table",
+  "@analysisInfoSetupTableTitle": {
+    "description": "Heading of the setup table part of the analysis info sheet on the bike analysis page."
+  },
+  "analysisInfoAdjustmentTableTitle": "Adjustment History Table",
+  "@analysisInfoAdjustmentTableTitle": {
+    "description": "Heading of the setup table part of the analysis info sheet on the component analysis page."
+  },
   "analysisSetupsCount": "{count, plural, =1{1 setup} other{{count} setups}}",
   "@analysisSetupsCount": {
     "description": "Subtitle of the Analysis tile on the bike and component details pages. {count} is the number of setups.",
@@ -14092,5 +14108,9 @@
   "setupQuickPickCustom": "Custom",
   "@setupQuickPickCustom": {
     "description": "Chip on the analysis page shown while the chart setups were ticked by hand in the table."
+  },
+  "setupQuickPickNone": "None selected",
+  "@setupQuickPickNone": {
+    "description": "Quick-pick chip on the analysis page while no setup is selected for the chart; a tap selects the last 3 again."
   }
 }

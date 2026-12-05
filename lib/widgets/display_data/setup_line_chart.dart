@@ -19,6 +19,9 @@ import '../../utils/localized_number.dart';
 import '../../utils/table_column.dart';
 import '../empty_state_placeholder.dart';
 
+// More would make the tooltip taller than the chart, so it couldn't stay inside.
+const _maxTooltipValues = 5;
+
 class SetupLineChart extends StatefulWidget {
   final List<TableColumn> activeColumns;
   final List<Setup> setups;
@@ -238,9 +241,12 @@ class _SetupLineChartState extends State<SetupLineChart> {
                 },
                 touchTooltipData: LineTouchTooltipData(
                   fitInsideHorizontally: true,
+                  fitInsideVertically: true,
                   getTooltipColor: (touchedSpot) => Theme.of(context).colorScheme.surfaceContainerHighest,
                   getTooltipItems: (touchedSpots) {
-                    return touchedSpots.map((barSpot) {
+                    final hiddenCount = touchedSpots.length - _maxTooltipValues;
+                    return touchedSpots.mapIndexed((index, barSpot) {
+                      if (index >= _maxTooltipValues) return null;
                       final column = validColumns[barSpot.barIndex];
                       final adjustment = widget.adjustmentFor(column);
                       final columnName = widget.columnLabel(column);
@@ -251,6 +257,16 @@ class _SetupLineChartState extends State<SetupLineChart> {
                         color: barSpot.bar.color ?? Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
                       );
+                      final more = [
+                        if (index == _maxTooltipValues - 1 && hiddenCount > 0)
+                          TextSpan(
+                            text: '\n${context.l10n.plusMore(hiddenCount)}',
+                            style: tooltipStyle.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.normal,
+                            ),
+                          ),
+                      ];
 
                       if (barSpot.barIndex == 0) {
                         final setup = chartSetups[barSpot.x.toInt()];
@@ -271,6 +287,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
                               text: '$columnName: $formattedY${unit.isNotEmpty ? " $unit" : ""}',
                               style: tooltipStyle,
                             ),
+                            ...more,
                           ],
                         );
                       }
@@ -278,6 +295,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
                       return LineTooltipItem(
                         '$columnName: $formattedY${unit.isNotEmpty ? " $unit" : ""}',
                         tooltipStyle,
+                        children: more,
                       );
                     }).toList();
                   },

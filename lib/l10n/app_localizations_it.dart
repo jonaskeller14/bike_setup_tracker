@@ -2557,15 +2557,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get startTestSession => 'Avvia sessione di test';
 
   @override
-  String get bikeDetailsSetupHistoryTitle => 'Cronologia dei setup';
-
-  @override
   String get bikeDetailsSetupHistoryInfo =>
-      'Tutti i setup di questa bici. Aggiungi o rimuovi colonne con il pulsante Colonne, oppure tieni premuta l’intestazione di una colonna per rimuoverla. I valori verdi sono nuovi (nessun valore precedente), quelli arancioni sono cambiati rispetto al setup precedente. Seleziona delle righe, o usa i chip sopra la tabella, per confrontare i setup nel grafico qui sopra.';
+      'Tutti i setup di questa bici. Aggiungi o rimuovi colonne con il pulsante Colonne, oppure tieni premuta l’intestazione di una colonna per rimuoverla. Seleziona delle righe, o usa i chip sopra la tabella, per confrontare i setup nel grafico qui sopra.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
-      '\n\nI componenti che si sono succeduti nella stessa posizione (ad esempio il copertone della ruota anteriore) condividono una colonna: un ricambio prosegue quindi la colonna del suo predecessore e comincia con un valore verde. I valori rossi appartengono a un componente che non era montato in quel setup.';
+      '\n\nI componenti che si sono succeduti nella stessa posizione (ad esempio il copertone della ruota anteriore) condividono una colonna: un ricambio prosegue quindi la colonna del suo predecessore e comincia con un valore verde.';
 
   @override
   String get noSetupsTitle => 'Ancora nessun setup';
@@ -2633,11 +2630,8 @@ class AppLocalizationsIt extends AppLocalizations {
   String get componentDetailsNoSubcomponentsSubtitle => 'Monta un componente su questo componente';
 
   @override
-  String get componentDetailsAdjustmentHistoryTitle => 'Cronologia delle regolazioni';
-
-  @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Aggiungi o rimuovi colonne con il pulsante Colonne.\n• Tieni premuta l’intestazione di una colonna per rimuoverla.\n• Tocca l’intestazione di una colonna per ordinare.\n• Usa il pulsante dei filtri per restringere per bici o tag.\n• Seleziona delle righe, o usa i chip sopra la tabella, per confrontare i setup nel grafico qui sopra.\n\nColori dei valori:\n• Verde: valore nuovo (nessun valore precedente).\n• Arancione: cambiato rispetto al setup precedente.\n• Rosso: valore orfano (componente non montato o rider non collegato al momento del setup).';
+      '• Aggiungi o rimuovi colonne con il pulsante Colonne.\n• Tieni premuta l’intestazione di una colonna per rimuoverla.\n• Tocca l’intestazione di una colonna per ordinare.\n• Usa il pulsante dei filtri per restringere per bici o tag.\n• Seleziona delle righe, o usa i chip sopra la tabella, per confrontare i setup nel grafico qui sopra.';
 
   @override
   String get componentDetailsNoAdjustmentsTitle => 'Nessuna regolazione';
@@ -4466,6 +4460,16 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get legendDanglingValue => 'Valore orfano';
+
+  @override
+  String get legendInitialValueHint => 'Nessun valore precedente.';
+
+  @override
+  String get legendChangedValueHint => 'Cambiato rispetto al setup precedente.';
+
+  @override
+  String get legendDanglingValueHint =>
+      'Il componente non era montato, o il rider non era collegato, al momento del setup.';
 
   @override
   String adjustmentPresetAlreadyAdded(int count) {
@@ -10537,6 +10541,15 @@ class AppLocalizationsIt extends AppLocalizations {
   String get analysisTitle => 'Analisi';
 
   @override
+  String get analysisInfoTitle => 'Come leggere l’analisi';
+
+  @override
+  String get analysisInfoSetupTableTitle => 'Tabella della cronologia dei setup';
+
+  @override
+  String get analysisInfoAdjustmentTableTitle => 'Tabella della cronologia delle regolazioni';
+
+  @override
   String analysisSetupsCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -10566,4 +10579,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get setupQuickPickCustom => 'Personalizzata';
+
+  @override
+  String get setupQuickPickNone => 'Nessuno selezionato';
 }

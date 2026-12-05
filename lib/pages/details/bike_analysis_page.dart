@@ -22,19 +22,18 @@ import '../../utils/setup_quick_pick.dart';
 import '../../utils/table_column.dart';
 import '../../utils/table_column_comparator.dart';
 import '../../widgets/chips/filter_sheet_chip.dart';
-import '../../widgets/chips/setup_quick_pick_chips.dart';
+import '../../widgets/chips/setup_quick_pick_chip.dart';
 import '../../widgets/display_data/setup_chart_switcher.dart';
 import '../../widgets/display_data/setup_histogram_chart.dart';
 import '../../widgets/display_data/setup_line_chart.dart';
 import '../../widgets/display_data/setup_radial_chart.dart';
 import '../../widgets/display_data/setup_table.dart';
 import '../../widgets/empty_state_placeholder.dart';
-import '../../widgets/initial_changed_value_legend.dart';
+import '../../widgets/sheets/analysis_info_sheet.dart';
 import '../../widgets/sheets/column_filter.dart';
 import '../../widgets/sheets/strava.dart';
+import '../../widgets/sticky_section.dart';
 import '../../widgets/text/app_bar_subtitle_title.dart';
-import '../../widgets/text/section_title.dart';
-import '../../widgets/tooltips/app_bar_info_action.dart';
 
 /// The setup table and charts of one bike: every setup of the bike, narrowed
 /// only by the setup and weather filters (not the global bike filter).
@@ -199,7 +198,7 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
       );
     }
 
-    final (:body, :showsChart) = _analysis(
+    final (:body, :hasDanglingValues) = _analysis(
       context,
       appSettings,
       appRepository,
@@ -209,26 +208,32 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
     final shownChart = _chartType.shown(hasHistogram: appSettings.enableStrava);
     return Scaffold(
       appBar: AppBar(
-        title: AppBarSubtitleTitle(title: l10n.analysisTitle, subtitle: bike.name),
+        title: AppBarSubtitleTitle(title: l10n.analysisTitle, subtitle: bike.name, subtitleIcon: Bike.iconData),
         actions: [
-          // The locked histogram explains itself.
-          if (showsChart && (shownChart != SetupChartType.histogram || subscriptionService.hasStravaEntitlement))
-            AppBarInfoAction(
-              title: shownChart.title(l10n),
-              info: switch (shownChart) {
-                SetupChartType.line => l10n.bikeDetailsLineChartInfo,
-                SetupChartType.radial => l10n.chartRadialInfo,
-                SetupChartType.histogram => l10n.bikeDetailsHistogramInfo,
+          IconButton(
+            icon: const Icon(Icons.info_outline_rounded),
+            tooltip: l10n.hintLearnMore,
+            onPressed: () => showAnalysisInfoSheet(
+              context,
+              chartInfo: {
+                SetupChartType.line: l10n.bikeDetailsLineChartInfo,
+                SetupChartType.radial: l10n.chartRadialInfo,
+                if (appSettings.enableStrava) SetupChartType.histogram: l10n.bikeDetailsHistogramInfo,
               },
+              selectedChart: shownChart,
+              tableTitle: l10n.analysisInfoSetupTableTitle,
+              tableInfo: l10n.bikeDetailsSetupHistoryInfo + l10n.bikeDetailsMergedColumnsInfo,
+              showDangling: hasDanglingValues,
             ),
+          ),
         ],
       ),
       body: SafeArea(child: SingleChildScrollView(child: body)),
     );
   }
 
-  /// The page body, and whether it shows a chart (not one of the empty states).
-  ({Widget body, bool showsChart}) _analysis(
+  /// The page body, and whether its table holds dangling values.
+  ({Widget body, bool hasDanglingValues}) _analysis(
     BuildContext context,
     AppSettings appSettings,
     AppRepository appRepository,
@@ -370,7 +375,6 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (emptyState == null) ...[
-          const SizedBox(height: 12),
           SetupChartSwitcher(
             selected: _chartType,
             onSelected: (type) => setState(() => _chartType = type),
@@ -427,115 +431,123 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
           ),
           const Divider(height: 1),
         ],
-        SectionTitle(
-          title: l10n.bikeDetailsSetupHistoryTitle,
-          infoText: l10n.bikeDetailsSetupHistoryInfo + l10n.bikeDetailsMergedColumnsInfo,
-          legend: activeColumns.any((c) => c is PersonAttributeColumn || c is BikeAdjustmentColumn)
-              ? InitialChangedValueLegend.tooltipSpan(context, showDangling: hasDanglingValues)
-              : null,
-        ),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
-            spacing: 6,
-            children: [
-              FilterChip(
-                avatar: const Icon(Icons.view_column_outlined),
-                showCheckmark: false,
-                label: Text(l10n.columnsLabel),
-                selected: activeColumns.isNotEmpty,
-                onSelected: (bool newValue) async {
-                  await showColumnFilterSheet(
-                    context: context,
-                    columns: orderedColumns,
-                    columnLabel: (TableColumn c) => switch (c) {
-                      // The lane is shown as the group header.
-                      BikeAdjustmentColumn(:final key) => projection.adjustmentFor(key)?.name ?? key.adjustment.name,
-                      _ => _columnLabel(c, personAdjustments),
-                    },
-                    columnGroup: (TableColumn c) => switch (c) {
-                      BikeAdjustmentColumn(:final key) => switch (projection.laneOf(key)) {
-                        final lane? => (
-                          title: lane.label(context.l10n),
-                          info: _laneHistory(lane, appRepository, appSettings.dateFormat),
-                        ),
-                        null => null,
+        StickySection(
+          header: ColoredBox(
+            color: Theme.of(context).colorScheme.surface,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  spacing: 6,
+                  children: [
+                    FilterChip(
+                      avatar: const Icon(Icons.view_column_outlined),
+                      showCheckmark: false,
+                      label: Text(l10n.columnsLabel),
+                      selected: activeColumns.isNotEmpty,
+                      onSelected: (bool newValue) async {
+                        await showColumnFilterSheet(
+                          context: context,
+                          columns: orderedColumns,
+                          columnLabel: (TableColumn c) => switch (c) {
+                            // The lane is shown as the group header.
+                            BikeAdjustmentColumn(:final key) => projection.adjustmentFor(key)?.name ?? key.adjustment.name,
+                            _ => _columnLabel(c, personAdjustments),
+                          },
+                          columnGroup: (TableColumn c) => switch (c) {
+                            BikeAdjustmentColumn(:final key) => switch (projection.laneOf(key)) {
+                              final lane? => (
+                                title: lane.label(context.l10n),
+                                info: _laneHistory(lane, appRepository, appSettings.dateFormat),
+                              ),
+                              null => null,
+                            },
+                            _ => null,
+                          },
+                          onColumnStatusChanged: () => setState(() {}), // TableColumn.active is changed
+                        );
                       },
-                      _ => null,
-                    },
-                    onColumnStatusChanged: () => setState(() {}), // TableColumn.active is changed
-                  );
-                },
+                    ),
+                    if (appSettings.enableSetupTags ||
+                        appSettings.enableSetupBookmark ||
+                        appSettings.enableRating ||
+                        appSettings.enableAdvancedFilters)
+                      FilterSheetChip.bikeDetailsPage,
+                    // The histogram counts every setup in the filter, so a pick has nothing to change there.
+                    if (emptyState == null &&
+                        _chartType.shown(hasHistogram: appSettings.enableStrava) != SetupChartType.histogram) ...[
+                      const SizedBox(height: 24, child: VerticalDivider(width: 12)),
+                      SetupQuickPickChip(
+                        selected: _quickPick,
+                        hasSelection: selectedSetupIds.isNotEmpty,
+                        offerBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
+                        onSelected: (pick) => setState(() => _quickPick = pick),
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              if (appSettings.enableSetupTags ||
-                  appSettings.enableSetupBookmark ||
-                  appSettings.enableRating ||
-                  appSettings.enableAdvancedFilters)
-                FilterSheetChip.bikeDetailsPage,
+            ),
+          ),
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (emptyState case final emptyState?)
+                emptyState
+              else ...[
+                SetupTable(
+                  activeColumns: activeColumns,
+                  setups: setups,
+                  sortAscending: _sortAscending,
+                  sortColumn: _sortColumn,
+                  bikes: bikes,
+                  testSessions: appRepository.testSessions,
+                  setupHistory: appRepository.setupHistory,
+                  setupActivityCounts: setupActivityCounts,
+                  valueFor: _rawValue,
+                  isDangling: isDangling,
+                  previousValueFor: (setup, column) =>
+                      column is BikeAdjustmentColumn ? projection.previousValueFor(setup, column.key) : null,
+                  columnLabel: (column) => _columnLabel(column, personAdjustments),
+                  columnTooltip: (column) => switch (column) {
+                    BikeAdjustmentColumn(:final key) => switch (projection.laneOf(key)) {
+                      final lane? => _laneHistoryText(_laneHistory(lane, appRepository, appSettings.dateFormat)),
+                      null => null,
+                    },
+                    _ => null,
+                  },
+                  onSort: (column, ascending) {
+                    setState(() {
+                      _sortAscending = ascending;
+                      _sortColumn = column;
+                    });
+                  },
+                  onColumnRemoved: _removeColumn,
+                  selectedSetupIds: selectedSetupIds,
+                  onSelectAll: (selected) => _changeSelection(selectedSetupIds, (ids) {
+                    if (selected == true) {
+                      ids.addAll(setupIds);
+                    } else {
+                      ids.clear();
+                    }
+                  }),
+                  onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, (ids) {
+                    if (selected == true) {
+                      ids.add(setup.id);
+                    } else {
+                      ids.remove(setup.id);
+                    }
+                  }),
+                ),
+              ],
             ],
           ),
         ),
-        if (emptyState case final emptyState?)
-          emptyState
-        else ...[
-          // The histogram counts every setup in the filter, so a pick has nothing to change there.
-          if (_chartType.shown(hasHistogram: appSettings.enableStrava) != SetupChartType.histogram) ...[
-            const SizedBox(height: 4),
-            SetupQuickPickChips(
-              selected: _quickPick,
-              showBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
-              onSelected: (pick) => setState(() => _quickPick = pick),
-            ),
-          ],
-          SetupTable(
-            activeColumns: activeColumns,
-            setups: setups,
-            sortAscending: _sortAscending,
-            sortColumn: _sortColumn,
-            bikes: bikes,
-            testSessions: appRepository.testSessions,
-            setupHistory: appRepository.setupHistory,
-            setupActivityCounts: setupActivityCounts,
-            valueFor: _rawValue,
-            isDangling: isDangling,
-            previousValueFor: (setup, column) =>
-                column is BikeAdjustmentColumn ? projection.previousValueFor(setup, column.key) : null,
-            columnLabel: (column) => _columnLabel(column, personAdjustments),
-            columnTooltip: (column) => switch (column) {
-              BikeAdjustmentColumn(:final key) => switch (projection.laneOf(key)) {
-                final lane? => _laneHistoryText(_laneHistory(lane, appRepository, appSettings.dateFormat)),
-                null => null,
-              },
-              _ => null,
-            },
-            onSort: (column, ascending) {
-              setState(() {
-                _sortAscending = ascending;
-                _sortColumn = column;
-              });
-            },
-            onColumnRemoved: _removeColumn,
-            selectedSetupIds: selectedSetupIds,
-            onSelectAll: (selected) => _changeSelection(selectedSetupIds, (ids) {
-              if (selected == true) {
-                ids.addAll(setupIds);
-              } else {
-                ids.clear();
-              }
-            }),
-            onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, (ids) {
-              if (selected == true) {
-                ids.add(setup.id);
-              } else {
-                ids.remove(setup.id);
-              }
-            }),
-          ),
-        ],
         const SizedBox(height: 16),
       ],
     );
-    return (body: body, showsChart: emptyState == null);
+    return (body: body, hasDanglingValues: hasDanglingValues);
   }
 }

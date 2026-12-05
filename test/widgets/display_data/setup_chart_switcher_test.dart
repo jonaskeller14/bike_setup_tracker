@@ -16,12 +16,14 @@ void main() {
       theme: materialAppTheme,
       locale: locale,
       home: Scaffold(
-        body: SetupChartSwitcher(
-          selected: selected,
-          onSelected: onSelected,
-          line: (_) => const Text('line chart'),
-          radial: (_) => const Text('radial chart'),
-          histogram: withHistogram ? (_) => const Text('histogram chart') : null,
+        body: SingleChildScrollView(
+          child: SetupChartSwitcher(
+            selected: selected,
+            onSelected: onSelected,
+            line: (_) => const Text('line chart'),
+            radial: (_) => const Text('radial chart'),
+            histogram: withHistogram ? (_) => const Text('histogram chart') : null,
+          ),
         ),
       ),
     );
@@ -70,7 +72,7 @@ void main() {
     expect(SetupChartType.radial.shown(hasHistogram: false), SetupChartType.radial);
   });
 
-  testWidgets('drops the segment icons on a narrow screen and fits the German labels', (tester) async {
+  testWidgets('shows the segment icons on a narrow screen and fits the German labels', (tester) async {
     tester.view
       ..physicalSize = const Size(320, 400)
       ..devicePixelRatio = 1;
@@ -80,20 +82,60 @@ void main() {
       switcher(selected: SetupChartType.line, onSelected: (_) {}, locale: const Locale('de')),
     );
 
-    expect(find.byIcon(Icons.show_chart), findsNothing);
+    expect(find.byIcon(Icons.show_chart), findsOneWidget);
+    expect(find.byIcon(Icons.radar), findsOneWidget);
+    expect(find.byIcon(Icons.bar_chart), findsOneWidget);
     expect(find.text('Histogramm'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows the segment icons on a wide screen', (tester) async {
+  testWidgets('cross-fades to the new chart instead of swapping it in one frame', (tester) async {
+    var selected = SetupChartType.line;
+    await tester.pumpWidget(
+      StatefulBuilder(
+        builder: (context, setState) => switcher(
+          selected: selected,
+          onSelected: (type) => setState(() => selected = type),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Radial'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('line chart'), findsOneWidget, reason: 'the old chart fades out');
+    expect(find.text('radial chart'), findsOneWidget, reason: 'the new chart fades in');
+
+    await tester.pumpAndSettle();
+    expect(find.text('line chart'), findsNothing);
+  });
+
+  testWidgets('keeps the segmented button pinned while its chart scrolls by', (tester) async {
     tester.view
-      ..physicalSize = const Size(800, 400)
+      ..physicalSize = const Size(400, 300)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(switcher(selected: SetupChartType.line, onSelected: (_) {}));
+    await tester.pumpWidget(
+      localizedTestApp(
+        theme: materialAppTheme,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: SetupChartSwitcher(
+              selected: SetupChartType.line,
+              onSelected: (_) {},
+              line: (_) => const SizedBox(height: 1000, child: Text('line chart')),
+              radial: (_) => const Text('radial chart'),
+            ),
+          ),
+        ),
+      ),
+    );
 
-    expect(find.byIcon(Icons.show_chart), findsOneWidget);
-    expect(find.byIcon(Icons.bar_chart), findsOneWidget);
+    final button = find.byType(SegmentedButton<SetupChartType>);
+    final top = tester.getTopLeft(button).dy;
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -400));
+    await tester.pump();
+    expect(tester.getTopLeft(button).dy, top);
   });
 }

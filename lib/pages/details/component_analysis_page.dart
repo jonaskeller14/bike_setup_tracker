@@ -21,19 +21,18 @@ import '../../utils/setup_quick_pick.dart';
 import '../../utils/table_column.dart';
 import '../../utils/table_column_comparator.dart';
 import '../../widgets/chips/filter_sheet_chip.dart';
-import '../../widgets/chips/setup_quick_pick_chips.dart';
+import '../../widgets/chips/setup_quick_pick_chip.dart';
 import '../../widgets/display_data/setup_chart_switcher.dart';
 import '../../widgets/display_data/setup_histogram_chart.dart';
 import '../../widgets/display_data/setup_line_chart.dart';
 import '../../widgets/display_data/setup_radial_chart.dart';
 import '../../widgets/display_data/setup_table.dart';
 import '../../widgets/empty_state_placeholder.dart';
-import '../../widgets/initial_changed_value_legend.dart';
+import '../../widgets/sheets/analysis_info_sheet.dart';
 import '../../widgets/sheets/column_filter.dart';
 import '../../widgets/sheets/strava.dart';
+import '../../widgets/sticky_section.dart';
 import '../../widgets/text/app_bar_subtitle_title.dart';
-import '../../widgets/text/section_title.dart';
-import '../../widgets/tooltips/app_bar_info_action.dart';
 
 /// The setup table and charts of one component: the globally filtered setups
 /// that hold a value of its adjustments.
@@ -259,18 +258,28 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: AppBarSubtitleTitle(title: l10n.analysisTitle, subtitle: component.name),
+        title: AppBarSubtitleTitle(
+          title: l10n.analysisTitle,
+          subtitle: component.name,
+          subtitleIcon: component.componentType.getIconData(),
+        ),
         actions: [
-          // The locked histogram explains itself.
-          if (showsChart && (shownChart != SetupChartType.histogram || subscriptionService.hasStravaEntitlement))
-            AppBarInfoAction(
-              title: shownChart.title(l10n),
-              info: switch (shownChart) {
-                SetupChartType.line => l10n.componentDetailsLineChartInfo,
-                SetupChartType.radial => l10n.chartRadialInfo,
-                SetupChartType.histogram => l10n.componentDetailsHistogramInfo,
+          IconButton(
+            icon: const Icon(Icons.info_outline_rounded),
+            tooltip: l10n.hintLearnMore,
+            onPressed: () => showAnalysisInfoSheet(
+              context,
+              chartInfo: {
+                SetupChartType.line: l10n.componentDetailsLineChartInfo,
+                SetupChartType.radial: l10n.chartRadialInfo,
+                if (appSettings.enableStrava) SetupChartType.histogram: l10n.componentDetailsHistogramInfo,
               },
+              selectedChart: shownChart,
+              tableTitle: l10n.analysisInfoAdjustmentTableTitle,
+              tableInfo: l10n.componentDetailsAdjustmentHistoryInfo,
+              showDangling: hasDanglingValues,
             ),
+          ),
         ],
       ),
       body: SafeArea(
@@ -279,7 +288,6 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (showsChart) ...[
-                const SizedBox(height: 12),
                 SetupChartSwitcher(
                   selected: _chartType,
                   onSelected: (type) => setState(() => _chartType = type),
@@ -366,103 +374,110 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                 ),
                 const Divider(height: 1),
               ],
-              Semantics(
-                container: true,
-                identifier: AutomationIds.componentDetailsAdjustmentHistory,
-                child: SectionTitle(
-                  title: l10n.componentDetailsAdjustmentHistoryTitle,
-                  infoText: l10n.componentDetailsAdjustmentHistoryInfo,
-                  legend: showsChart
-                      ? InitialChangedValueLegend.tooltipSpan(context, showDangling: hasDanglingValues)
-                      : null,
-                ),
-              ),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    Semantics(
-                      container: true,
-                      identifier: AutomationIds.componentDetailsColumns,
-                      child: FilterChip(
-                        avatar: const Icon(Icons.view_column_outlined),
-                        showCheckmark: false,
-                        label: Text(l10n.columnsLabel),
-                        selected: _columns.any((c) => c.active),
-                        onSelected: (bool newValue) async {
-                          await showColumnFilterSheet(
-                            context: context,
-                            columns: orderedColumns,
-                            columnLabel: columnLabel,
-                            onColumnStatusChanged: () => setState(() {}), // TableColumn.active is changed
-                          );
-                        },
+              StickySection(
+                header: Semantics(
+                  container: true,
+                  identifier: AutomationIds.componentDetailsAdjustmentHistory,
+                  child: ColoredBox(
+                    color: Theme.of(context).colorScheme.surface,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          spacing: 6,
+                          children: [
+                            Semantics(
+                              container: true,
+                              identifier: AutomationIds.componentDetailsColumns,
+                              child: FilterChip(
+                                avatar: const Icon(Icons.view_column_outlined),
+                                showCheckmark: false,
+                                label: Text(l10n.columnsLabel),
+                                selected: _columns.any((c) => c.active),
+                                onSelected: (bool newValue) async {
+                                  await showColumnFilterSheet(
+                                    context: context,
+                                    columns: orderedColumns,
+                                    columnLabel: columnLabel,
+                                    onColumnStatusChanged: () => setState(() {}), // TableColumn.active is changed
+                                  );
+                                },
+                              ),
+                            ),
+                            FilterSheetChip.componentDetailsPage,
+                            // The histogram counts every setup in the filter, so a pick has nothing to change there.
+                            if (showsChart && shownChart != SetupChartType.histogram) ...[
+                              const SizedBox(height: 24, child: VerticalDivider(width: 12)),
+                              SetupQuickPickChip(
+                                selected: _quickPick,
+                                hasSelection: selectedSetupIds.isNotEmpty,
+                                offerBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
+                                onSelected: (pick) => setState(() => _quickPick = pick),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                     ),
-                    FilterSheetChip.componentDetailsPage,
+                  ),
+                ),
+                content: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (setups.isEmpty)
+                      EmptyStatePlaceholder(
+                        icon: Icons.history_rounded,
+                        title: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsTitle : l10n.noSetupsTitle,
+                        subtitle: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsSubtitle : null,
+                      )
+                    else if (activeColumns.isEmpty)
+                      EmptyStatePlaceholder(
+                        icon: Icons.view_column_outlined,
+                        title: l10n.tableNoColumnsTitle,
+                        subtitle: l10n.tableNoColumnsSubtitle,
+                      )
+                    else ...[
+                      SetupTable(
+                        activeColumns: activeColumns,
+                        setups: setups,
+                        selectedSetupIds: selectedSetupIds,
+                        sortAscending: _sortAscending,
+                        sortColumn: _sortColumn,
+                        bikes: bikes,
+                        testSessions: appRepository.testSessions,
+                        setupHistory: appRepository.setupHistory,
+                        setupActivityCounts: setupActivityCounts,
+                        valueFor: _rawValue,
+                        isDangling: isDangling,
+                        columnLabel: columnLabel,
+                        onSort: (column, ascending) {
+                          setState(() {
+                            _sortAscending = ascending;
+                            _sortColumn = column;
+                          });
+                        },
+                        onColumnRemoved: _removeColumn,
+                        onSelectAll: (selected) => _changeSelection(selectedSetupIds, (ids) {
+                          if (selected == true) {
+                            ids.addAll(setupIds);
+                          } else {
+                            ids.clear();
+                          }
+                        }),
+                        onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, (ids) {
+                          if (selected == true) {
+                            ids.add(setup.id);
+                          } else {
+                            ids.remove(setup.id);
+                          }
+                        }),
+                      ),
+                    ],
                   ],
                 ),
               ),
-              if (setups.isEmpty)
-                EmptyStatePlaceholder(
-                  icon: Icons.history_rounded,
-                  title: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsTitle : l10n.noSetupsTitle,
-                  subtitle: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsSubtitle : null,
-                )
-              else if (activeColumns.isEmpty)
-                EmptyStatePlaceholder(
-                  icon: Icons.view_column_outlined,
-                  title: l10n.tableNoColumnsTitle,
-                  subtitle: l10n.tableNoColumnsSubtitle,
-                )
-              else ...[
-                // The histogram counts every setup in the filter, so a pick has nothing to change there.
-                if (shownChart != SetupChartType.histogram) ...[
-                  const SizedBox(height: 4),
-                  SetupQuickPickChips(
-                    selected: _quickPick,
-                    showBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
-                    onSelected: (pick) => setState(() => _quickPick = pick),
-                  ),
-                ],
-                SetupTable(
-                  activeColumns: activeColumns,
-                  setups: setups,
-                  selectedSetupIds: selectedSetupIds,
-                  sortAscending: _sortAscending,
-                  sortColumn: _sortColumn,
-                  bikes: bikes,
-                  testSessions: appRepository.testSessions,
-                  setupHistory: appRepository.setupHistory,
-                  setupActivityCounts: setupActivityCounts,
-                  valueFor: _rawValue,
-                  isDangling: isDangling,
-                  columnLabel: columnLabel,
-                  onSort: (column, ascending) {
-                    setState(() {
-                      _sortAscending = ascending;
-                      _sortColumn = column;
-                    });
-                  },
-                  onColumnRemoved: _removeColumn,
-                  onSelectAll: (selected) => _changeSelection(selectedSetupIds, (ids) {
-                    if (selected == true) {
-                      ids.addAll(setupIds);
-                    } else {
-                      ids.clear();
-                    }
-                  }),
-                  onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, (ids) {
-                    if (selected == true) {
-                      ids.add(setup.id);
-                    } else {
-                      ids.remove(setup.id);
-                    }
-                  }),
-                ),
-              ],
               const SizedBox(height: 16),
             ],
           ),

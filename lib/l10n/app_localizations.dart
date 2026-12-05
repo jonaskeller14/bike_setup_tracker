@@ -4591,22 +4591,16 @@ abstract class AppLocalizations {
   /// **'Start Test Session'**
   String get startTestSession;
 
-  /// Section title of the setup table on the bike details.
-  ///
-  /// In en, this message translates to:
-  /// **'Setup History'**
-  String get bikeDetailsSetupHistoryTitle;
-
   /// Info text of the setup history section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the chart above, or pick them with the chips above the table.'**
+  /// **'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Select rows to compare setups in the chart above, or pick them with the chips above the table.'**
   String get bikeDetailsSetupHistoryInfo;
 
   /// Second paragraph of the setup history info text, appended to it.
   ///
   /// In en, this message translates to:
-  /// **'\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor\'s column and starts with a green value. Red values belong to a component that was not installed at that setup.'**
+  /// **'\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor\'s column and starts with a green value.'**
   String get bikeDetailsMergedColumnsInfo;
 
   /// Title of the empty state of the setup history when the bike has no setups.
@@ -4729,16 +4723,10 @@ abstract class AppLocalizations {
   /// **'Install a component on this component'**
   String get componentDetailsNoSubcomponentsSubtitle;
 
-  /// Section title of the setup table on the component details.
-  ///
-  /// In en, this message translates to:
-  /// **'Adjustment History'**
-  String get componentDetailsAdjustmentHistoryTitle;
-
   /// Info text of the adjustment history section on the component details.
   ///
   /// In en, this message translates to:
-  /// **'• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).'**
+  /// **'• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.'**
   String get componentDetailsAdjustmentHistoryInfo;
 
   /// Title of the empty state of the adjustment history when the component has no adjustments.
@@ -7542,6 +7530,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dangling Value'**
   String get legendDanglingValue;
+
+  /// Explains the initial-value colour next to its legend entry in the analysis info sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'No prior value.'**
+  String get legendInitialValueHint;
+
+  /// Explains the changed-value colour next to its legend entry in the analysis info sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed from the previous setup.'**
+  String get legendChangedValueHint;
+
+  /// Explains the dangling-value colour next to its legend entry in the analysis info sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'The component was not installed, or the rider not linked, at the time of the setup.'**
+  String get legendDanglingValueHint;
 
   /// Header of the group of templates that were already added. {count} is their number.
   ///
@@ -16897,6 +16903,24 @@ abstract class AppLocalizations {
   /// **'Analysis'**
   String get analysisTitle;
 
+  /// Title of the info sheet on the analysis page that explains its charts and setup table.
+  ///
+  /// In en, this message translates to:
+  /// **'How to read the analysis'**
+  String get analysisInfoTitle;
+
+  /// Heading of the setup table part of the analysis info sheet on the bike analysis page.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup History Table'**
+  String get analysisInfoSetupTableTitle;
+
+  /// Heading of the setup table part of the analysis info sheet on the component analysis page.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustment History Table'**
+  String get analysisInfoAdjustmentTableTitle;
+
   /// Subtitle of the Analysis tile on the bike and component details pages. {count} is the number of setups.
   ///
   /// In en, this message translates to:
@@ -16938,6 +16962,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Custom'**
   String get setupQuickPickCustom;
+
+  /// Quick-pick chip on the analysis page while no setup is selected for the chart; a tap selects the last 3 again.
+  ///
+  /// In en, this message translates to:
+  /// **'None selected'**
+  String get setupQuickPickNone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

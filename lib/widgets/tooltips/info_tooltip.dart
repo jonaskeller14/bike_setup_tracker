@@ -16,7 +16,6 @@ Tooltip infoTooltip({
     triggerMode: triggerMode,
     preferBelow: false,
     showDuration: const Duration(seconds: 5),
-    enableTapToDismiss: false,
     decoration: BoxDecoration(
       color: style.background,
       borderRadius: BorderRadius.circular(8),

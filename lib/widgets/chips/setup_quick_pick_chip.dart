@@ -9,6 +9,7 @@ import '../../utils/setup_quick_pick.dart';
 class SetupQuickPickChip extends StatelessWidget {
   final SetupQuickPick selected;
   final bool hasSelection;
+  final bool offerAll;
   final bool offerBookmarked;
   final ValueChanged<SetupQuickPick> onSelected;
 
@@ -16,6 +17,7 @@ class SetupQuickPickChip extends StatelessWidget {
     super.key,
     required this.selected,
     required this.hasSelection,
+    required this.offerAll,
     required this.offerBookmarked,
     required this.onSelected,
   });
@@ -29,12 +31,13 @@ class SetupQuickPickChip extends StatelessWidget {
       label: Text(switch (selected) {
         _ when !hasSelection => l10n.setupQuickPickNone,
         SetupQuickPick.last3 || SetupQuickPick.last10 => l10n.setupQuickPickLast(selected.count!),
+        SetupQuickPick.all => l10n.setupQuickPickAll,
         SetupQuickPick.bookmarked => l10n.setupQuickPickBookmarked,
         SetupQuickPick.custom => l10n.setupQuickPickCustom,
       }),
       onSelected: (_) {
         unawaited(HapticFeedback.selectionClick());
-        onSelected(nextQuickPick(selected, offerBookmarked: offerBookmarked));
+        onSelected(nextQuickPick(selected, offerAll: offerAll, offerBookmarked: offerBookmarked));
       },
     );
   }

@@ -10520,6 +10520,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get setupQuickPickAll => 'All';
+
+  @override
   String get setupQuickPickBookmarked => 'Bookmarked';
 
   @override

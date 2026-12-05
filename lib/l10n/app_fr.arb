@@ -2808,6 +2808,7 @@
   "chartSegmentRadial": "Toile",
   "chartSegmentHistogram": "Histogramme",
   "setupQuickPickLast": "{count} derniers",
+  "setupQuickPickAll": "Tous",
   "setupQuickPickBookmarked": "Favoris",
   "setupQuickPickCustom": "Personnalisé",
   "setupQuickPickNone": "Aucun sélectionné"

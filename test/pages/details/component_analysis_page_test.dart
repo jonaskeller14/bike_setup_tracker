@@ -1600,6 +1600,18 @@ void main() {
       expect(tester.widget<Checkbox>(find.byKey(const ValueKey('select-setup-s8'))).value, isTrue);
     });
 
+    testWidgets('All follows Last 10 when there are more than ten setups', (tester) async {
+      await pumpWithSetups(tester, 12);
+      await tapPick(tester);
+      await tapPick(tester);
+
+      expect(pickChip('All'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals([for (int i = 1; i <= 12; i++) 's$i']));
+
+      await tapPick(tester);
+      expect(pickChip('Last 3'), findsOneWidget);
+    });
+
     testWidgets('ticking a row switches to Custom and keeps the other picked setups', (tester) async {
       await pumpWithSetups(tester, 5);
       expect(find.text('Custom'), findsNothing);
@@ -1616,13 +1628,36 @@ void main() {
       expect(chartedIds(tester), unorderedEquals(['s5', 's4', 's3']));
     });
 
-    testWidgets('the header checkbox switches to Custom', (tester) async {
-      await pumpWithSetups(tester, 4);
+    testWidgets('the header checkbox switches to All, which follows the filters', (tester) async {
+      // The two newest setups are on another bike.
+      await pumpWithSetups(tester, 6, bikeOf: (i) => i > 4 ? 'bike2' : 'bike1');
+      appRepository.filters.toggleBike('bike1');
+      await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('select-all-setups')));
       await tester.pumpAndSettle();
 
+      expect(pickChip('All'), findsOneWidget);
+      expect(chartedIds(tester), unorderedEquals(['s1', 's2', 's3', 's4']));
+
+      appRepository.filters.toggleBike('bike1');
+      await tester.pumpAndSettle();
+
+      expect(chartedIds(tester), unorderedEquals(['s1', 's2', 's3', 's4', 's5', 's6']));
+    });
+
+    testWidgets('ticking the last unticked row switches back to All', (tester) async {
+      await pumpWithSetups(tester, 4);
+      await tester.tap(find.byKey(const ValueKey('select-all-setups')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('select-setup-s2')));
+      await tester.pumpAndSettle();
       expect(pickChip('Custom'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('select-setup-s2')));
+      await tester.pumpAndSettle();
+      expect(pickChip('All'), findsOneWidget);
       expect(chartedIds(tester), unorderedEquals(['s1', 's2', 's3', 's4']));
     });
 

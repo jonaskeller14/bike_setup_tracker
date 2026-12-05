@@ -16951,6 +16951,12 @@ abstract class AppLocalizations {
   /// **'Last {count}'**
   String setupQuickPickLast(int count);
 
+  /// Chip on the analysis page that selects every setup in the filter for the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get setupQuickPickAll;
+
   /// Chip on the analysis page that selects the bookmarked setups for the chart.
   ///
   /// In en, this message translates to:

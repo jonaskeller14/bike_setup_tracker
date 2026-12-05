@@ -2808,6 +2808,7 @@
   "chartSegmentRadial": "Netz",
   "chartSegmentHistogram": "Histogramm",
   "setupQuickPickLast": "Letzte {count}",
+  "setupQuickPickAll": "Alle",
   "setupQuickPickBookmarked": "Mit Lesezeichen",
   "setupQuickPickCustom": "Eigene Auswahl",
   "setupQuickPickNone": "Keine ausgewählt"

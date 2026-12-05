@@ -11,6 +11,7 @@ void main() {
     WidgetTester tester, {
     required SetupQuickPick selected,
     bool hasSelection = true,
+    bool offerAll = false,
     bool offerBookmarked = true,
     Locale locale = const Locale('en'),
   }) async {
@@ -23,6 +24,7 @@ void main() {
           body: SetupQuickPickChip(
             selected: selected,
             hasSelection: hasSelection,
+            offerAll: offerAll,
             offerBookmarked: offerBookmarked,
             onSelected: picked.add,
           ),
@@ -38,6 +40,9 @@ void main() {
     expect(find.text('Last 10'), findsOneWidget);
     expect(tester.widget<FilterChip>(find.byType(FilterChip)).avatar, isNull);
 
+    await pumpChip(tester, selected: SetupQuickPick.all);
+    expect(find.text('All'), findsOneWidget);
+
     await pumpChip(tester, selected: SetupQuickPick.custom);
     expect(find.text('Custom'), findsOneWidget);
   });
@@ -46,6 +51,12 @@ void main() {
     final picked = await pumpChip(tester, selected: SetupQuickPick.last10);
     await tester.tap(find.byType(FilterChip));
     expect(picked, [SetupQuickPick.bookmarked]);
+  });
+
+  testWidgets('a tap moves on to All when it is offered', (tester) async {
+    final picked = await pumpChip(tester, selected: SetupQuickPick.last10, offerAll: true);
+    await tester.tap(find.byType(FilterChip));
+    expect(picked, [SetupQuickPick.all]);
   });
 
   testWidgets('skips Bookmarked when it is not offered', (tester) async {

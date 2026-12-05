@@ -120,12 +120,13 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
     });
   }
 
-  /// Ticking rows by hand turns the current selection into a custom one.
-  void _changeSelection(Set<String> selectedSetupIds, void Function(Set<String> ids) change) {
+  /// Ticking rows by hand turns the current selection into a custom one, or into
+  /// "All" once every one of [setupIds] is ticked.
+  void _changeSelection(Set<String> selectedSetupIds, Set<String> setupIds, void Function(Set<String> ids) change) {
     setState(() {
       _customSetupIds = {...selectedSetupIds};
       change(_customSetupIds);
-      _quickPick = SetupQuickPick.custom;
+      _quickPick = _customSetupIds.containsAll(setupIds) ? SetupQuickPick.all : SetupQuickPick.custom;
     });
   }
 
@@ -319,7 +320,7 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                       valueFor: _rawValue,
                       adjustmentFor: adjustmentFor,
                       columnLabel: columnLabel,
-                      onSetupRemoved: (setupId) => _changeSelection(selectedSetupIds, (ids) => ids.remove(setupId)),
+                      onSetupRemoved: (setupId) => _changeSelection(selectedSetupIds, setupIds, (ids) => ids.remove(setupId)),
                     ),
                   ),
                   histogram: !appSettings.enableStrava
@@ -413,6 +414,7 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                               SetupQuickPickChip(
                                 selected: _quickPick,
                                 hasSelection: selectedSetupIds.isNotEmpty,
+                                offerAll: offersAllPick(setups.length),
                                 offerBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
                                 onSelected: (pick) => setState(() => _quickPick = pick),
                               ),
@@ -459,14 +461,14 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                           });
                         },
                         onColumnRemoved: _removeColumn,
-                        onSelectAll: (selected) => _changeSelection(selectedSetupIds, (ids) {
+                        onSelectAll: (selected) => _changeSelection(selectedSetupIds, setupIds, (ids) {
                           if (selected == true) {
                             ids.addAll(setupIds);
                           } else {
                             ids.clear();
                           }
                         }),
-                        onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, (ids) {
+                        onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, setupIds, (ids) {
                           if (selected == true) {
                             ids.add(setup.id);
                           } else {

@@ -4,6 +4,7 @@ import '../models/setup.dart';
 enum SetupQuickPick {
   last3(3),
   last10(10),
+  all(null),
   bookmarked(null),
   custom(null);
 
@@ -27,6 +28,7 @@ Set<String> quickPickSetupIds(SetupQuickPick pick, Iterable<Setup> setups) {
           .take(pick.count!)
           .map((setup) => setup.id)
           .toSet(),
+    SetupQuickPick.all => {for (final setup in setups) setup.id},
     SetupQuickPick.bookmarked => {
       for (final setup in setups)
         if (setup.isBookmarked) setup.id,
@@ -35,10 +37,19 @@ Set<String> quickPickSetupIds(SetupQuickPick pick, Iterable<Setup> setups) {
   };
 }
 
-/// The pick after [pick] when cycling: Last 3 → Last 10 → Bookmarked (only
-/// with [offerBookmarked]) → Last 3. A custom selection starts over at Last 3.
-SetupQuickPick nextQuickPick(SetupQuickPick pick, {required bool offerBookmarked}) => switch (pick) {
-  SetupQuickPick.last3 => SetupQuickPick.last10,
-  SetupQuickPick.last10 => offerBookmarked ? SetupQuickPick.bookmarked : SetupQuickPick.last3,
-  SetupQuickPick.bookmarked || SetupQuickPick.custom => SetupQuickPick.last3,
-};
+/// Whether "All" selects more than the largest "Last N" pick among [setupCount]
+/// setups.
+bool offersAllPick(int setupCount) => setupCount > SetupQuickPick.last10.count!;
+
+/// The pick after [pick] when cycling: Last 3 → Last 10 → All (only with
+/// [offerAll]) → Bookmarked (only with [offerBookmarked]) → Last 3. A custom
+/// selection starts over at Last 3.
+SetupQuickPick nextQuickPick(SetupQuickPick pick, {required bool offerAll, required bool offerBookmarked}) {
+  final afterAll = offerBookmarked ? SetupQuickPick.bookmarked : SetupQuickPick.last3;
+  return switch (pick) {
+    SetupQuickPick.last3 => SetupQuickPick.last10,
+    SetupQuickPick.last10 => offerAll ? SetupQuickPick.all : afterAll,
+    SetupQuickPick.all => afterAll,
+    SetupQuickPick.bookmarked || SetupQuickPick.custom => SetupQuickPick.last3,
+  };
+}

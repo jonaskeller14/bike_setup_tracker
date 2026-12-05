@@ -64,26 +64,48 @@ void main() {
       expect(quickPickSetupIds(SetupQuickPick.bookmarked, [setup('b', DateTime(2024))]), isEmpty);
     });
 
+    test('takes every setup for All', () {
+      final setups = [for (int i = 1; i <= 12; i++) setup('s$i', DateTime(2024, 1, i))];
+
+      expect(quickPickSetupIds(SetupQuickPick.all, setups), {for (final s in setups) s.id});
+      expect(quickPickSetupIds(SetupQuickPick.all, const []), isEmpty);
+    });
+
     test('has no rule for a custom selection', () {
       expect(() => quickPickSetupIds(SetupQuickPick.custom, const []), throwsArgumentError);
     });
   });
 
+  test('All is offered once it selects more than Last 10', () {
+    expect(offersAllPick(10), isFalse);
+    expect(offersAllPick(11), isTrue);
+  });
+
   group('nextQuickPick', () {
-    test('cycles Last 3, Last 10 and Bookmarked', () {
-      expect(nextQuickPick(SetupQuickPick.last3, offerBookmarked: true), SetupQuickPick.last10);
-      expect(nextQuickPick(SetupQuickPick.last10, offerBookmarked: true), SetupQuickPick.bookmarked);
-      expect(nextQuickPick(SetupQuickPick.bookmarked, offerBookmarked: true), SetupQuickPick.last3);
+    SetupQuickPick next(SetupQuickPick pick, {bool offerAll = true, bool offerBookmarked = true}) =>
+        nextQuickPick(pick, offerAll: offerAll, offerBookmarked: offerBookmarked);
+
+    test('cycles Last 3, Last 10, All and Bookmarked', () {
+      expect(next(SetupQuickPick.last3), SetupQuickPick.last10);
+      expect(next(SetupQuickPick.last10), SetupQuickPick.all);
+      expect(next(SetupQuickPick.all), SetupQuickPick.bookmarked);
+      expect(next(SetupQuickPick.bookmarked), SetupQuickPick.last3);
+    });
+
+    test('skips All when it is not offered, and leaves it if it no longer is', () {
+      expect(next(SetupQuickPick.last10, offerAll: false), SetupQuickPick.bookmarked);
+      expect(next(SetupQuickPick.all, offerAll: false), SetupQuickPick.bookmarked);
+      expect(next(SetupQuickPick.last10, offerAll: false, offerBookmarked: false), SetupQuickPick.last3);
     });
 
     test('skips Bookmarked when it is not offered, and leaves it if it no longer is', () {
-      expect(nextQuickPick(SetupQuickPick.last10, offerBookmarked: false), SetupQuickPick.last3);
-      expect(nextQuickPick(SetupQuickPick.bookmarked, offerBookmarked: false), SetupQuickPick.last3);
+      expect(next(SetupQuickPick.all, offerBookmarked: false), SetupQuickPick.last3);
+      expect(next(SetupQuickPick.bookmarked, offerBookmarked: false), SetupQuickPick.last3);
     });
 
     test('starts a custom selection over at Last 3', () {
-      expect(nextQuickPick(SetupQuickPick.custom, offerBookmarked: true), SetupQuickPick.last3);
-      expect(nextQuickPick(SetupQuickPick.custom, offerBookmarked: false), SetupQuickPick.last3);
+      expect(next(SetupQuickPick.custom), SetupQuickPick.last3);
+      expect(next(SetupQuickPick.custom, offerAll: false, offerBookmarked: false), SetupQuickPick.last3);
     });
   });
 }

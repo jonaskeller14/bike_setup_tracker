@@ -184,7 +184,8 @@ const _long = _Fork(
   ],
   setupName: 'myVeryLongSetupNameThatKeepsGoingAndGoing',
 );
-const _forks = [_main, _many, _bookmarks, _noSetups, _noAdjustments, _long];
+const _history = _Fork(8, setupCount: 30);
+const _forks = [_main, _many, _bookmarks, _noSetups, _noAdjustments, _long, _history];
 
 /// Front tire A replaced by tire B on day 5 (merged into one bike column).
 const _tireBikeId = 'bike-7';
@@ -339,6 +340,13 @@ Future<void> _noColumns(WidgetTester tester, AppLocalizations l10n) async {
 
 Future<void> _last10(WidgetTester t, AppLocalizations l10n) => _pick(t, l10n.setupQuickPickLast(10));
 
+Future<void> _all(WidgetTester t, AppLocalizations l10n) => _pick(t, l10n.setupQuickPickAll);
+
+Future<void> _allRadial(WidgetTester t, AppLocalizations l10n) async {
+  await _all(t, l10n);
+  await _radial(t, l10n);
+}
+
 Future<void> _bookmarked(WidgetTester t, AppLocalizations l10n) => _pick(t, l10n.setupQuickPickBookmarked);
 
 /// Ticks the oldest row on the first page (not part of "Last 3").
@@ -416,6 +424,8 @@ const _states = [
   _State('component_no_adjustments', 'Component · No adjustments', fork: _noAdjustments),
   _State('component_no_columns', 'Component · No columns (all deselected)', fork: _main, act: _noColumns),
   _State('component_last10', 'Component · Last 10 of 14 setups', fork: _many, act: _last10),
+  _State('component_all', 'Component · All of 30 setups (line chart)', fork: _history, act: _all),
+  _State('component_all_radial', 'Component · All of 30 setups (radial chart)', fork: _history, act: _allRadial),
   _State(
     'component_bookmarked',
     'Component · Bookmarked (2 bookmarked setups)',

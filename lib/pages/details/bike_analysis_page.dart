@@ -169,12 +169,13 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
     });
   }
 
-  /// Ticking rows by hand turns the current selection into a custom one.
-  void _changeSelection(Set<String> selectedSetupIds, void Function(Set<String> ids) change) {
+  /// Ticking rows by hand turns the current selection into a custom one, or into
+  /// "All" once every one of [setupIds] is ticked.
+  void _changeSelection(Set<String> selectedSetupIds, Set<String> setupIds, void Function(Set<String> ids) change) {
     setState(() {
       _customSetupIds = {...selectedSetupIds};
       change(_customSetupIds);
-      _quickPick = SetupQuickPick.custom;
+      _quickPick = _customSetupIds.containsAll(setupIds) ? SetupQuickPick.all : SetupQuickPick.custom;
     });
   }
 
@@ -399,7 +400,7 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
               valueFor: _rawValue,
               adjustmentFor: adjustmentFor,
               columnLabel: (column) => _columnLabel(column, personAdjustments),
-              onSetupRemoved: (setupId) => _changeSelection(selectedSetupIds, (ids) => ids.remove(setupId)),
+              onSetupRemoved: (setupId) => _changeSelection(selectedSetupIds, setupIds, (ids) => ids.remove(setupId)),
             ),
             histogram: !appSettings.enableStrava
                 ? null
@@ -482,6 +483,7 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
                       SetupQuickPickChip(
                         selected: _quickPick,
                         hasSelection: selectedSetupIds.isNotEmpty,
+                        offerAll: offersAllPick(setups.length),
                         offerBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
                         onSelected: (pick) => setState(() => _quickPick = pick),
                       ),
@@ -526,14 +528,14 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
                   },
                   onColumnRemoved: _removeColumn,
                   selectedSetupIds: selectedSetupIds,
-                  onSelectAll: (selected) => _changeSelection(selectedSetupIds, (ids) {
+                  onSelectAll: (selected) => _changeSelection(selectedSetupIds, setupIds, (ids) {
                     if (selected == true) {
                       ids.addAll(setupIds);
                     } else {
                       ids.clear();
                     }
                   }),
-                  onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, (ids) {
+                  onSetupSelected: (setup, selected) => _changeSelection(selectedSetupIds, setupIds, (ids) {
                     if (selected == true) {
                       ids.add(setup.id);
                     } else {

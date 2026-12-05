@@ -2808,6 +2808,7 @@
   "chartSegmentRadial": "Radar",
   "chartSegmentHistogram": "Istogramma",
   "setupQuickPickLast": "Ultimi {count}",
+  "setupQuickPickAll": "Tutti",
   "setupQuickPickBookmarked": "Con segnalibro",
   "setupQuickPickCustom": "Personalizzata",
   "setupQuickPickNone": "Nessuno selezionato"

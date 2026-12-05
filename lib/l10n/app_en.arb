@@ -14101,6 +14101,10 @@
       }
     }
   },
+  "setupQuickPickAll": "All",
+  "@setupQuickPickAll": {
+    "description": "Chip on the analysis page that selects every setup in the filter for the chart."
+  },
   "setupQuickPickBookmarked": "Bookmarked",
   "@setupQuickPickBookmarked": {
     "description": "Chip on the analysis page that selects the bookmarked setups for the chart."

@@ -10571,6 +10571,9 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get setupQuickPickAll => 'Todos';
+
+  @override
   String get setupQuickPickBookmarked => 'Con marcador';
 
   @override

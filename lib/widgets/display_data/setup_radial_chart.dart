@@ -74,7 +74,7 @@ class _SetupRadialChartState extends State<SetupRadialChart> {
     final emptyState = _emptyStateText(context.l10n, chartColumns: chartColumns, axisColumns: axisColumns);
     if (emptyState != null) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.radar,
         title: emptyState.title,
         subtitle: emptyState.subtitle,
       );

@@ -73,21 +73,21 @@ class _SetupLineChartState extends State<SetupLineChart> {
 
     if (activeChartColumns.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoAdjustmentsTitle,
         subtitle: context.l10n.chartTrendNoColumnsSubtitle,
       );
     }
     if (widget.setups.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoDataTitle,
         subtitle: context.l10n.chartNoDataSubtitle,
       );
     }
     if (widget.selectedSetups.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoSetupsSelectedTitle,
         subtitle: context.l10n.chartNoSetupsSelectedSubtitle,
       );
@@ -99,7 +99,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
 
     if (validColumns.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoNumericalTitle,
         subtitle: context.l10n.chartNoNumericalSubtitle,
       );
@@ -109,7 +109,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
 
     if (chartSetups.length < 2) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartLineNotEnoughTitle,
         subtitle: context.l10n.chartLineNotEnoughSubtitle,
       );

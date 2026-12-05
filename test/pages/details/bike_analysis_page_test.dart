@@ -12,6 +12,7 @@ import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/setup_activity_analysis_service.dart';
 import 'package:bike_setup_tracker/services/subscription_service.dart';
 import 'package:bike_setup_tracker/theme.dart';
+import 'package:bike_setup_tracker/widgets/chips/setup_quick_pick_chip.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_chart_switcher.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_histogram_chart.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_line_chart.dart';
@@ -320,6 +321,27 @@ void main() {
       expect(find.text('Component Adjustments'), findsOneWidget);
       expect(find.text('Tire (Front Wheel)'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('reopening the page restores sort, chart and selection', (WidgetTester tester) async {
+      await pumpPageWith(tester, seedTireReplacement);
+      await tester.tap(inTable(columnLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('select-setup-s1')));
+      await tester.pumpAndSettle();
+      await showChart(tester, 'Radial');
+      final sortColumn = tester.widget<SetupTable>(find.byType(SetupTable)).sortColumn;
+      expect(sortColumn, isNotNull);
+
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(createWidgetUnderTest('bike1'));
+      await tester.pumpAndSettle();
+
+      final table = tester.widget<SetupTable>(find.byType(SetupTable));
+      expect(find.byType(SetupRadialChart), findsOneWidget);
+      expect(table.sortColumn, sortColumn);
+      expect(table.selectedSetupIds, {'s2'});
+      expect(find.widgetWithText(SetupQuickPickChip, 'Custom'), findsOneWidget);
     });
   });
 }

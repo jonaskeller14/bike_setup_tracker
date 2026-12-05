@@ -17,6 +17,7 @@ import '../../repositories/app_repository.dart';
 import '../../services/bike_adjustment_column_service.dart';
 import '../../services/setup_activity_analysis_service.dart';
 import '../../services/subscription_service.dart';
+import '../../utils/analysis_view_state.dart';
 import '../../utils/filter_actions.dart';
 import '../../utils/setup_quick_pick.dart';
 import '../../utils/table_column.dart';
@@ -47,16 +48,7 @@ class BikeAnalysisPage extends StatefulWidget {
 }
 
 class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
-  bool _sortAscending = true;
-  TableColumn? _sortColumn;
-  TableColumn? _selectedLineChartColumn;
-  TableColumn? _selectedHistogramColumn;
-  SetupChartType _chartType = SetupChartType.line;
-  SetupQuickPick _quickPick = SetupQuickPick.last3;
-  // The last pick other than Custom; it wins when the rows ticked by hand match more than one pick.
-  SetupQuickPick _previousPick = SetupQuickPick.last3;
-  Set<String> _customSetupIds = {};
-  Set<TableColumn> _columns = {};
+  late final AnalysisViewState _view;
 
   BikeAdjustmentProjection? _projection;
   // Columns whose value changes at least once; these are active by default.
@@ -65,6 +57,12 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
 
   // Confident setup ranks only, as on the setup tiles.
   Map<String, int> _ranks = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _view = AnalysisViewState.forBike(context.read<AppRepository>().session, widget.bikeId);
+  }
 
   // Setup columns are rendered by the table itself; only data-driven columns resolve to a value here.
   AdjustmentValue? _rawValue(Setup setup, TableColumn column) => switch (column) {
@@ -143,7 +141,7 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
     required Map<String, TestSession> testSessions,
     required Map<String, int> setupActivityCounts,
   }) {
-    final sortColumn = _sortColumn;
+    final sortColumn = _view.sortColumn;
     if (sortColumn == null) return setups;
 
     final comparator = tableColumnComparator(
@@ -159,15 +157,15 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
     );
     if (comparator == null) return setups;
 
-    setups.sort(_sortAscending ? comparator : (a, b) => comparator(b, a));
+    setups.sort(_view.sortAscending ? comparator : (a, b) => comparator(b, a));
     return setups;
   }
 
   void _removeColumn(TableColumn column) {
     setState(() {
       column.active = false;
-      if (_selectedLineChartColumn == column) _selectedLineChartColumn = null;
-      if (_selectedHistogramColumn == column) _selectedHistogramColumn = null;
+      if (_view.selectedLineChartColumn == column) _view.selectedLineChartColumn = null;
+      if (_view.selectedHistogramColumn == column) _view.selectedHistogramColumn = null;
     });
   }
 
@@ -180,10 +178,10 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
     void Function(Set<String> ids) change,
   ) {
     setState(() {
-      _customSetupIds = {...selectedSetupIds};
-      change(_customSetupIds);
-      _quickPick =
-          quickPickMatching(_customSetupIds, setups, offeredPicks, preferred: _previousPick) ?? SetupQuickPick.custom;
+      _view.customSetupIds = {...selectedSetupIds};
+      change(_view.customSetupIds);
+      _view.quickPick =
+          quickPickMatching(_view.customSetupIds, setups, offeredPicks, preferred: _view.previousPick) ?? SetupQuickPick.custom;
     });
   }
 
@@ -214,7 +212,7 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
       subscriptionService,
       appRepository.persons[bike.person],
     );
-    final shownChart = _chartType.shown(hasHistogram: appSettings.enableStrava);
+    final shownChart = _view.chartType.shown(hasHistogram: appSettings.enableStrava);
     return Scaffold(
       appBar: AppBar(
         title: AppBarSubtitleTitle(title: l10n.analysisTitle, subtitle: bike.name, subtitleIcon: Bike.iconData),
@@ -302,10 +300,10 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
 
     // Rebuilt every frame so columns always appear in canonical order; lookup()
     // carries over the 'active' state of the columns that already existed.
-    final previousColumns = _columns;
+    final previousColumns = _view.columns;
     T retained<T extends TableColumn>(T column) => previousColumns.lookup(column) as T? ?? column;
 
-    _columns = {
+    _view.columns = {
       for (final column in availableSetupColumns.where((c) => c.section != TableColumnSection.feedback))
         retained(SetupTableColumn(column, active: column.defaultActive)),
       for (final key in projection.columns) retained(BikeAdjustmentColumn(key, active: _changingColumns.contains(key))),
@@ -316,9 +314,9 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
       if (appSettings.enableRating) retained(SetupRankColumn(active: false)),
     };
 
-    final orderedColumns = _columns.toList();
+    final orderedColumns = _view.columns.toList();
     final activeColumns = orderedColumns.where((c) => c.active).toList();
-    if (!activeColumns.contains(_sortColumn)) _sortColumn = null;
+    if (!activeColumns.contains(_view.sortColumn)) _view.sortColumn = null;
 
     bool isDangling(Setup setup, TableColumn column) => switch (column) {
       PersonAttributeColumn() => setup.person != person?.id,
@@ -343,14 +341,14 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
       setups.length,
       offerBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
     );
-    _quickPick = storedQuickPick(_quickPick, offeredPicks);
-    if (_quickPick != SetupQuickPick.custom) _previousPick = _quickPick;
-    final selectedSetupIds = _quickPick == SetupQuickPick.custom
-        ? (_customSetupIds..removeWhere((id) => !setupIds.contains(id)))
-        : quickPickSetupIds(_quickPick, setups);
+    _view.quickPick = storedQuickPick(_view.quickPick, offeredPicks);
+    if (_view.quickPick != SetupQuickPick.custom) _view.previousPick = _view.quickPick;
+    final selectedSetupIds = _view.quickPick == SetupQuickPick.custom
+        ? (_view.customSetupIds..removeWhere((id) => !setupIds.contains(id)))
+        : quickPickSetupIds(_view.quickPick, setups);
     final selectedSetups = setups.where((s) => selectedSetupIds.contains(s.id)).toList();
 
-    final sortColumn = _sortColumn;
+    final sortColumn = _view.sortColumn;
     final showDateAxisLabels =
         sortColumn == null || (sortColumn is SetupTableColumn && sortColumn.column == SetupColumn.date);
     Adjustment? adjustmentFor(TableColumn column) => adjustmentForColumn(
@@ -391,19 +389,19 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
       children: [
         if (emptyState == null) ...[
           SetupChartSwitcher(
-            selected: _chartType,
-            onSelected: (type) => setState(() => _chartType = type),
+            selected: _view.chartType,
+            onSelected: (type) => setState(() => _view.chartType = type),
             line: (context) => SetupLineChart(
               activeColumns: activeColumns,
               setups: setups,
               selectedSetups: selectedSetups,
               showDateAxisLabels: showDateAxisLabels,
-              selectedLineChartColumn: _selectedLineChartColumn,
+              selectedLineChartColumn: _view.selectedLineChartColumn,
               valueFor: _rawValue,
               adjustmentFor: adjustmentFor,
               columnLabel: (column) => _columnLabel(column, personAdjustments),
               onSelectedColumnChanged: (column) {
-                setState(() => _selectedLineChartColumn = column);
+                setState(() => _view.selectedLineChartColumn = column);
               },
               onColumnRemoved: _removeColumn,
             ),
@@ -434,12 +432,12 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
                           hasAnyActivity: hasAnyActivity,
                           activityCountsLoaded: setupActivityCountsLoaded,
                           activityCountsFailed: setupActivityCountsFailed,
-                          selectedHistogramColumn: _selectedHistogramColumn,
+                          selectedHistogramColumn: _view.selectedHistogramColumn,
                           valueFor: _rawValue,
                           adjustmentFor: adjustmentFor,
                           columnLabel: (column) => _columnLabel(column, personAdjustments),
                           onSelectedColumnChanged: (column) {
-                            setState(() => _selectedHistogramColumn = column);
+                            setState(() => _view.selectedHistogramColumn = column);
                           },
                           onColumnRemoved: _removeColumn,
                         ),
@@ -492,13 +490,13 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
                       FilterSheetChip.bikeDetailsPage,
                     // The histogram counts every setup in the filter, so a pick has nothing to change there.
                     if (emptyState == null &&
-                        _chartType.shown(hasHistogram: appSettings.enableStrava) != SetupChartType.histogram) ...[
+                        _view.chartType.shown(hasHistogram: appSettings.enableStrava) != SetupChartType.histogram) ...[
                       const SizedBox(height: 24, child: VerticalDivider(width: 12)),
                       SetupQuickPickChip(
-                        selected: _quickPick,
+                        selected: _view.quickPick,
                         hasSelection: selectedSetupIds.isNotEmpty,
                         offered: offeredPicks,
-                        onSelected: (pick) => setState(() => _quickPick = pick),
+                        onSelected: (pick) => setState(() => _view.quickPick = pick),
                       ),
                     ],
                   ],
@@ -515,8 +513,8 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
                 SetupTable(
                   activeColumns: activeColumns,
                   setups: setups,
-                  sortAscending: _sortAscending,
-                  sortColumn: _sortColumn,
+                  sortAscending: _view.sortAscending,
+                  sortColumn: _view.sortColumn,
                   bikes: bikes,
                   testSessions: appRepository.testSessions,
                   setupHistory: appRepository.setupHistory,
@@ -535,8 +533,8 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
                   },
                   onSort: (column, ascending) {
                     setState(() {
-                      _sortAscending = ascending;
-                      _sortColumn = column;
+                      _view.sortAscending = ascending;
+                      _view.sortColumn = column;
                     });
                   },
                   onColumnRemoved: _removeColumn,

@@ -1845,6 +1845,136 @@ void main() {
       expect(radialIds(), unorderedEquals(['s5', 's4', 's3']));
     });
   });
+
+  group('session state', () {
+    StepAdjustment step(String id, String name) =>
+        StepAdjustment(id: id, name: name, notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
+    final rebound = step('adj1', 'Rebound');
+    final compression = step('adj2', 'Compression');
+    final fork = Component(
+      id: 'comp1', name: 'Test Fork',
+      installations: [Installation.sinceBeginning(parent: 'bike1')],
+      componentType: ComponentType.fork,
+      adjustments: [rebound, compression],
+    );
+    final shock = Component(
+      id: 'comp2', name: 'Test Shock',
+      installations: [Installation.sinceBeginning(parent: 'bike1')],
+      componentType: ComponentType.shock,
+      adjustments: [step('adj3', 'Preload')],
+    );
+
+    /// [count] setups on consecutive days, Setup 1 the oldest, then the fork's page.
+    Future<void> pumpWithSetups(WidgetTester tester, int count) async {
+      await seedRepository(tester, () async {
+        await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+        await appRepository.addComponents([fork, shock]);
+        await appRepository.addSetups([
+          for (int i = 1; i <= count; i++)
+            Setup(
+              id: 's$i', name: 'Setup $i',
+              datetime: DateTime(2024, 1, i).toUtc(), datetimeLocal: DateTime(2024, 1, i),
+              tags: const {}, bike: 'bike1', person: null,
+              bikeAdjustmentValues: {'adj1': StepValue(i % 10), 'adj2': StepValue((i + 3) % 10), 'adj3': StepValue(i % 5)},
+              personAdjustmentValues: const {},
+            ),
+        ]);
+      });
+      appRepository.dispose();
+      appRepository = AppRepository(database);
+      await tester.pumpWidget(createWidgetUnderTest('comp1'));
+      await _waitForComponent(tester, appRepository);
+    }
+
+    /// Leaves the page and opens [componentId]'s page again, with the same repository.
+    Future<void> reopen(WidgetTester tester, [String componentId = 'comp1']) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(createWidgetUnderTest(componentId));
+      await tester.pumpAndSettle();
+    }
+
+    SetupTable table(WidgetTester tester) => tester.widget<SetupTable>(find.byType(SetupTable));
+    Finder pickChip(String label) => find.widgetWithText(SetupQuickPickChip, label);
+    Finder columnHeader(String label) => find.descendant(of: find.byType(SetupTable), matching: find.text(label));
+
+    testWidgets('reopening restores columns, sort, chart and pick', (tester) async {
+      await pumpWithSetups(tester, 12);
+      await tester.tap(find.byType(SetupQuickPickChip));
+      await tester.pumpAndSettle();
+      await tester.tap(columnHeader('Rebound'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Columns'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Compression'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      await showChart(tester, 'Radial');
+      final sortColumn = table(tester).sortColumn;
+      expect(sortColumn, isNotNull);
+
+      await reopen(tester);
+
+      expect(find.byType(SetupRadialChart), findsOneWidget);
+      expect(pickChip('Last 10'), findsOneWidget);
+      expect(table(tester).sortColumn, sortColumn);
+      expect(columnHeader('Rebound'), findsOneWidget);
+      expect(columnHeader('Compression'), findsNothing);
+    });
+
+    testWidgets('another component starts with the defaults', (tester) async {
+      await pumpWithSetups(tester, 12);
+      await tester.tap(find.byType(SetupQuickPickChip));
+      await tester.pumpAndSettle();
+      await showChart(tester, 'Radial');
+
+      await reopen(tester, 'comp2');
+
+      expect(find.byType(SetupLineChart), findsOneWidget);
+      expect(pickChip('Last 3'), findsOneWidget);
+      expect(table(tester).sortColumn, isNull);
+    });
+
+    testWidgets('a column removed between visits is dropped, and its sort with it', (tester) async {
+      await pumpWithSetups(tester, 5);
+      await tester.tap(columnHeader('Rebound'));
+      await tester.pumpAndSettle();
+      expect(table(tester).sortColumn, isNotNull);
+      await tester.pumpWidget(const SizedBox());
+
+      await tester.runAsync(() => appRepository.editComponents([fork.copyWith(adjustments: [compression])]));
+      await tester.runAsync(() async {
+        for (var attempts = 0; appRepository.components['comp1']!.adjustments.length != 1 && attempts < 20; attempts++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      await reopen(tester);
+
+      expect(tester.takeException(), isNull);
+      expect(columnHeader('Rebound'), findsNothing);
+      expect(columnHeader('Compression'), findsOneWidget);
+      expect(table(tester).sortColumn, isNull);
+    });
+
+    testWidgets('a custom selection keeps its other setups when one is deleted between visits', (tester) async {
+      await pumpWithSetups(tester, 5);
+      await tester.tap(find.byKey(const ValueKey('select-setup-s1')));
+      await tester.pumpAndSettle();
+      expect(pickChip('Custom'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+
+      await tester.runAsync(() => appRepository.removeSetups([appRepository.setups['s3']!]));
+      await tester.runAsync(() async {
+        for (var attempts = 0; appRepository.setups.containsKey('s3') && attempts < 20; attempts++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        }
+      });
+      await reopen(tester);
+
+      expect(pickChip('Custom'), findsOneWidget);
+      expect(table(tester).selectedSetupIds, unorderedEquals(['s5', 's4', 's1']));
+    });
+  });
 }
 
 String _onBike1(int index) => 'bike1';

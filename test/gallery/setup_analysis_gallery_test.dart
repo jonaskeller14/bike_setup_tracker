@@ -517,6 +517,7 @@ Future<void> _pumpState(WidgetTester tester, _World world, ThemeData theme, _Sta
   tester.view.physicalSize = Size(width, _viewHeight);
   await tester.pumpWidget(const SizedBox());
   world.settings.enableSetupBookmark = s.bookmarks;
+  world.repository.session.clear();
   await tester.pumpWidget(_app(world, theme, s, s.locale));
   await _settle(tester);
   await s.act?.call(tester, lookupAppLocalizations(s.locale));

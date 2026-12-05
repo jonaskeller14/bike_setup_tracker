@@ -16,6 +16,7 @@ import '../../services/component_slot.dart';
 import '../../services/dangling_adjustment_service.dart';
 import '../../services/setup_activity_analysis_service.dart';
 import '../../services/subscription_service.dart';
+import '../../utils/analysis_view_state.dart';
 import '../../utils/automation_ids.dart';
 import '../../utils/setup_quick_pick.dart';
 import '../../utils/table_column.dart';
@@ -46,19 +47,16 @@ class ComponentAnalysisPage extends StatefulWidget {
 }
 
 class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
-  bool _sortAscending = true;
-  TableColumn? _sortColumn;
-  TableColumn? _selectedLineChartColumn;
-  TableColumn? _selectedHistogramColumn;
-  SetupChartType _chartType = SetupChartType.line;
-  SetupQuickPick _quickPick = SetupQuickPick.last3;
-  // The last pick other than Custom; it wins when the rows ticked by hand match more than one pick.
-  SetupQuickPick _previousPick = SetupQuickPick.last3;
-  Set<String> _customSetupIds = {};
-  Set<TableColumn> _columns = {};
+  late final AnalysisViewState _view;
 
   // Confident setup ranks only, as on the setup tiles.
   Map<String, int> _ranks = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _view = AnalysisViewState.forComponent(context.read<AppRepository>().session, widget.componentId);
+  }
 
   // Setup columns are rendered by the table itself; only data-driven columns resolve to a value here.
   AdjustmentValue? _rawValue(Setup setup, TableColumn column) => switch (column) {
@@ -95,7 +93,7 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
     required Map<String, TestSession> testSessions,
     required Map<String, int> setupActivityCounts,
   }) {
-    final sortColumn = _sortColumn;
+    final sortColumn = _view.sortColumn;
     if (sortColumn == null) return setups;
 
     final comparator = tableColumnComparator(
@@ -110,15 +108,15 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
     );
     if (comparator == null) return setups;
 
-    setups.sort(_sortAscending ? comparator : (a, b) => comparator(b, a));
+    setups.sort(_view.sortAscending ? comparator : (a, b) => comparator(b, a));
     return setups;
   }
 
   void _removeColumn(TableColumn column) {
     setState(() {
       column.active = false;
-      if (_selectedLineChartColumn == column) _selectedLineChartColumn = null;
-      if (_selectedHistogramColumn == column) _selectedHistogramColumn = null;
+      if (_view.selectedLineChartColumn == column) _view.selectedLineChartColumn = null;
+      if (_view.selectedHistogramColumn == column) _view.selectedHistogramColumn = null;
     });
   }
 
@@ -131,10 +129,10 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
     void Function(Set<String> ids) change,
   ) {
     setState(() {
-      _customSetupIds = {...selectedSetupIds};
-      change(_customSetupIds);
-      _quickPick =
-          quickPickMatching(_customSetupIds, setups, offeredPicks, preferred: _previousPick) ?? SetupQuickPick.custom;
+      _view.customSetupIds = {...selectedSetupIds};
+      change(_view.customSetupIds);
+      _view.quickPick =
+          quickPickMatching(_view.customSetupIds, setups, offeredPicks, preferred: _view.previousPick) ?? SetupQuickPick.custom;
     });
   }
 
@@ -216,10 +214,10 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
 
     // Rebuilt every frame so columns always appear in canonical order; lookup()
     // carries over the 'active' state of the columns that already existed.
-    final previousColumns = _columns;
+    final previousColumns = _view.columns;
     T retained<T extends TableColumn>(T column) => previousColumns.lookup(column) as T? ?? column;
 
-    _columns = {
+    _view.columns = {
       for (final column in availableSetupColumns.where((c) => c.section != TableColumnSection.feedback))
         retained(SetupTableColumn(column, active: column.defaultActive)),
       for (final adjustment in componentAdjustments) retained(ComponentAdjustmentColumn(adjustment.id, active: true)),
@@ -230,11 +228,11 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
       if (appSettings.enableRating) retained(SetupRankColumn(active: false)),
     };
 
-    final orderedColumns = _columns.toList();
+    final orderedColumns = _view.columns.toList();
     final activeColumns = orderedColumns.where((c) => c.active).toList();
-    if (!activeColumns.contains(_sortColumn)) _sortColumn = null;
+    if (!activeColumns.contains(_view.sortColumn)) _view.sortColumn = null;
 
-    final sortColumn = _sortColumn;
+    final sortColumn = _view.sortColumn;
     final showDateAxisLabels =
         sortColumn == null || (sortColumn is SetupTableColumn && sortColumn.column == SetupColumn.date);
 
@@ -252,11 +250,11 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
       setups.length,
       offerBookmarked: appSettings.enableSetupBookmark && setups.any((s) => s.isBookmarked),
     );
-    _quickPick = storedQuickPick(_quickPick, offeredPicks);
-    if (_quickPick != SetupQuickPick.custom) _previousPick = _quickPick;
-    final selectedSetupIds = _quickPick == SetupQuickPick.custom
-        ? (_customSetupIds..removeWhere((id) => !setupIds.contains(id)))
-        : quickPickSetupIds(_quickPick, setups);
+    _view.quickPick = storedQuickPick(_view.quickPick, offeredPicks);
+    if (_view.quickPick != SetupQuickPick.custom) _view.previousPick = _view.quickPick;
+    final selectedSetupIds = _view.quickPick == SetupQuickPick.custom
+        ? (_view.customSetupIds..removeWhere((id) => !setupIds.contains(id)))
+        : quickPickSetupIds(_view.quickPick, setups);
     final selectedSetups = setups.where((s) => selectedSetupIds.contains(s.id)).toList();
     final hasDanglingValues = activeColumns.any(
       (column) => setups.any((setup) => _rawValue(setup, column) != null && isDangling(setup, column)),
@@ -269,7 +267,7 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
     );
     String columnLabel(TableColumn column) => _columnLabel(column, componentAdjustments, personAdjustments);
     final showsChart = setups.isNotEmpty && activeColumns.isNotEmpty;
-    final shownChart = _chartType.shown(hasHistogram: appSettings.enableStrava);
+    final shownChart = _view.chartType.shown(hasHistogram: appSettings.enableStrava);
 
     return Scaffold(
       appBar: AppBar(
@@ -304,8 +302,8 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
             children: [
               if (showsChart) ...[
                 SetupChartSwitcher(
-                  selected: _chartType,
-                  onSelected: (type) => setState(() => _chartType = type),
+                  selected: _view.chartType,
+                  onSelected: (type) => setState(() => _view.chartType = type),
                   line: (context) => Semantics(
                     container: true,
                     identifier: AutomationIds.componentDetailsLineChart,
@@ -314,12 +312,12 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                       setups: setups,
                       selectedSetups: selectedSetups,
                       showDateAxisLabels: showDateAxisLabels,
-                      selectedLineChartColumn: _selectedLineChartColumn,
+                      selectedLineChartColumn: _view.selectedLineChartColumn,
                       valueFor: _rawValue,
                       adjustmentFor: adjustmentFor,
                       columnLabel: columnLabel,
                       onSelectedColumnChanged: (column) {
-                        setState(() => _selectedLineChartColumn = column);
+                        setState(() => _view.selectedLineChartColumn = column);
                       },
                       onColumnRemoved: _removeColumn,
                     ),
@@ -358,7 +356,7 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                                   hasAnyActivity: hasAnyActivity,
                                   activityCountsLoaded: setupActivityCountsLoaded,
                                   activityCountsFailed: setupActivityCountsFailed,
-                                  selectedHistogramColumn: _selectedHistogramColumn,
+                                  selectedHistogramColumn: _view.selectedHistogramColumn,
                                   valueFor: _rawValue,
                                   currentValueFor: (column) => switch (column) {
                                     // Not mounted (uninstalled, archived, deleted): no current value to show.
@@ -381,7 +379,7 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                                       : null,
                                   columnLabel: columnLabel,
                                   onSelectedColumnChanged: (column) {
-                                    setState(() => _selectedHistogramColumn = column);
+                                    setState(() => _view.selectedHistogramColumn = column);
                                   },
                                   onColumnRemoved: _removeColumn,
                                 ),
@@ -410,7 +408,7 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                                 avatar: const Icon(Icons.view_column_outlined),
                                 showCheckmark: false,
                                 label: Text(l10n.columnsLabel),
-                                selected: _columns.any((c) => c.active),
+                                selected: _view.columns.any((c) => c.active),
                                 onSelected: (bool newValue) async {
                                   await showColumnFilterSheet(
                                     context: context,
@@ -426,10 +424,10 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                             if (showsChart && shownChart != SetupChartType.histogram) ...[
                               const SizedBox(height: 24, child: VerticalDivider(width: 12)),
                               SetupQuickPickChip(
-                                selected: _quickPick,
+                                selected: _view.quickPick,
                                 hasSelection: selectedSetupIds.isNotEmpty,
                                 offered: offeredPicks,
-                                onSelected: (pick) => setState(() => _quickPick = pick),
+                                onSelected: (pick) => setState(() => _view.quickPick = pick),
                               ),
                             ],
                           ],
@@ -458,8 +456,8 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                         activeColumns: activeColumns,
                         setups: setups,
                         selectedSetupIds: selectedSetupIds,
-                        sortAscending: _sortAscending,
-                        sortColumn: _sortColumn,
+                        sortAscending: _view.sortAscending,
+                        sortColumn: _view.sortColumn,
                         bikes: bikes,
                         testSessions: appRepository.testSessions,
                         setupHistory: appRepository.setupHistory,
@@ -469,8 +467,8 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                         columnLabel: columnLabel,
                         onSort: (column, ascending) {
                           setState(() {
-                            _sortAscending = ascending;
-                            _sortColumn = column;
+                            _view.sortAscending = ascending;
+                            _view.sortColumn = column;
                           });
                         },
                         onColumnRemoved: _removeColumn,

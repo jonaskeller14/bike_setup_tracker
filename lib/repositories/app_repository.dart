@@ -53,6 +53,7 @@ import '../services/trash_cleanup_service.dart';
 import '../utils/adjustment_value_type_check.dart';
 import 'filter_controller.dart';
 import 'filtered_view.dart';
+import 'session_store.dart';
 import 'strava_paging_controller.dart';
 
 enum _DataInput { setups, bikes, persons, components, testSessions, feedbacks, taskRules }
@@ -603,6 +604,7 @@ class AppRepository extends ChangeNotifier {
   // ---------------------------------------------------------------------------
 
   late final FilterController filters;
+  final SessionStore session = SessionStore(); // UI state for the app session, never persisted.
   void Function()? onFiltersChanged;
   Set<String> _setupTags = {};
   Set<String> _testSessionNames = {};

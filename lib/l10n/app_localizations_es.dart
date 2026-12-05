@@ -2522,17 +2522,57 @@ class AppLocalizationsEs extends AppLocalizations {
   String get bikeDetailsNotFoundSubtitle => 'Esta bici se ha eliminado o ya no está disponible.';
 
   @override
-  String get bikeDetailsNoRider => 'No hay ningún rider vinculado a esta bici.';
-
-  @override
   String get bikeDetailsNoStravaGear => 'No hay ningún equipo de Strava vinculado a esta bici.';
 
   @override
   String get bikeDetailsStravaGearNotFound => 'EQUIPO DE STRAVA NO ENCONTRADO';
 
   @override
-  String bikeDetailsComponentsTitle(int count) {
-    return 'Componentes ($count)';
+  String get detailsComponentsTitle => 'Componentes';
+
+  @override
+  String detailsInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count montados',
+      one: '1 montado',
+      zero: 'Ninguno montado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vencidas',
+      one: '1 vencida',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pendientes',
+      one: '1 pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksUpcoming(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count próximas',
+      one: '1 próxima',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2621,9 +2661,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get componentDetailsHistory => 'Historial';
 
   @override
-  String componentDetailsSubcomponentsTitle(int count) {
-    return 'Subcomponentes ($count)';
-  }
+  String get detailsSubcomponentsTitle => 'Subcomponentes';
 
   @override
   String get componentDetailsNoSubcomponentsSubtitle => 'Monta un componente sobre este componente';

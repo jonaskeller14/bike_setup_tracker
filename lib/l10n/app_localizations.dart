@@ -4531,12 +4531,6 @@ abstract class AppLocalizations {
   /// **'This bike was deleted or is no longer available.'**
   String get bikeDetailsNotFoundSubtitle;
 
-  /// Row on the bike details page when the bike has no rider.
-  ///
-  /// In en, this message translates to:
-  /// **'No rider linked to this bike.'**
-  String get bikeDetailsNoRider;
-
   /// Row on the bike details page when the bike has no Strava gear.
   ///
   /// In en, this message translates to:
@@ -4549,11 +4543,35 @@ abstract class AppLocalizations {
   /// **'STRAVA GEAR NOT FOUND'**
   String get bikeDetailsStravaGearNotFound;
 
-  /// Title of the expandable components section of the bike details. {count} is the number of components.
+  /// Title of the tile on the bike overview that opens the list of its components, and of that page.
   ///
   /// In en, this message translates to:
-  /// **'Components ({count})'**
-  String bikeDetailsComponentsTitle(int count);
+  /// **'Components'**
+  String get detailsComponentsTitle;
+
+  /// Subtitle of the components / subcomponents tile on a details overview. {count} is the number of components installed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None installed} other{{count} installed}}'**
+  String detailsInstalledCount(int count);
+
+  /// Part of the open tasks tile subtitle on a details overview, joined with " · ". {count} is the number of overdue tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} overdue}}'**
+  String detailsTasksOverdue(int count);
+
+  /// Part of the open tasks tile subtitle on a details overview, joined with " · ". {count} is the number of due tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} due}}'**
+  String detailsTasksDue(int count);
+
+  /// Open tasks tile subtitle on a details overview when no task is due or overdue. {count} is the number of upcoming tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} upcoming}}'**
+  String detailsTasksUpcoming(int count);
 
   /// Title of the empty state of the components section of the bike details.
   ///
@@ -4705,17 +4723,17 @@ abstract class AppLocalizations {
   /// **'This component was deleted or is no longer available.'**
   String get componentDetailsNotFoundSubtitle;
 
-  /// Title of the expandable installation history section of the component details.
+  /// Title of the tile on the component overview that opens its installation history, and of that page.
   ///
   /// In en, this message translates to:
   /// **'History'**
   String get componentDetailsHistory;
 
-  /// Title of the expandable subcomponents section of the component details. {count} is the number of subcomponents.
+  /// Title of the tile on the component overview that opens the list of its subcomponents, and of that page.
   ///
   /// In en, this message translates to:
-  /// **'Subcomponents ({count})'**
-  String componentDetailsSubcomponentsTitle(int count);
+  /// **'Subcomponents'**
+  String get detailsSubcomponentsTitle;
 
   /// Subtitle of the empty state of the subcomponents section.
   ///

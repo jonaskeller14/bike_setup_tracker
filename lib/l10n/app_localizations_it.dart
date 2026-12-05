@@ -2522,17 +2522,55 @@ class AppLocalizationsIt extends AppLocalizations {
   String get bikeDetailsNotFoundSubtitle => 'Questa bici è stata eliminata o non è più disponibile.';
 
   @override
-  String get bikeDetailsNoRider => 'Nessun rider collegato a questa bici.';
-
-  @override
   String get bikeDetailsNoStravaGear => 'Nessuna attrezzatura Strava collegata a questa bici.';
 
   @override
   String get bikeDetailsStravaGearNotFound => 'ATTREZZATURA STRAVA NON TROVATA';
 
   @override
-  String bikeDetailsComponentsTitle(int count) {
-    return 'Componenti ($count)';
+  String get detailsComponentsTitle => 'Componenti';
+
+  @override
+  String detailsInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count montati',
+      one: '1 montato',
+      zero: 'Nessuno montato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count scaduti',
+      one: '1 scaduto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in scadenza',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksUpcoming(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count in arrivo',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2622,9 +2660,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get componentDetailsHistory => 'Cronologia';
 
   @override
-  String componentDetailsSubcomponentsTitle(int count) {
-    return 'Sottocomponenti ($count)';
-  }
+  String get detailsSubcomponentsTitle => 'Sottocomponenti';
 
   @override
   String get componentDetailsNoSubcomponentsSubtitle => 'Monta un componente su questo componente';

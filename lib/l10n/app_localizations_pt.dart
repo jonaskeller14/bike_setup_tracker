@@ -2522,17 +2522,57 @@ class AppLocalizationsPt extends AppLocalizations {
   String get bikeDetailsNotFoundSubtitle => 'Esta bike foi excluída ou não está mais disponível.';
 
   @override
-  String get bikeDetailsNoRider => 'Nenhum rider vinculado a esta bike.';
-
-  @override
   String get bikeDetailsNoStravaGear => 'Nenhum equipamento do Strava vinculado a esta bike.';
 
   @override
   String get bikeDetailsStravaGearNotFound => 'EQUIPAMENTO DO STRAVA NÃO ENCONTRADO';
 
   @override
-  String bikeDetailsComponentsTitle(int count) {
-    return 'Componentes ($count)';
+  String get detailsComponentsTitle => 'Componentes';
+
+  @override
+  String detailsInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count montados',
+      one: '1 montado',
+      zero: 'Nenhum montado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count atrasadas',
+      one: '1 atrasada',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pendentes',
+      one: '1 pendente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksUpcoming(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count próximas',
+      one: '1 próxima',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2622,9 +2662,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get componentDetailsHistory => 'Histórico';
 
   @override
-  String componentDetailsSubcomponentsTitle(int count) {
-    return 'Subcomponentes ($count)';
-  }
+  String get detailsSubcomponentsTitle => 'Subcomponentes';
 
   @override
   String get componentDetailsNoSubcomponentsSubtitle => 'Monte um componente neste componente';

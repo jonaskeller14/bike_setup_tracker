@@ -3208,10 +3208,6 @@
   "@bikeDetailsNotFoundSubtitle": {
     "description": "Subtitle of the bike details page when the bike no longer exists."
   },
-  "bikeDetailsNoRider": "No rider linked to this bike.",
-  "@bikeDetailsNoRider": {
-    "description": "Row on the bike details page when the bike has no rider."
-  },
   "bikeDetailsNoStravaGear": "No Strava Gear linked to this bike.",
   "@bikeDetailsNoStravaGear": {
     "description": "Row on the bike details page when the bike has no Strava gear."
@@ -3220,9 +3216,40 @@
   "@bikeDetailsStravaGearNotFound": {
     "description": "Shown in red on the bike details page when the linked Strava gear no longer exists."
   },
-  "bikeDetailsComponentsTitle": "Components ({count})",
-  "@bikeDetailsComponentsTitle": {
-    "description": "Title of the expandable components section of the bike details. {count} is the number of components.",
+  "detailsComponentsTitle": "Components",
+  "@detailsComponentsTitle": {
+    "description": "Title of the tile on the bike overview that opens the list of its components, and of that page."
+  },
+  "detailsInstalledCount": "{count, plural, =0{None installed} other{{count} installed}}",
+  "@detailsInstalledCount": {
+    "description": "Subtitle of the components / subcomponents tile on a details overview. {count} is the number of components installed.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsTasksOverdue": "{count, plural, other{{count} overdue}}",
+  "@detailsTasksOverdue": {
+    "description": "Part of the open tasks tile subtitle on a details overview, joined with \" · \". {count} is the number of overdue tasks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsTasksDue": "{count, plural, other{{count} due}}",
+  "@detailsTasksDue": {
+    "description": "Part of the open tasks tile subtitle on a details overview, joined with \" · \". {count} is the number of due tasks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsTasksUpcoming": "{count, plural, other{{count} upcoming}}",
+  "@detailsTasksUpcoming": {
+    "description": "Open tasks tile subtitle on a details overview when no task is due or overdue. {count} is the number of upcoming tasks.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -3336,16 +3363,11 @@
   },
   "componentDetailsHistory": "History",
   "@componentDetailsHistory": {
-    "description": "Title of the expandable installation history section of the component details."
+    "description": "Title of the tile on the component overview that opens its installation history, and of that page."
   },
-  "componentDetailsSubcomponentsTitle": "Subcomponents ({count})",
-  "@componentDetailsSubcomponentsTitle": {
-    "description": "Title of the expandable subcomponents section of the component details. {count} is the number of subcomponents.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "detailsSubcomponentsTitle": "Subcomponents",
+  "@detailsSubcomponentsTitle": {
+    "description": "Title of the tile on the component overview that opens the list of its subcomponents, and of that page."
   },
   "componentDetailsNoSubcomponentsSubtitle": "Install a component on this component",
   "@componentDetailsNoSubcomponentsSubtitle": {

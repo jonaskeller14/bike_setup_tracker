@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
+import '../../models/bike.dart';
 import '../../models/component/component.dart';
+import '../../models/component/component_ancestor.dart';
 import '../../models/component/installation.dart';
 import '../../repositories/app_repository.dart';
 import '../../services/subscription_service.dart';
@@ -11,16 +13,18 @@ import '../../utils/automation_ids.dart';
 import '../../utils/component_actions.dart';
 import '../../utils/installation_timeline_validation.dart';
 import '../../widgets/attachment_row.dart';
-import '../../widgets/details_navigation_tile.dart';
+import '../../widgets/component_ancestor_display.dart';
+import '../../widgets/details_info_card.dart';
+import '../../widgets/details_tile_grid.dart';
 import '../../widgets/display_data/component_stats_card.dart';
-import '../../widgets/display_installation_timeline.dart';
 import '../../widgets/empty_state_placeholder.dart';
-import '../../widgets/empty_state_placeholder2.dart';
-import '../../widgets/items/component_list_card.dart';
 import '../../widgets/notes_text.dart';
 import '../../widgets/open_tasks_tile.dart';
 import '../../widgets/sheets/set_initial_stats.dart';
+import 'bike_details_page.dart';
 import 'component_analysis_page.dart';
+import 'component_history_page.dart';
+import 'mounted_components_page.dart';
 
 class ComponentDetailsPage extends StatefulWidget {
   final String componentId;
@@ -53,11 +57,36 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
     final descendants = appRepository.affectedDescendants(component.id);
     final initialStats = initialStatsSummary(component.initialStats, appSettings, l10n);
     final attachments = component.attachments;
+    final showStrava = appSettings.enableStrava && subscriptionService.hasStravaEntitlement;
 
     final bikes = appRepository.bikes;
     final analysisSetupCount = appRepository.view.setups.values
         .where((s) => component.adjustments.any((adj) => s.bikeAdjustmentValues.containsKey(adj.id)))
         .length;
+    final showHistory = shouldUseInstallationTimeline(
+          featureEnabled: appSettings.enableInstallationTimeline,
+          installations: component.installations,
+        ) ||
+        appRepository.taskEntries.values.any((te) => te.association.componentId == widget.componentId);
+
+    final infoRows = [
+      for (final ancestor in appRepository.componentHierarchy.currentAncestors(component.id))
+        _ancestorTile(context, ancestor, bikes),
+      if (component.notes != null)
+        ListTile(
+          leading: const Icon(Icons.notes),
+          titleAlignment: ListTileTitleAlignment.titleHeight,
+          title: NotesText(component.notes!, maxLines: 10),
+          dense: true,
+        ),
+      if (initialStats != null)
+        ListTile(
+          leading: const Icon(Icons.start),
+          title: Text(l10n.initialStatsChip(initialStats)),
+          dense: true,
+        ),
+      if (attachments.isNotEmpty) AttachmentRow(attachments: attachments),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -86,138 +115,64 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (appSettings.enableStrava && subscriptionService.hasStravaEntitlement) ...[
-                ComponentStatsCard(componentStats: appRepository.componentStatsOf(component.id)),
-                const Divider(height: 1),
-              ],
-
-              if (component.notes != null)
-                ListTile(
-                  leading: const Icon(Icons.notes),
-                  titleAlignment: ListTileTitleAlignment.titleHeight,
-                  title: NotesText(component.notes!, maxLines: 10),
-                  dense: true,
-                ),
-
-              if (initialStats != null)
-                ListTile(
-                  leading: const Icon(Icons.start),
-                  title: Text(l10n.initialStatsChip(initialStats)),
-                  dense: true,
-                ),
-
-              if (attachments.isNotEmpty) AttachmentRow(attachments: attachments),
-
-              if (component.notes != null || initialStats != null || attachments.isNotEmpty) const Divider(height: 1),
-
-              if (shouldUseInstallationTimeline(
-                featureEnabled: appSettings.enableInstallationTimeline,
-                installations: component.installations,
-              ) || appRepository.taskEntries.values.any((te) => te.association.componentId == widget.componentId)) ...[
-                ExpansionTile(
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  title: Text(
-                    l10n.componentDetailsHistory,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  leading: const Icon(Icons.history),
-                  childrenPadding: const EdgeInsets.only(left: 20, right: 16),
+              if (showStrava) ComponentStatsCard(componentStats: appRepository.componentStatsOf(component.id)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, showStrava ? 0 : 16, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 16,
                   children: [
-                    DisplayInstallationTimeline(
-                      component: component,
-                      bikes: bikes,
-                      components: appRepository.components,
-                      hierarchy: appRepository.componentHierarchy,
-                      taskEntries: appRepository.taskEntries.values.where(
-                        (entry) => entry.association.componentId == component.id,
-                      ),
+                    if (infoRows.isNotEmpty) DetailsInfoCard(rows: infoRows),
+                    DetailsTileGrid(
+                      tiles: [
+                        if (appSettings.enableTask) OpenTasksTile.component(componentId: widget.componentId),
+                        if (appSettings.enableInstallOnComponent &&
+                            (descendants.isNotEmpty || component.latestInstallation is! ComponentInstallation))
+                          DetailsTile(
+                            icon: const Icon(Component.iconData),
+                            title: l10n.detailsSubcomponentsTitle,
+                            subtitle: l10n.detailsInstalledCount(descendants.length),
+                            pageBuilder: (_) => MountedComponentsPage.component(componentId: widget.componentId),
+                          ),
+                        DetailsTile(
+                          automationId: AutomationIds.componentDetailsAnalysis,
+                          icon: const Icon(Icons.insights_rounded),
+                          title: l10n.analysisTitle,
+                          subtitle: l10n.analysisSetupsCount(analysisSetupCount),
+                          pageBuilder: (_) => ComponentAnalysisPage(componentId: widget.componentId),
+                        ),
+                        if (showHistory)
+                          DetailsTile(
+                            icon: const Icon(Icons.history),
+                            title: l10n.componentDetailsHistory,
+                            pageBuilder: (_) => ComponentHistoryPage(componentId: widget.componentId),
+                          ),
+                      ],
                     ),
                   ],
-                ),
-                const Divider(height: 1),
-              ],
-
-              if (appSettings.enableTask) ...[
-                OpenTasksTile.component(componentId: widget.componentId),
-                const Divider(height: 1),
-              ],
-
-              if (appSettings.enableInstallOnComponent && (descendants.isNotEmpty || component.latestInstallation is! ComponentInstallation)) ...[
-                ExpansionTile(
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  leading: const Icon(Component.iconData),
-                  title: Text(
-                    l10n.componentDetailsSubcomponentsTitle(descendants.length),
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  childrenPadding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
-                  children: [
-                    if (descendants.isEmpty) ...[
-                      EmptyStatePlaceholder2(
-                        iconData: Component.iconData,
-                        title: l10n.noComponentsTitle,
-                        subtitle: l10n.componentDetailsNoSubcomponentsSubtitle,
-                        onTap: () => ComponentActions.addComponent(
-                            context,
-                            initialInstallations: [Installation.componentSinceBeginning(parentComponentId: component.id)],
-                          ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () => ComponentActions.addComponent(
-                            context,
-                            initialInstallations: [Installation.componentSinceBeginning(parentComponentId: component.id)],
-                          ),
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.addComponent),
-                        ),
-                      ),
-                    ] else ...[
-                      ...descendants.map(
-                        (descendant) => ComponentListCard(
-                          component: descendant,
-                          showCurrentAdjustmentValues: false,
-                        ),
-                      ),
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: () => ComponentActions.addComponent(
-                            context,
-                            initialInstallations: [Installation.componentSinceBeginning(parentComponentId: component.id)],
-                          ),
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.addComponent),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const Divider(height: 1),
-              ],
-
-              Semantics(
-                container: true,
-                identifier: AutomationIds.componentDetailsAnalysis,
-                child: DetailsNavigationTile(
-                  icon: Icons.insights_rounded,
-                  title: l10n.analysisTitle,
-                  subtitle: l10n.analysisSetupsCount(analysisSetupCount),
-                  pageBuilder: (_) => ComponentAnalysisPage(componentId: widget.componentId),
                 ),
               ),
-              const Divider(height: 1),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _ancestorTile(BuildContext context, ComponentAncestor ancestor, Map<String, Bike> bikes) {
+    final missing = ancestor.isMissing(bikes);
+    final color = missing ? Theme.of(context).colorScheme.error : null;
+    final WidgetBuilder? page = switch (ancestor) {
+      BikeAncestor(:final bikeId) when !missing => (_) => BikeDetailsPage(bikeId: bikeId),
+      ParentComponentAncestor(:final component) => (_) => ComponentDetailsPage(componentId: component.id),
+      _ => null,
+    };
+    return ListTile(
+      leading: Icon(ancestor.iconData, color: color),
+      title: Text(ancestor.label(bikes, context.l10n), style: TextStyle(color: color)),
+      trailing: page == null ? null : const Icon(Icons.chevron_right),
+      onTap: page == null ? null : () => Navigator.push(context, MaterialPageRoute<void>(builder: page)),
+      dense: true,
     );
   }
 }

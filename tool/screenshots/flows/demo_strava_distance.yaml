@@ -39,6 +39,8 @@ appId: ${APP_ID}
     env:
       MS: 2000
 
+# Back from the open tasks page, then from the chain's details page.
+- runFlow: _back.yaml
 - runFlow: _back.yaml
 - tapOn:
     id: nav.tasks

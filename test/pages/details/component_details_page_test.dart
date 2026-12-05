@@ -7,13 +7,17 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
+import 'package:bike_setup_tracker/pages/details/bike_details_page.dart';
 import 'package:bike_setup_tracker/pages/details/component_analysis_page.dart';
 import 'package:bike_setup_tracker/pages/details/component_details_page.dart';
+import 'package:bike_setup_tracker/pages/details/component_history_page.dart';
+import 'package:bike_setup_tracker/pages/details/mounted_components_page.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/setup_activity_analysis_service.dart';
 import 'package:bike_setup_tracker/services/subscription_service.dart';
 import 'package:bike_setup_tracker/theme.dart';
 import 'package:bike_setup_tracker/utils/automation_ids.dart';
+import 'package:bike_setup_tracker/widgets/details_tile_grid.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_table.dart';
 import 'package:bike_setup_tracker/widgets/display_installation_timeline.dart';
 import 'package:flutter/material.dart';
@@ -149,9 +153,10 @@ void main() {
       ]);
     });
 
-    expect(find.text('History'), findsOneWidget);
-    await tester.tap(find.text('History'));
+    expect(find.byType(DisplayInstallationTimeline), findsNothing);
+    await tester.tap(find.widgetWithText(DetailsTile, 'History'));
     await tester.pumpAndSettle();
+    expect(find.byType(ComponentHistoryPage), findsOneWidget);
     expect(find.byType(DisplayInstallationTimeline), findsOneWidget);
   });
 
@@ -177,7 +182,7 @@ void main() {
       ]);
     });
 
-    final tile = find.widgetWithText(ListTile, 'Analysis');
+    final tile = find.widgetWithText(DetailsTile, 'Analysis');
     expect(tile, findsOneWidget);
     expect(find.descendant(of: tile, matching: find.text('2 setups')), findsOneWidget);
     expect(find.descendant(of: tile, matching: find.textContaining('2024')), findsNothing);
@@ -235,7 +240,79 @@ void main() {
       ]);
     });
 
-    expect(find.widgetWithText(ListTile, 'Analysis'), findsOneWidget);
+    expect(find.widgetWithText(DetailsTile, 'Analysis'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shows where it is mounted, and the bike row opens that bike', (WidgetTester tester) async {
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addComponents([
+        Component(
+          id: 'wheel',
+          name: 'Test Wheel',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.wheelFront,
+        ),
+        Component(
+          id: 'comp1',
+          name: 'Test Tire',
+          installations: [Installation.componentSinceBeginning(parentComponentId: 'wheel')],
+          componentType: ComponentType.tire,
+        ),
+      ]);
+    });
+    expect(find.widgetWithText(ListTile, 'Test Wheel'), findsOneWidget);
+    final bikeRow = find.widgetWithText(ListTile, 'Test Bike');
+    expect(bikeRow, findsOneWidget);
+
+    await tester.tap(bikeRow);
+    await tester.pumpAndSettle();
+    expect(find.byType(BikeDetailsPage), findsOneWidget);
+  });
+
+  testWidgets('says when it is not installed', (WidgetTester tester) async {
+    await pumpPageWith(tester, () async {
+      await appRepository.addComponents([
+        Component(id: 'comp1', name: 'Spare Fork', installations: const [], componentType: ComponentType.fork),
+      ]);
+    });
+    final row = find.widgetWithText(ListTile, 'Not installed');
+    expect(row, findsOneWidget);
+    expect(tester.widget<ListTile>(row).onTap, isNull);
+  });
+
+  testWidgets('shows the Subcomponents tile only with the flag on, and it opens the list', (
+    WidgetTester tester,
+  ) async {
+    appSettings.enableInstallOnComponent = false;
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Wheel',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.wheelFront,
+        ),
+        Component(
+          id: 'tire',
+          name: 'Test Tire',
+          installations: [Installation.componentSinceBeginning(parentComponentId: 'comp1')],
+          componentType: ComponentType.tire,
+        ),
+      ]);
+    });
+    final tile = find.widgetWithText(DetailsTile, 'Subcomponents');
+    expect(tile, findsNothing);
+
+    appSettings.enableInstallOnComponent = true;
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: tile, matching: find.text('1 installed')), findsOneWidget);
+
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(MountedComponentsPage), findsOneWidget);
+    expect(find.text('Test Tire'), findsOneWidget);
   });
 }

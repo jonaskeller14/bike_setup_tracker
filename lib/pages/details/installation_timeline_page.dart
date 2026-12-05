@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
+import '../../models/bike.dart';
 import '../../repositories/app_repository.dart';
 import '../../widgets/empty_state_placeholder.dart';
 import '../../widgets/installation_timeline_table.dart';
@@ -36,6 +37,7 @@ class InstallationTimelinePage extends StatelessWidget {
         title: AppBarSubtitleTitle(
           title: l10n.installationTimelineTitle,
           subtitle: bike.name,
+          subtitleIcon: Bike.iconData,
         ),
         actions: [AppBarInfoAction(info: l10n.timelineTableInfo)],
       ),

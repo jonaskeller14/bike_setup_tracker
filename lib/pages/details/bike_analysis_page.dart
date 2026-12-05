@@ -447,7 +447,8 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
         StickySection(
           header: ColoredBox(
             color: Theme.of(context).colorScheme.surface,
-            child: Padding(
+            child: Container(
+              width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

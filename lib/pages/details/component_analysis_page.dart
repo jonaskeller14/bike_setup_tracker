@@ -393,7 +393,8 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                   identifier: AutomationIds.componentDetailsAdjustmentHistory,
                   child: ColoredBox(
                     color: Theme.of(context).colorScheme.surface,
-                    child: Padding(
+                    child: Container(
+                      width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: SingleChildScrollView(
                         scrollDirection: Axis.horizontal,

@@ -2574,6 +2574,22 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String detailsHistoryLastEntry(String date) {
+    return 'Ultimo: $date';
+  }
+
+  @override
+  String detailsTimelineLastChange(String date) {
+    return 'Modifica: $date';
+  }
+
+  @override
+  String get detailsTimelineNoChanges => 'Nessuna modifica';
+
+  @override
+  String get detailsNoHistory => 'Nessuna cronologia';
+
+  @override
   String get noComponentsTitle => 'Ancora nessun componente';
 
   @override
@@ -2606,19 +2622,23 @@ class AppLocalizationsIt extends AppLocalizations {
   String get noSetupsTitle => 'Ancora nessun setup';
 
   @override
-  String get bikeDetailsNoSetupsSubtitle => 'Nessun setup fa riferimento a questa bici';
+  String get bikeDetailsNoSetupsSubtitle =>
+      'Registra un setup per questa bici per confrontarne le regolazioni nel tempo.';
 
   @override
-  String get bikeDetailsFilterEmptyTitle => 'Nessun risultato per questo filtro';
+  String get analysisFilterEmptyTitle => 'Nessun risultato per questo filtro';
 
   @override
-  String get bikeDetailsFilterEmptySubtitle => 'I tuoi filtri nascondono tutti i setup.';
+  String get analysisFilterEmptySubtitle => 'I tuoi filtri nascondono tutti i setup.';
 
   @override
   String get tableNoColumnsTitle => 'Nessuna colonna';
 
   @override
   String get tableNoColumnsSubtitle => 'Seleziona una colonna per mostrare la tabella';
+
+  @override
+  String get tableNoColumnsAction => 'Ripristina colonne';
 
   @override
   String get chartLineTitle => 'Grafico a linee';
@@ -2670,10 +2690,15 @@ class AppLocalizationsIt extends AppLocalizations {
       '• Aggiungi o rimuovi colonne con il pulsante Colonne.\n• Tieni premuta l’intestazione di una colonna per rimuoverla.\n• Tocca l’intestazione di una colonna per ordinare.\n• Usa il pulsante dei filtri per restringere per bici o tag.\n• Seleziona delle righe, o usa i chip sopra la tabella, per confrontare i setup nel grafico qui sopra.';
 
   @override
-  String get componentDetailsNoAdjustmentsTitle => 'Nessuna regolazione';
+  String get componentDetailsNoAdjustmentsTitle => 'Ancora nessuna regolazione';
 
   @override
-  String get componentDetailsNoAdjustmentsSubtitle => 'Per questo componente non è definita alcuna regolazione';
+  String get componentDetailsNoAdjustmentsSubtitle =>
+      'Aggiungi le regolazioni che modifichi, come il ritorno o la pressione, per seguirle nei tuoi setup.';
+
+  @override
+  String get componentDetailsNoSetupsSubtitle =>
+      'Registra un setup con le regolazioni di questo componente per vederne qui la cronologia.';
 
   @override
   String get componentDetailsLineChartInfo =>

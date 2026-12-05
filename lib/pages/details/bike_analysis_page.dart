@@ -169,6 +169,9 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
     });
   }
 
+  /// The next build recreates every column with its default 'active' state.
+  void _resetColumns() => setState(() => _view.columns = {});
+
   /// Ticking rows by hand switches to the offered pick that selects exactly the
   /// ticked rows, or to a custom selection when none does.
   void _changeSelection(
@@ -361,15 +364,15 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
     final Widget? emptyState;
     if (bikeSetups.isEmpty) {
       emptyState = EmptyStatePlaceholder(
-        icon: Icons.history_rounded,
+        icon: Setup.iconData,
         title: l10n.noSetupsTitle,
         subtitle: l10n.bikeDetailsNoSetupsSubtitle,
       );
     } else if (setups.isEmpty) {
       emptyState = EmptyStatePlaceholder(
         icon: Icons.filter_alt_off,
-        title: l10n.bikeDetailsFilterEmptyTitle,
-        subtitle: l10n.bikeDetailsFilterEmptySubtitle,
+        title: l10n.analysisFilterEmptyTitle,
+        subtitle: l10n.analysisFilterEmptySubtitle,
         actionLabel: l10n.clearFilters,
         actionIcon: Icons.filter_alt_off,
         onAction: () => FilterActions.clear(context, FilterSheetChip.bikeDetailsPage.sections),
@@ -379,6 +382,9 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
         icon: Icons.view_column_outlined,
         title: l10n.tableNoColumnsTitle,
         subtitle: l10n.tableNoColumnsSubtitle,
+        actionLabel: l10n.tableNoColumnsAction,
+        actionIcon: Icons.restart_alt,
+        onAction: _resetColumns,
       );
     } else {
       emptyState = null;

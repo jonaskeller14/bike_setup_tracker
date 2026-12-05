@@ -1,4 +1,6 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/l10n.dart';
@@ -7,6 +9,7 @@ import '../../models/bike.dart';
 import '../../models/component/component.dart';
 import '../../models/component/component_ancestor.dart';
 import '../../models/component/installation.dart';
+import '../../models/task/task_entry.dart';
 import '../../repositories/app_repository.dart';
 import '../../services/subscription_service.dart';
 import '../../utils/automation_ids.dart';
@@ -63,11 +66,14 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
     final analysisSetupCount = appRepository.view.setups.values
         .where((s) => component.adjustments.any((adj) => s.bikeAdjustmentValues.containsKey(adj.id)))
         .length;
+    final taskEntries = appRepository.taskEntries.values
+        .where((te) => te.association.componentId == widget.componentId)
+        .toList();
     final showHistory = shouldUseInstallationTimeline(
           featureEnabled: appSettings.enableInstallationTimeline,
           installations: component.installations,
         ) ||
-        appRepository.taskEntries.values.any((te) => te.association.componentId == widget.componentId);
+        taskEntries.isNotEmpty;
 
     final infoRows = [
       for (final ancestor in appRepository.componentHierarchy.currentAncestors(component.id))
@@ -145,6 +151,7 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
                           DetailsTile(
                             icon: const Icon(Icons.history),
                             title: l10n.componentDetailsHistory,
+                            subtitle: _historySummary(l10n, appRepository, appSettings, component, taskEntries),
                             pageBuilder: (_) => ComponentHistoryPage(componentId: widget.componentId),
                           ),
                       ],
@@ -157,6 +164,25 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
         ),
       ),
     );
+  }
+
+  /// The date of the newest entry on [ComponentHistoryPage].
+  String _historySummary(
+    AppLocalizations l10n,
+    AppRepository appRepository,
+    AppSettings appSettings,
+    Component component,
+    List<TaskEntry> taskEntries,
+  ) {
+    final latest = [
+      for (final i in component.installations) (utc: i.dateTimeUTC, local: i.dateTimeLocal),
+      for (final change in appRepository.componentHierarchy.inheritedRootChanges(component.id))
+        (utc: change.cause.dateTimeUTC, local: change.cause.dateTimeLocal),
+      for (final entry in taskEntries) (utc: entry.dateTimeUTC, local: entry.dateTimeLocal),
+    ].sortedBy((date) => date.utc).lastOrNull;
+    if (latest == null) return l10n.detailsNoHistory;
+    if (latest.utc.millisecondsSinceEpoch == 0) return l10n.timelineFromBeginning;
+    return l10n.detailsHistoryLastEntry(DateFormat(appSettings.dateFormat, l10n.localeName).format(latest.local));
   }
 
   Widget _ancestorTile(BuildContext context, ComponentAncestor ancestor, Map<String, Bike> bikes) {

@@ -3256,6 +3256,32 @@
       }
     }
   },
+  "detailsHistoryLastEntry": "Last: {date}",
+  "@detailsHistoryLastEntry": {
+    "description": "Subtitle of the History tile on the component overview. {date} is the date of the newest installation change or completed task.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsTimelineLastChange": "Changed {date}",
+  "@detailsTimelineLastChange": {
+    "description": "Subtitle of the Installation Timeline tile on the bike overview. {date} is the date of the newest installation change on this bike.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsTimelineNoChanges": "No changes yet",
+  "@detailsTimelineNoChanges": {
+    "description": "Subtitle of the Installation Timeline tile on the bike overview when nothing changed since the initial setup."
+  },
+  "detailsNoHistory": "No history yet",
+  "@detailsNoHistory": {
+    "description": "Subtitle of the Installation Timeline and History tiles on the bike and component overviews when there is nothing to show yet."
+  },
   "noComponentsTitle": "No components yet",
   "@noComponentsTitle": {
     "description": "Title of the empty state of the components section of the bike details."
@@ -3297,16 +3323,16 @@
   "@noSetupsTitle": {
     "description": "Title of the empty state of the setup history when the bike has no setups."
   },
-  "bikeDetailsNoSetupsSubtitle": "No setups reference this bike",
+  "bikeDetailsNoSetupsSubtitle": "Record a setup for this bike to compare its settings over time.",
   "@bikeDetailsNoSetupsSubtitle": {
     "description": "Subtitle of the empty state of the setup history when the bike has no setups."
   },
-  "bikeDetailsFilterEmptyTitle": "Nothing matches this filter",
-  "@bikeDetailsFilterEmptyTitle": {
+  "analysisFilterEmptyTitle": "Nothing matches this filter",
+  "@analysisFilterEmptyTitle": {
     "description": "Title of the empty state of the setup history while the filters hide every setup."
   },
-  "bikeDetailsFilterEmptySubtitle": "Your filters are hiding all setups.",
-  "@bikeDetailsFilterEmptySubtitle": {
+  "analysisFilterEmptySubtitle": "Your filters are hiding all setups.",
+  "@analysisFilterEmptySubtitle": {
     "description": "Subtitle of the empty state of the setup history while the filters hide every setup."
   },
   "tableNoColumnsTitle": "No columns",
@@ -3316,6 +3342,10 @@
   "tableNoColumnsSubtitle": "Select a column to display the table",
   "@tableNoColumnsSubtitle": {
     "description": "Subtitle of the empty state of the setup history when every column is hidden."
+  },
+  "tableNoColumnsAction": "Reset columns",
+  "@tableNoColumnsAction": {
+    "description": "Button of the empty state of the setup history when every column is hidden; restores the default columns."
   },
   "chartLineTitle": "Line Chart",
   "@chartLineTitle": {
@@ -3377,13 +3407,17 @@
   "@componentDetailsAdjustmentHistoryInfo": {
     "description": "Info text of the adjustment history section on the component details."
   },
-  "componentDetailsNoAdjustmentsTitle": "No adjustments",
+  "componentDetailsNoAdjustmentsTitle": "No adjustments yet",
   "@componentDetailsNoAdjustmentsTitle": {
     "description": "Title of the empty state of the adjustment history when the component has no adjustments."
   },
-  "componentDetailsNoAdjustmentsSubtitle": "No adjustments are defined for this component",
+  "componentDetailsNoAdjustmentsSubtitle": "Add the settings you change, like rebound or pressure, to track them across setups.",
   "@componentDetailsNoAdjustmentsSubtitle": {
     "description": "Subtitle of the empty state of the adjustment history when the component has no adjustments."
+  },
+  "componentDetailsNoSetupsSubtitle": "Record a setup with this component's settings to see its history here.",
+  "@componentDetailsNoSetupsSubtitle": {
+    "description": "Subtitle of the empty state of the adjustment history when no setup records the component's adjustments."
   },
   "componentDetailsLineChartInfo": "• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.",
   "@componentDetailsLineChartInfo": {

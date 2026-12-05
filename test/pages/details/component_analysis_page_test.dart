@@ -277,7 +277,61 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No setups yet'), findsOneWidget);
+    expect(find.text("Record a setup with this component's settings to see its history here."), findsOneWidget);
     expect(find.byType(SetupTable), findsNothing);
+  });
+
+  testWidgets('tells filtered-out setups apart from none and clears the filters', (WidgetTester tester) async {
+    await seedRepository(tester, () async {
+      await appRepository.addBikes([
+        Bike(id: 'bike1', name: 'Test Bike', person: null),
+        Bike(id: 'bike2', name: 'Other Bike', person: null),
+      ]);
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Fork',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.fork,
+          adjustments: [NumericalAdjustment(id: 'adj1', name: 'Rebound', notes: null, unit: null)],
+        ),
+      ]);
+      await appRepository.addSetups([
+        Setup(
+          name: 'Setup 1',
+          datetime: DateTime.now().toUtc(),
+          datetimeLocal: DateTime.now(),
+          tags: const {},
+          bike: 'bike1',
+          person: null,
+          bikeAdjustmentValues: const {'adj1': NumericalValue(5)},
+          personAdjustmentValues: const {},
+        ),
+      ]);
+    });
+
+    appRepository.dispose();
+    appRepository = AppRepository(database);
+
+    await tester.pumpWidget(createWidgetUnderTest('comp1'));
+    await tester.runAsync(() async {
+      int attempts = 0;
+      while (appRepository.components['comp1'] == null && attempts < 10) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        attempts++;
+      }
+    });
+    appRepository.filters.toggleBike('bike2');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Nothing matches this filter'), findsOneWidget);
+    expect(find.text('No setups yet'), findsNothing);
+    expect(find.byType(SetupTable), findsNothing);
+
+    await tester.tap(find.text('Clear filters'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SetupTable), findsOneWidget);
   });
 
   testWidgets('show placeholder when component has no adjustments', (WidgetTester tester) async {
@@ -307,8 +361,11 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('No adjustments'), findsOneWidget);
-    expect(find.text('No adjustments are defined for this component'), findsOneWidget);
+    expect(find.text('No adjustments yet'), findsOneWidget);
+    expect(
+      find.text('Add the settings you change, like rebound or pressure, to track them across setups.'),
+      findsOneWidget,
+    );
     expect(find.byType(SetupTable), findsNothing);
   });
 
@@ -372,6 +429,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Select a column to display the table'), findsOneWidget);
+
+    await tester.tap(find.text('Reset columns'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SetupTable), findsOneWidget);
   });
 
   testWidgets('sorting setups by name', (WidgetTester tester) async {

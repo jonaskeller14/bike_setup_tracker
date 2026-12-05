@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../icons/simple_icons.dart';
@@ -14,6 +15,7 @@ import '../../models/person.dart';
 import '../../repositories/app_repository.dart';
 import '../../services/subscription_service.dart';
 import '../../utils/bike_actions.dart';
+import '../../utils/installation_timeline_intervals.dart';
 import '../../utils/test_session_actions.dart';
 import '../../widgets/attachment_row.dart';
 import '../../widgets/details_info_card.dart';
@@ -95,6 +97,15 @@ class _BikeDetailsPageState extends State<BikeDetailsPage> {
         ],
       ],
     );
+  }
+
+  String _timelineSummary(AppLocalizations l10n, AppRepository appRepository, AppSettings appSettings) {
+    final hierarchy = appRepository.componentHierarchy;
+    final intervals = effectiveBikeIntervals(hierarchy, hierarchy.components.values, widget.bikeId);
+    if (intervals.isEmpty) return l10n.detailsNoHistory;
+    final lastChange = lastIntervalChangeLocal(intervals);
+    if (lastChange == null) return l10n.detailsTimelineNoChanges;
+    return l10n.detailsTimelineLastChange(DateFormat(appSettings.dateFormat, l10n.localeName).format(lastChange));
   }
 
   @override
@@ -220,6 +231,7 @@ class _BikeDetailsPageState extends State<BikeDetailsPage> {
                           DetailsTile(
                             icon: const Icon(Icons.view_timeline_outlined),
                             title: l10n.installationTimelineTitle,
+                            subtitle: _timelineSummary(l10n, appRepository, appSettings),
                             pageBuilder: (_) => InstallationTimelinePage(bikeId: widget.bikeId),
                           ),
                       ],

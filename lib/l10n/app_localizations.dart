@@ -4573,6 +4573,30 @@ abstract class AppLocalizations {
   /// **'{count, plural, other{{count} upcoming}}'**
   String detailsTasksUpcoming(int count);
 
+  /// Subtitle of the History tile on the component overview. {date} is the date of the newest installation change or completed task.
+  ///
+  /// In en, this message translates to:
+  /// **'Last: {date}'**
+  String detailsHistoryLastEntry(String date);
+
+  /// Subtitle of the Installation Timeline tile on the bike overview. {date} is the date of the newest installation change on this bike.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed {date}'**
+  String detailsTimelineLastChange(String date);
+
+  /// Subtitle of the Installation Timeline tile on the bike overview when nothing changed since the initial setup.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes yet'**
+  String get detailsTimelineNoChanges;
+
+  /// Subtitle of the Installation Timeline and History tiles on the bike and component overviews when there is nothing to show yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No history yet'**
+  String get detailsNoHistory;
+
   /// Title of the empty state of the components section of the bike details.
   ///
   /// In en, this message translates to:
@@ -4630,20 +4654,20 @@ abstract class AppLocalizations {
   /// Subtitle of the empty state of the setup history when the bike has no setups.
   ///
   /// In en, this message translates to:
-  /// **'No setups reference this bike'**
+  /// **'Record a setup for this bike to compare its settings over time.'**
   String get bikeDetailsNoSetupsSubtitle;
 
   /// Title of the empty state of the setup history while the filters hide every setup.
   ///
   /// In en, this message translates to:
   /// **'Nothing matches this filter'**
-  String get bikeDetailsFilterEmptyTitle;
+  String get analysisFilterEmptyTitle;
 
   /// Subtitle of the empty state of the setup history while the filters hide every setup.
   ///
   /// In en, this message translates to:
   /// **'Your filters are hiding all setups.'**
-  String get bikeDetailsFilterEmptySubtitle;
+  String get analysisFilterEmptySubtitle;
 
   /// Title of the empty state of the setup history when every column is hidden.
   ///
@@ -4656,6 +4680,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select a column to display the table'**
   String get tableNoColumnsSubtitle;
+
+  /// Button of the empty state of the setup history when every column is hidden; restores the default columns.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset columns'**
+  String get tableNoColumnsAction;
 
   /// Section title of the line chart on the bike details.
   ///
@@ -4750,14 +4780,20 @@ abstract class AppLocalizations {
   /// Title of the empty state of the adjustment history when the component has no adjustments.
   ///
   /// In en, this message translates to:
-  /// **'No adjustments'**
+  /// **'No adjustments yet'**
   String get componentDetailsNoAdjustmentsTitle;
 
   /// Subtitle of the empty state of the adjustment history when the component has no adjustments.
   ///
   /// In en, this message translates to:
-  /// **'No adjustments are defined for this component'**
+  /// **'Add the settings you change, like rebound or pressure, to track them across setups.'**
   String get componentDetailsNoAdjustmentsSubtitle;
+
+  /// Subtitle of the empty state of the adjustment history when no setup records the component's adjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a setup with this component\'s settings to see its history here.'**
+  String get componentDetailsNoSetupsSubtitle;
 
   /// Info text of the line chart section on the component details.
   ///

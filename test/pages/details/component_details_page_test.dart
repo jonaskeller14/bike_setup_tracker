@@ -23,6 +23,7 @@ import 'package:bike_setup_tracker/widgets/display_installation_timeline.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -154,10 +155,32 @@ void main() {
     });
 
     expect(find.byType(DisplayInstallationTimeline), findsNothing);
+    final date = DateFormat(appSettings.dateFormat, 'en').format(DateTime(2026, 1, 2));
+    expect(find.descendant(of: find.widgetWithText(DetailsTile, 'History'), matching: find.text('Last: $date')), findsOneWidget);
     await tester.tap(find.widgetWithText(DetailsTile, 'History'));
     await tester.pumpAndSettle();
     expect(find.byType(ComponentHistoryPage), findsOneWidget);
     expect(find.byType(DisplayInstallationTimeline), findsOneWidget);
+  });
+
+  testWidgets('the History tile says "From beginning" when there is only the initial installation', (
+    WidgetTester tester,
+  ) async {
+    appSettings.enableInstallationTimeline = true;
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Fork',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.fork,
+        ),
+      ]);
+    });
+
+    final tile = find.widgetWithText(DetailsTile, 'History');
+    expect(find.descendant(of: tile, matching: find.text('From beginning')), findsOneWidget);
   });
 
   testWidgets('counts the setups with its values on the Analysis tile, without a date or table', (

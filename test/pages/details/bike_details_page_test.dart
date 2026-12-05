@@ -30,6 +30,7 @@ import 'package:bike_setup_tracker/widgets/items/test_session_options_menu.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -241,6 +242,46 @@ void main() {
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.byType(InstallationTimelinePage), findsOneWidget);
+  });
+
+  testWidgets('the Installation timeline tile shows the date of the last change', (WidgetTester tester) async {
+    appSettings.enableInstallationTimeline = true;
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+    });
+    final tile = find.widgetWithText(DetailsTile, 'Installation Timeline');
+    expect(find.descendant(of: tile, matching: find.text('No history yet')), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await appRepository.addComponents([
+        Component(
+          id: 'fork',
+          name: 'Test Fork',
+          componentType: ComponentType.fork,
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+        ),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: tile, matching: find.text('No changes yet')), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await appRepository.addComponents([
+        Component(
+          id: 'shock',
+          name: 'Test Shock',
+          componentType: ComponentType.shock,
+          installations: [
+            BikeInstallation(bikeId: 'bike1', dateTimeUTC: DateTime.utc(2026, 3, 12), dateTimeLocal: DateTime(2026, 3, 12)),
+          ],
+        ),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await tester.pumpAndSettle();
+    final date = DateFormat(appSettings.dateFormat, 'en').format(DateTime(2026, 3, 12));
+    expect(find.descendant(of: tile, matching: find.text('Changed $date')), findsOneWidget);
   });
 
   testWidgets('hides an unset rider', (WidgetTester tester) async {

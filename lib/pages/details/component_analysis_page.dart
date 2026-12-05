@@ -18,6 +18,7 @@ import '../../services/setup_activity_analysis_service.dart';
 import '../../services/subscription_service.dart';
 import '../../utils/analysis_view_state.dart';
 import '../../utils/automation_ids.dart';
+import '../../utils/filter_actions.dart';
 import '../../utils/setup_quick_pick.dart';
 import '../../utils/table_column.dart';
 import '../../utils/table_column_comparator.dart';
@@ -120,6 +121,9 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
     });
   }
 
+  /// The next build recreates every column with its default 'active' state.
+  void _resetColumns() => setState(() => _view.columns = {});
+
   /// Ticking rows by hand switches to the offered pick that selects exactly the
   /// ticked rows, or to a custom selection when none does.
   void _changeSelection(
@@ -189,8 +193,11 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
       _ => false,
     };
 
+    bool recordsComponent(Setup s) => component.adjustments.any((adj) => s.bikeAdjustmentValues.containsKey(adj.id));
+    // Unfiltered, to tell "no setups yet" from "the filters hide them all".
+    final hasAnySetup = appRepository.setups.values.any(recordsComponent);
     final setupsUnsorted = appRepository.view.setups.values
-        .where((s) => component.adjustments.any((adj) => s.bikeAdjustmentValues.containsKey(adj.id)))
+        .where(recordsComponent)
         .toList()
         .reversed
         .toList();
@@ -440,17 +447,35 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                 content: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (setups.isEmpty)
+                    if (component.adjustments.isEmpty)
                       EmptyStatePlaceholder(
-                        icon: Icons.history_rounded,
-                        title: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsTitle : l10n.noSetupsTitle,
-                        subtitle: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsSubtitle : null,
+                        icon: Icons.settings_outlined,
+                        title: l10n.componentDetailsNoAdjustmentsTitle,
+                        subtitle: l10n.componentDetailsNoAdjustmentsSubtitle,
+                      )
+                    else if (!hasAnySetup)
+                      EmptyStatePlaceholder(
+                        icon: Setup.iconData,
+                        title: l10n.noSetupsTitle,
+                        subtitle: l10n.componentDetailsNoSetupsSubtitle,
+                      )
+                    else if (setups.isEmpty)
+                      EmptyStatePlaceholder(
+                        icon: Icons.filter_alt_off,
+                        title: l10n.analysisFilterEmptyTitle,
+                        subtitle: l10n.analysisFilterEmptySubtitle,
+                        actionLabel: l10n.clearFilters,
+                        actionIcon: Icons.filter_alt_off,
+                        onAction: () => FilterActions.clear(context, FilterSheetChip.componentDetailsPage.sections),
                       )
                     else if (activeColumns.isEmpty)
                       EmptyStatePlaceholder(
                         icon: Icons.view_column_outlined,
                         title: l10n.tableNoColumnsTitle,
                         subtitle: l10n.tableNoColumnsSubtitle,
+                        actionLabel: l10n.tableNoColumnsAction,
+                        actionIcon: Icons.restart_alt,
+                        onAction: _resetColumns,
                       )
                     else ...[
                       SetupTable(

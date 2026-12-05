@@ -176,7 +176,30 @@ void main() {
     });
 
     expect(find.byType(SetupTable), findsNothing);
-    expect(find.text('No setups reference this bike'), findsOneWidget);
+    expect(find.text('Record a setup for this bike to compare its settings over time.'), findsOneWidget);
+  });
+
+  testWidgets('Reset columns brings the default columns back', (WidgetTester tester) async {
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addSetups([setup('s1', 'Alpha Setup', 'bike1')]);
+    });
+
+    await tester.tap(find.widgetWithText(FilterChip, 'Columns'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Wrap), matching: find.text('Name')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(Wrap), matching: find.text('Date')));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.byType(SetupTable), findsNothing);
+
+    await tester.tap(find.text('Reset columns'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SetupTable), findsOneWidget);
+    expect(find.text('Alpha Setup'), findsOneWidget);
   });
 
   group('bike adjustment columns', () {

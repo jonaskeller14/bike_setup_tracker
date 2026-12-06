@@ -69,7 +69,7 @@ class SetupChartSwitcher extends StatelessWidget {
       header: ColoredBox(
         color: Theme.of(context).colorScheme.surface,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: SizedBox(
             width: double.infinity,
             child: SegmentedButton<SetupChartType>(

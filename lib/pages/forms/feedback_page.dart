@@ -997,8 +997,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: _notesTextFormField(),
                   ),
-                  const SizedBox(height: 8),
-                  SectionTitle(title: context.l10n.feedbackFormDetailsTitle),
+                  const SizedBox(height: 12),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: _wrap(),

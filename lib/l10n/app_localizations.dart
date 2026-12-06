@@ -9955,12 +9955,6 @@ abstract class AppLocalizations {
   /// **'Anything stand out?'**
   String get feedbackFormAnythingTitle;
 
-  /// Section title of the notes, place and weather of the feedback form.
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get feedbackFormDetailsTitle;
-
   /// Title shown when the feedback of the details sheet no longer exists.
   ///
   /// In en, this message translates to:

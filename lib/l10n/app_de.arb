@@ -1642,7 +1642,6 @@
   "feedbackFormComparedTo": "Verglichen mit",
   "feedbackFormCompareAnother": "Mit einem weiteren Lauf vergleichen",
   "feedbackFormAnythingTitle": "Ist dir etwas aufgefallen?",
-  "feedbackFormDetailsTitle": "Details",
   "feedbackDetailsNotFoundTitle": "Feedback nicht gefunden",
   "feedbackDetailsNotFoundSubtitle": "Dieses Feedback wurde gelöscht oder ist nicht mehr verfügbar.",
   "feedbackDetailsOriginally": "Ursprünglich „{name}“",

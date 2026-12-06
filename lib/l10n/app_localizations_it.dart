@@ -6117,9 +6117,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get feedbackFormAnythingTitle => 'Hai notato qualcosa?';
 
   @override
-  String get feedbackFormDetailsTitle => 'Dettagli';
-
-  @override
   String get feedbackDetailsNotFoundTitle => 'Feedback non trovato';
 
   @override

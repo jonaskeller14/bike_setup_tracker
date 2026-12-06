@@ -7897,10 +7897,6 @@
   "@feedbackFormAnythingTitle": {
     "description": "Section title of the problem chips and title of the problems card."
   },
-  "feedbackFormDetailsTitle": "Details",
-  "@feedbackFormDetailsTitle": {
-    "description": "Section title of the notes, place and weather of the feedback form."
-  },
   "feedbackDetailsNotFoundTitle": "Feedback not found",
   "@feedbackDetailsNotFoundTitle": {
     "description": "Title shown when the feedback of the details sheet no longer exists."

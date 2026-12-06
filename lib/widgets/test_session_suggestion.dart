@@ -114,7 +114,7 @@ class TestSessionSuggestion extends StatelessWidget {
               spacing: 4,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsetsDirectional.only(start: 12, end: 16),
                   child: Row(
                     spacing: 8,
                     children: [
@@ -127,7 +127,14 @@ class TestSessionSuggestion extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.onSurfaceVariant),
+                      // Like a run card's menu and expand buttons, so their icons line up.
+                      SizedBox(
+                        width: kMinInteractiveDimension,
+                        child: Icon(
+                          Icons.chevron_right,
+                          color: PopupMenuTheme.of(context).iconColor ?? IconTheme.of(context).color,
+                        ),
+                      ),
                     ],
                   ),
                 ),

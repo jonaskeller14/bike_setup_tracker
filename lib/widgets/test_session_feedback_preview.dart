@@ -84,7 +84,14 @@ class TestSessionFeedbackPreview extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-          trailing: const Icon(Icons.chevron_right, size: 20),
+          // Like the run card's menu and expand buttons, so their icons line up.
+          trailing: SizedBox(
+            width: kMinInteractiveDimension,
+            child: Icon(
+              Icons.chevron_right,
+              color: PopupMenuTheme.of(context).iconColor ?? IconTheme.of(context).color,
+            ),
+          ),
           onTap: () => unawaited(TestSessionActions.addRunFeedback(context, session: session)),
         ),
       ),

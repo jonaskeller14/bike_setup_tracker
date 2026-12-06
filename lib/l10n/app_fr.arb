@@ -1728,6 +1728,8 @@
   "testSessionStepSettled": "{name} est noté. Tous les réglages sont verrouillés, c’est votre setup : mettez fin à la session ou déverrouillez un réglage pour continuer à tester.",
   "testSessionStepConverged": "{best} est le meilleur.",
   "testSessionStepRide": "Roulez {name}, puis dites comment ça s’est passé.",
+  "testSessionFeedbackPreviewTitle": "Comment s’est passé {name} ?",
+  "testSessionFeedbackPreviewReference": "Mieux ou moins bien que {reference} ?",
   "testSessionNextRun": "Run suivant",
   "testSessionContinue": "Continuer la session",
   "testSessionPickSession": "Quelle session ?",

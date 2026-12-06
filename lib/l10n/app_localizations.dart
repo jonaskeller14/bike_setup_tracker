@@ -10471,6 +10471,18 @@ abstract class AppLocalizations {
   /// **'Ride {name}, then tell how it went.'**
   String testSessionStepRide(String name);
 
+  /// Ghost feedback item below the latest run of a test session while it waits for feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'How did {name} ride?'**
+  String testSessionFeedbackPreviewTitle(String name);
+
+  /// Subtitle of the ghost feedback item: the run the feedback compares the latest run with.
+  ///
+  /// In en, this message translates to:
+  /// **'Better or worse than {reference}?'**
+  String testSessionFeedbackPreviewReference(String reference);
+
   /// Button that records the next run of a session.
   ///
   /// In en, this message translates to:

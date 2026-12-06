@@ -6448,6 +6448,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String testSessionFeedbackPreviewTitle(String name) {
+    return '¿Qué tal fue $name?';
+  }
+
+  @override
+  String testSessionFeedbackPreviewReference(String reference) {
+    return '¿Mejor o peor que $reference?';
+  }
+
+  @override
   String get testSessionNextRun => 'Siguiente run';
 
   @override

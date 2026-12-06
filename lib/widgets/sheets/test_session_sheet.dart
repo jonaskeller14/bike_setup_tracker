@@ -24,6 +24,7 @@ import '../items/setup_tile.dart';
 import '../items/tile_meta_row.dart';
 import '../running_badge.dart';
 import '../sticky_section.dart';
+import '../test_session_feedback_preview.dart';
 import '../test_session_next_step.dart';
 import '../test_session_progress.dart';
 import '../test_session_suggestion.dart';
@@ -293,12 +294,21 @@ class TestSessionSheetContent extends StatelessWidget {
     final afterRun = [
       for (final (i, run) in runs.indexed) eventsBetween(run.datetime, runs.elementAtOrNull(i + 1)?.datetime),
     ];
+    final showFeedbackPreview = TestSessionFeedbackPreview.showsFor(appRepository, session);
     return [
       if (beforeFirst.isNotEmpty) _lockEvents(context, beforeFirst, labels),
       for (final (i, run) in runs.indexed) ...[
         Card.outlined(
           key: ValueKey(run.id),
-          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          margin: showFeedbackPreview && i == runs.length - 1
+              ? const EdgeInsets.fromLTRB(16, 4, 16, 0)
+              : const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          shape: showFeedbackPreview && i == runs.length - 1
+              ? RoundedRectangleBorder(
+                  borderRadius: TestSessionFeedbackPreview.cardBorderRadius,
+                  side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+                )
+              : null,
           clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,6 +335,7 @@ class TestSessionSheetContent extends StatelessWidget {
             ],
           ),
         ),
+        if (showFeedbackPreview && i == runs.length - 1) TestSessionFeedbackPreview(session: session),
         if (afterRun[i].isNotEmpty) _lockEvents(context, afterRun[i], labels),
       ],
     ];

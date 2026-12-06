@@ -1728,6 +1728,8 @@
   "testSessionStepSettled": "{name} foi avaliado. Com todas as regulagens travadas, este é o seu setup: encerre a sessão ou destrave uma regulagem para continuar testando.",
   "testSessionStepConverged": "{best} é o melhor.",
   "testSessionStepRide": "Pedale {name} e depois conte como foi.",
+  "testSessionFeedbackPreviewTitle": "Como foi {name}?",
+  "testSessionFeedbackPreviewReference": "Melhor ou pior que {reference}?",
   "testSessionNextRun": "Próximo run",
   "testSessionContinue": "Continuar sessão",
   "testSessionPickSession": "Qual sessão?",

@@ -8405,6 +8405,24 @@
       }
     }
   },
+  "testSessionFeedbackPreviewTitle": "How did {name} ride?",
+  "@testSessionFeedbackPreviewTitle": {
+    "description": "Ghost feedback item below the latest run of a test session while it waits for feedback.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "testSessionFeedbackPreviewReference": "Better or worse than {reference}?",
+  "@testSessionFeedbackPreviewReference": {
+    "description": "Subtitle of the ghost feedback item: the run the feedback compares the latest run with.",
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionNextRun": "Next run",
   "@testSessionNextRun": {
     "description": "Button that records the next run of a session."

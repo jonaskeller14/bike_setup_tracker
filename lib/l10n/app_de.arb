@@ -1728,6 +1728,8 @@
   "testSessionStepSettled": "{name} ist bewertet. Alle Einstellungen sind festgesetzt, das ist dein Setup: Beende die Session oder löse eine Einstellung, um weiterzutesten.",
   "testSessionStepConverged": "{best} ist am besten.",
   "testSessionStepRide": "Fahre {name} und erzähle dann, wie es lief.",
+  "testSessionFeedbackPreviewTitle": "Wie fuhr sich {name}?",
+  "testSessionFeedbackPreviewReference": "Besser oder schlechter als {reference}?",
   "testSessionNextRun": "Nächster Lauf",
   "testSessionContinue": "Session fortsetzen",
   "testSessionPickSession": "Welche Session?",

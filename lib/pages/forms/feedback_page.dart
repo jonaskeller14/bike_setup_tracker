@@ -16,10 +16,7 @@ import '../../models/bike.dart';
 import '../../models/context/context_place.dart';
 import '../../models/context/context_position.dart';
 import '../../models/context/context_weather.dart';
-import '../../models/feedback/custom_issue.dart';
 import '../../models/feedback/feedback_comparison.dart';
-import '../../models/feedback/feedback_key.dart';
-import '../../models/feedback/feedback_observation.dart';
 import '../../models/feedback/ride_feedback.dart';
 import '../../models/feedback/test_session.dart';
 import '../../models/setup.dart';
@@ -36,12 +33,9 @@ import '../../widgets/current_setup_badge.dart';
 import '../../widgets/dialogs/confirmation.dart';
 import '../../widgets/dialogs/discard_changes.dart';
 import '../../widgets/empty_state_placeholder2.dart';
-import '../../widgets/feedback/feedback_aspect_row.dart';
 import '../../widgets/feedback/feedback_comparison_field.dart';
-import '../../widgets/feedback/feedback_issue_chips.dart';
 import '../../widgets/items/setup_tile_header.dart';
 import '../../widgets/items/tile_meta_row.dart';
-import '../../widgets/sheets/custom_issues_sheet.dart';
 import '../../widgets/sheets/set_condition.dart';
 import '../../widgets/sheets/set_location_place.dart';
 import '../../widgets/sheets/set_weather.dart';
@@ -143,14 +137,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
 
   /// One per comparison card; the first one is always there.
   final List<_ComparisonDraft> _drafts = [_ComparisonDraft()];
-  Set<IssueKey> _issues = {};
-  List<CustomIssue> _customIssues = [];
-  bool _nothingStoodOut = false;
 
-  // Answers this form doesn't show (unknown aspects or keys), written back
-  // unchanged.
+  // Answers this form doesn't show (out of range), written back unchanged.
   Set<FeedbackComparison> _otherComparisons = {};
-  Set<FeedbackObservation> _otherObservations = {};
 
   final LocationService _locationService = LocationService();
   final ElevationService _elevationService = ElevationService();
@@ -210,43 +199,23 @@ class _FeedbackPageState extends State<FeedbackPage> {
   }
 
   void _initAnswers(RideFeedback feedback) {
-    final formComparisons = feedback.comparisons.where((c) => c.isValid && c.aspect is! UnknownAspect).toSet();
-    final byReference = groupBy(formComparisons, (FeedbackComparison c) => c.referenceSetupId);
-    // One card per reference: those with an overall answer first, then the
-    // most recent reference first.
+    final formComparisons = feedback.comparisons.where((c) => c.isValid).toSet();
+    // One card per reference, the most recent reference first.
     final setups = context.read<AppRepository>().setups;
-    bool hasOverall(String id) => byReference[id]!.any((c) => c.aspect is OverallAspect);
-    final references = byReference.keys.sorted((a, b) {
-      if (hasOverall(a) != hasOverall(b)) return hasOverall(a) ? -1 : 1;
-      final (timeA, timeB) = (setups[a]?.datetime, setups[b]?.datetime);
+    final sorted = formComparisons.sorted((a, b) {
+      final (timeA, timeB) = (setups[a.referenceSetupId]?.datetime, setups[b.referenceSetupId]?.datetime);
       if (timeA != timeB) return timeB == null ? -1 : (timeA == null ? 1 : timeB.compareTo(timeA));
-      return a.compareTo(b);
+      return a.referenceSetupId.compareTo(b.referenceSetupId);
     });
 
-    if (references.isNotEmpty) _drafts.clear();
-    for (final referenceId in references) {
-      final draft = _ComparisonDraft(referenceId: referenceId, initialReferenceId: referenceId);
-      for (final comparison in byReference[referenceId]!) {
-        switch (comparison.aspect) {
-          case OverallAspect():
-            draft.overall = comparison.outcome;
-          case EndAspect() || CustomAspect():
-            draft.aspectOutcomes[comparison.aspect] = comparison.outcome;
-            draft.storedAspects.add(comparison.aspect);
-          case UnknownAspect():
-            break;
-        }
-      }
-      _drafts.add(draft);
+    if (sorted.isNotEmpty) _drafts.clear();
+    for (final comparison in sorted) {
+      _drafts.add(
+        _ComparisonDraft(referenceId: comparison.referenceSetupId, initialReferenceId: comparison.referenceSetupId)
+          ..overall = comparison.outcome,
+      );
     }
     _otherComparisons = feedback.comparisons.difference(formComparisons);
-
-    _issues = feedback.issues;
-    _customIssues = feedback.customIssues;
-    _nothingStoodOut = feedback.nothingStoodOut;
-    _otherObservations = feedback.observations
-        .where((o) => o.key is! IssueKey && o.key is! CustomIssueKey && o.key is! NoIssueKey)
-        .toSet();
   }
 
   @override
@@ -331,110 +300,15 @@ class _FeedbackPageState extends State<FeedbackPage> {
     return candidates.firstOrNull?.id;
   }
 
-  /// Open issues of the reference, plus aspects already answered against it:
-  /// built-in ones in vocabulary order, then custom ones by label.
-  List<FeedbackIssue> _followUpIssues(_ComparisonDraft draft, String referenceId) {
-    if (_sessionOf(_ratedSetup()) case final session?) {
-      final (:goal, :other) = _sessionIssues(session, draft);
-      return [...goal, ...other];
-    }
-    final appRepository = context.read<AppRepository>();
-    final issues = {
-      for (final issue in appRepository.openIssuesFor(referenceId)?.issues ?? const <FeedbackIssue>[])
-        issue.aspect: issue,
-    };
-    if (referenceId == draft.initialReferenceId) {
-      for (final aspect in draft.storedAspects) {
-        switch (aspect) {
-          case final EndAspect aspect:
-            issues.putIfAbsent(aspect, () => FeedbackIssue.end(aspect));
-          case final CustomAspect aspect:
-            issues.putIfAbsent(
-              aspect,
-              () => FeedbackIssue.custom(CustomIssue(aspect.slug, appRepository.customIssues.labelOf(aspect.slug))),
-            );
-          default:
-            break;
-        }
-      }
-    }
-    return [
-      for (final aspect in EndAspect.values) ?issues[aspect],
-      ...issues.values.where((issue) => issue.aspect is CustomAspect).sortedBy((issue) => issue.customLabel!.toLowerCase()),
-    ];
-  }
-
-  /// A debrief asks about the session's goal first. "Something else changed"
-  /// adds every other aspect, and keeps those already answered.
-  ({List<FeedbackIssue> goal, List<FeedbackIssue> other}) _sessionIssues(TestSession session, _ComparisonDraft draft) {
-    final index = context.read<AppRepository>().customIssues;
-    FeedbackIssue? issueOf(FeedbackAspect aspect) => switch (aspect) {
-      final EndAspect aspect => FeedbackIssue.end(aspect),
-      final CustomAspect aspect => FeedbackIssue.custom(CustomIssue(aspect.slug, index.labelOf(aspect.slug))),
-      _ => null,
-    };
-
-    final others = <FeedbackAspect>{...draft.aspectOutcomes.keys, ...draft.storedAspects};
-    if (draft.showAllAspects) {
-      others
-        ..addAll(EndAspect.values)
-        ..addAll(index.usages.map((usage) => usage.issue.aspect));
-    }
-    others.removeAll(session.goal);
-    final other = [
-      for (final aspect in EndAspect.values) if (others.contains(aspect)) aspect,
-      ...others.whereType<CustomAspect>().sortedBy((aspect) => index.labelOf(aspect.slug).toLowerCase()),
-    ];
-    return (
-      goal: [for (final aspect in session.goal) ?issueOf(aspect)],
-      other: [for (final aspect in other) ?issueOf(aspect)],
-    );
-  }
-
   Set<FeedbackComparison> _comparisons() {
     final rated = _ratedSetup();
     final answered = <FeedbackComparison>{
-      for (final (draft, referenceId) in _cards(rated, _referenceCandidates(rated))) ...[
-        if (draft.overall case final outcome?)
-          FeedbackComparison(referenceSetupId: referenceId, aspect: const OverallAspect(), outcome: outcome),
-        for (final issue in _followUpIssues(draft, referenceId))
-          if (draft.aspectOutcomes[issue.aspect] case final outcome?)
-            FeedbackComparison(referenceSetupId: referenceId, aspect: issue.aspect, outcome: outcome),
-      ],
+      for (final (draft, referenceId) in _cards(rated, _referenceCandidates(rated)))
+        if (draft.overall case final outcome?) FeedbackComparison(referenceSetupId: referenceId, outcome: outcome),
     };
-    bool isAnswered(FeedbackComparison c) =>
-        answered.any((a) => a.referenceSetupId == c.referenceSetupId && a.aspect == c.aspect);
+    bool isAnswered(FeedbackComparison c) => answered.any((a) => a.referenceSetupId == c.referenceSetupId);
     return {..._otherComparisons.whereNot(isAnswered), ...answered};
   }
-
-  void _setIssues(Set<IssueKey> issues, List<CustomIssue> customIssues, bool nothingStoodOut) {
-    setState(() {
-      _issues = issues;
-      _customIssues = customIssues;
-      _nothingStoodOut = nothingStoodOut;
-    });
-    _changeListener();
-  }
-
-  void _openCustomIssues({required bool addIssue}) {
-    unawaited(
-      showCustomIssuesSheet(
-        context: context,
-        selected: _customIssues,
-        addIssue: addIssue,
-        // Flagging an issue answers the question, so "Nothing stood out" goes.
-        onChanged: (customIssues) =>
-            _setIssues(_issues, customIssues, _nothingStoodOut && customIssues.isEmpty),
-      ),
-    );
-  }
-
-  Set<FeedbackObservation> _observations() => {
-    ..._otherObservations,
-    for (final key in _issues) FeedbackObservation.flag(key),
-    for (final issue in _customIssues) issue.toObservation(),
-    if (_nothingStoodOut) const FeedbackObservation.flag(NoIssueKey()),
-  };
 
   Future<void> fetchLocationAddressWeather() async {
     final coordinatesChanged = await updateLocation();
@@ -514,8 +388,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
         !ContextPlace.equal(_currentPlace.value, feedback?.place) ||
         _currentWeather.value != feedback?.weather ||
         _setupId != feedback?.setupId ||
-        !setEquals(_comparisons(), feedback?.comparisons ?? const {}) ||
-        !setEquals(_observations(), feedback?.observations ?? const {});
+        !setEquals(_comparisons(), feedback?.comparisons ?? const {});
 
     if (_formHasChanges != hasChanges) {
       setState(() => _formHasChanges = hasChanges);
@@ -679,7 +552,6 @@ class _FeedbackPageState extends State<FeedbackPage> {
         position: _currentLocation.value,
         place: _currentPlace.value,
         weather: _currentWeather.value,
-        observations: _observations(),
         comparisons: _comparisons(),
       ),
     );
@@ -704,7 +576,7 @@ class _FeedbackPageState extends State<FeedbackPage> {
       decoration: InputDecoration(
         labelText: context.l10n.notesOptionalLabel,
         border: const OutlineInputBorder(),
-        hintText: context.l10n.setupFormNotesHint,
+        hintText: context.l10n.feedbackNotesHint,
         helperText: context.l10n.feedbackNotesHelper,
         fillColor: Theme.of(context).extension<ValueHighlightColors>()!.changedFill,
         filled: widget.mode == FeedbackPageMode.edit && _notesController.text.trim() != (widget.feedback?.notes ?? ''),
@@ -1058,7 +930,6 @@ class _FeedbackPageState extends State<FeedbackPage> {
                           setState(() => _drafts.remove(draft));
                           _changeListener();
                         },
-                  children: session == null ? _followUpRows(draft, referenceId) : _sessionRows(session, draft),
                 ),
             ],
           ),
@@ -1083,67 +954,9 @@ class _FeedbackPageState extends State<FeedbackPage> {
     ];
   }
 
-  List<Widget> _followUpRows(_ComparisonDraft draft, String referenceId) {
-    final followUps = _followUpIssues(draft, referenceId);
-    if (followUps.isEmpty) return const [];
-    return [
-      _subheading(context.l10n.feedbackFormOpenIssuesChanged),
-      for (final issue in followUps) _aspectRow(draft, issue),
-    ];
-  }
-
-  Widget _subheading(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-  );
-
-  Widget _aspectRow(_ComparisonDraft draft, FeedbackIssue issue) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-    child: FeedbackAspectRow(
-      issue: issue,
-      outcome: draft.aspectOutcomes[issue.aspect],
-      onChanged: (outcome) {
-        setState(() {
-          if (outcome == null) {
-            draft.aspectOutcomes.remove(issue.aspect);
-          } else {
-            draft.aspectOutcomes[issue.aspect] = outcome;
-          }
-        });
-        _changeListener();
-      },
-    ),
-  );
-
-  /// The run debrief below the overall answer: the session's goal and
-  /// "Something else changed".
-  List<Widget> _sessionRows(TestSession session, _ComparisonDraft draft) {
-    final (:goal, :other) = _sessionIssues(session, draft);
-
-    return [
-      if (goal.isNotEmpty) ...[
-        _subheading(context.l10n.feedbackFormGoalImproved),
-        for (final issue in goal) _aspectRow(draft, issue),
-      ],
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        child: Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
-            onPressed: () => setState(() => draft.showAllAspects = !draft.showAllAspects),
-            icon: Icon(draft.showAllAspects ? Icons.expand_less : Icons.expand_more),
-            label: Text(context.l10n.feedbackFormSomethingElse),
-          ),
-        ),
-      ),
-      for (final issue in other) _aspectRow(draft, issue),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
-    final appRepository = context.watch<AppRepository>();
+    context.watch<AppRepository>();
     final rated = _ratedSetup();
 
     return PopScope(
@@ -1179,33 +992,16 @@ class _FeedbackPageState extends State<FeedbackPage> {
                   ),
                   ..._comparisonSection(rated),
                   const SizedBox(height: 8),
-                  SectionTitle(
-                    title: context.l10n.feedbackFormAnythingTitle,
-                    infoText: context.l10n.feedbackFormAnythingInfo,
-                  ),
+                  SectionTitle(title: context.l10n.feedbackFormAnythingTitle),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: FeedbackIssueChips(
-                      issues: _issues,
-                      customIssues: _customIssues,
-                      knownIssues: appRepository.customIssues,
-                      nothingStoodOut: _nothingStoodOut,
-                      onChanged: _setIssues,
-                      onOpenCustomIssues: _openCustomIssues,
-                    ),
+                    child: _notesTextFormField(),
                   ),
                   const SizedBox(height: 8),
                   SectionTitle(title: context.l10n.feedbackFormDetailsTitle),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _notesTextFormField(),
-                        const SizedBox(height: 12),
-                        _wrap(),
-                      ],
-                    ),
+                    child: _wrap(),
                   ),
                 ],
               ),
@@ -1225,13 +1021,6 @@ class _ComparisonDraft {
   /// The reference stored with the feedback; null for a card the form added.
   final String? initialReferenceId;
   int? overall;
-  final Map<FeedbackAspect, int> aspectOutcomes = {};
-
-  /// Aspects stored against [initialReferenceId], kept as rows when no longer open.
-  final Set<FeedbackAspect> storedAspects = {};
-
-  /// Run debriefs only: "Something else changed" is open.
-  bool showAllAspects = false;
 
   _ComparisonDraft({this.referenceId, this.initialReferenceId});
 }

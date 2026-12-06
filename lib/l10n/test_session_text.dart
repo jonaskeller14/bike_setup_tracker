@@ -1,15 +1,5 @@
-import '../models/feedback/feedback_key.dart';
 import '../models/feedback/test_session_method.dart';
 import 'app_localizations.dart';
-import 'enum_labels.dart';
-
-/// "Front · Calm".
-String testSessionGoalLabel(FeedbackAspect aspect, String Function(String slug) customLabel, AppLocalizations l10n) =>
-    switch (aspect) {
-      EndAspect(:final end, :final attribute) => l10n.testSessionGoalLabel(end.label(l10n), attribute.qualityLabel(l10n)),
-      CustomAspect(:final slug) => customLabel(slug),
-      _ => aspect.raw,
-    };
 
 String testSessionMethodLabel(TestSessionMethod? method, AppLocalizations l10n) => switch (method) {
   PatternSearch() => l10n.testSessionMethodFineTune,

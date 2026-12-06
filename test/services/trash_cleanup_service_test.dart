@@ -7,8 +7,6 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/person.dart';
@@ -409,9 +407,8 @@ void main() {
         dateTimeLocal: DateTime(2026, 5, 1),
         lastModified: lastModified,
         isDeleted: isDeleted,
-        observations: {const FeedbackObservation.flag(NoIssueKey())},
         comparisons: {
-          const FeedbackComparison(referenceSetupId: 'reference', aspect: OverallAspect(), outcome: 1),
+          const FeedbackComparison(referenceSetupId: 'reference', outcome: 1),
         },
       );
       TestSession session(String id, {DateTime? lastModified, bool isDeleted = false}) => TestSession(
@@ -439,7 +436,6 @@ void main() {
       await TrashCleanupService.run(database);
 
       expect((await database.select(database.feedbacks).get()).map((f) => f.id), ['recent']);
-      expect((await database.select(database.feedbackObservations).get()).map((o) => o.feedbackId), ['recent']);
       expect((await database.select(database.feedbackComparisons).get()).map((c) => c.feedbackId), ['recent']);
       expect((await database.select(database.testSessions).get()).map((s) => s.id), ['recent']);
     });

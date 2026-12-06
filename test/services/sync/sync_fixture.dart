@@ -1,6 +1,6 @@
 /// One record per collection, children included: the person and the component
 /// carry adjustments, the component an installation, the setup adjustment
-/// values and the feedback observations and comparisons.
+/// values and the feedback comparisons.
 Map<String, dynamic> syncFixtureJson() => {
   'persons': [
     {
@@ -146,11 +146,8 @@ Map<String, dynamic> syncFixtureJson() => {
       'dateTimeUTC': '2026-05-01T13:30:00.000Z',
       'dateTimeLocal': '2026-05-01T15:30:00.000',
       'notes': 'Front felt harsh',
-      'observations': [
-        {'key': 'issue.front.comfort', 'value': 1.0, 'textValue': null},
-      ],
       'comparisons': [
-        {'referenceSetupId': 's0', 'aspect': 'overall', 'outcome': 2},
+        {'referenceSetupId': 's0', 'outcome': 2},
       ],
     },
   ],
@@ -164,7 +161,6 @@ Map<String, dynamic> syncFixtureJson() => {
       'name': 'Fork pressure',
       'method': {'type': 'patternSearch'},
       'adjustmentIds': ['num'],
-      'goal': ['front.comfort'],
       'locks': {
         'cat': ['Open'],
       },

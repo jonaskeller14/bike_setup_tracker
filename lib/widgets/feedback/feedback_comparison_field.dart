@@ -16,11 +16,10 @@ import '../lists/adjustment_compact_display/adjustment_cell_layout.dart';
 import '../lists/adjustment_compact_display/adjustment_compact_display_list.dart';
 import '../sheets/compare_setups.dart';
 import '../sheets/pick_setup.dart';
-import 'feedback_aspect_row.dart';
+import 'feedback_outcome_selector.dart';
 
 /// One comparison as an outlined card: the reference setup (default: the
-/// previous one), the values changed since it, the 5-step overall answer and
-/// [children] (the follow-ups against the same reference) below.
+/// previous one), the values changed since it and the 5-step overall answer.
 class FeedbackComparisonField extends StatefulWidget {
   final Setup rated;
   final String referenceId;
@@ -36,7 +35,6 @@ class FeedbackComparisonField extends StatefulWidget {
   final ValueChanged<String> onReferenceChanged;
   final VoidCallback? onRemove;
   final bool initiallyShowChanges;
-  final List<Widget> children;
 
   const FeedbackComparisonField({
     super.key,
@@ -50,7 +48,6 @@ class FeedbackComparisonField extends StatefulWidget {
     required this.onReferenceChanged,
     this.onRemove,
     this.initiallyShowChanges = true,
-    this.children = const [],
   });
 
   @override
@@ -153,7 +150,6 @@ class _FeedbackComparisonFieldState extends State<FeedbackComparisonField> {
                   onChanged: widget.onOutcomeChanged,
                 ),
               ),
-              ...widget.children,
             ],
           ),
         ),

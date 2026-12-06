@@ -19,9 +19,8 @@ class TestSessions extends Table {
   // JSON-serialized TestSessionMethod; null for a free session.
   TextColumn get method => text().nullable()();
 
-  // JSON lists: ordered adjustment ids, raw goal aspects.
+  // JSON list of ordered adjustment ids.
   TextColumn get adjustmentIds => text().withDefault(const Constant('[]'))();
-  TextColumn get goal => text().withDefault(const Constant('[]'))();
 
   // JSON list of lock events; a row from before them holds a map of locks.
   TextColumn get locks => text().withDefault(const Constant('{}'))();

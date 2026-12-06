@@ -3,8 +3,6 @@ import 'package:bike_setup_tracker/l10n/test_session_text.dart';
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
@@ -640,20 +638,8 @@ void main() {
     });
   });
 
-  test('goalLabel names the end and the quality, and falls back to the slug for custom issues', () {
-    expect(
-      testSessionGoalLabel(const EndAspect(FeedbackEnd.front, FeedbackAttribute.calm), (slug) => slug, englishL10n),
-      'Front · Calm',
-    );
-    expect(testSessionGoalLabel(const CustomAspect('arm-pump'), (slug) => 'Arm pump', englishL10n), 'Arm pump');
-  });
-
   test('labels follow the language', () {
     expect(testSessionMethodLabel(const PatternSearch(), germanL10n), 'Feinjustieren');
-    expect(
-      testSessionGoalLabel(const EndAspect(FeedbackEnd.rear, FeedbackAttribute.calm), (slug) => slug, germanL10n),
-      'Hinten · Ruhe',
-    );
     expect(testSessionExpectedRuns(const PatternSearch(), 2, germanL10n), 'etwa 8 Läufe');
     expect(germanL10n.testSessionUnnamed, 'Unbenannte Testsession');
   });

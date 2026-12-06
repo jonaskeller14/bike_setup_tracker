@@ -7,9 +7,6 @@ import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/component_stats.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
@@ -290,7 +287,6 @@ class StartupDataset {
     final feedbacks = <RideFeedback>[];
     void addFeedback(Setup setup, Setup? previous) {
       final at = setup.datetime.add(Duration(hours: 2 + rng.nextInt(46)));
-      final roll = rng.nextDouble();
       feedbacks.add(
         RideFeedback(
           id: id('feedback'),
@@ -299,29 +295,12 @@ class StartupDataset {
           dateTimeUTC: at,
           dateTimeLocal: local(at),
           notes: rng.nextDouble() < 0.2 ? 'Front washed out in flat turns.' : null,
-          observations: {
-            if (roll < 0.4)
-              const FeedbackObservation.flag(NoIssueKey())
-            else
-              for (var n = 0; n < 1 + rng.nextInt(2); n++)
-                FeedbackObservation.flag(IssueKey(pick(FeedbackEnd.values), pick(FeedbackAttribute.values))),
-            if (roll > 0.95)
-              const FeedbackObservation(key: CustomIssueKey('creak'), value: 1, textValue: 'Creaking'),
-          },
           comparisons: {
-            if (previous != null && rng.nextDouble() < 0.6) ...[
+            if (previous != null && rng.nextDouble() < 0.6)
               FeedbackComparison(
                 referenceSetupId: previous.id,
-                aspect: const OverallAspect(),
                 outcome: rng.nextInt(5) - 2,
               ),
-              if (rng.nextDouble() < 0.5)
-                FeedbackComparison(
-                  referenceSetupId: previous.id,
-                  aspect: EndAspect(pick(FeedbackEnd.values), pick(FeedbackAttribute.values)),
-                  outcome: rng.nextInt(3) - 1,
-                ),
-            ],
           },
         ),
       );
@@ -344,7 +323,6 @@ class StartupDataset {
             name: 'Fork tuning ${testSessions.length + 1}',
             method: pick(const [null, PatternSearch(), OrthogonalArray()]),
             adjustmentIds: [for (final adjustment in fork.adjustments.take(2)) adjustment.id],
-            goal: [EndAspect(FeedbackEnd.front, pick(FeedbackAttribute.values))],
             startedAtUTC: t,
             startedAtLocal: local(t),
           );

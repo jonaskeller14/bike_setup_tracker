@@ -133,7 +133,6 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
     };
 
     String labelOf(SelectableColumn column) => switch (column) {
-      RunFeedbackColumn(field: RunFeedbackField.issues) => l10n.testSessionRunTableIssues,
       RunFeedbackColumn(field: RunFeedbackField.evaluation) => l10n.testSessionRunTableEvaluation,
       RunFeedbackColumn(field: RunFeedbackField.notes) => l10n.testSessionRunTableNotes,
       SetupTableColumn(column: final setupColumn) => setupColumn.label(l10n),
@@ -289,16 +288,13 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
 List<RideFeedback> _feedbacksOf(Setup run, AppRepository appRepository) =>
     appRepository.feedbacksForSetup(run.id).reversed.toList();
 
-/// Each feedback's issues or notes on a line of their own, or each comparison's
-/// verdict.
+/// Each feedback's notes on a line of their own, or each comparison's verdict.
 String _feedbackText(
   RunFeedbackField field,
   List<RideFeedback> feedbacks,
   AppRepository appRepository,
   AppLocalizations l10n,
 ) => switch (field) {
-  RunFeedbackField.issues =>
-    feedbacks.map((feedback) => feedback.issuesSummaryText(l10n, separator: ', ')).nonNulls.join('\n'),
   RunFeedbackField.evaluation =>
     feedbacks.expand((feedback) => feedback.verdicts(appRepository.setups, l10n)).join('\n'),
   RunFeedbackField.notes => _notesText(feedbacks),
@@ -318,19 +314,13 @@ DataCell _feedbackCell(String text) => DataCell(
 );
 
 /// Ascending puts the best run first and the runs without an answer last, like
-/// the rank column: the fewest issues, the best mean verdict. Notes have no
-/// best, so they sort alphabetically.
+/// the rank column: the best mean verdict. Notes have no best, so they sort
+/// alphabetically.
 Comparator<Setup> _feedbackComparator(RunFeedbackField field, AppRepository appRepository) {
   Comparator<Setup> byScore(double Function(List<RideFeedback> feedbacks) score) =>
       (a, b) => score(_feedbacksOf(a, appRepository)).compareTo(score(_feedbacksOf(b, appRepository)));
 
   return switch (field) {
-    RunFeedbackField.issues => byScore((feedbacks) {
-      final answered = feedbacks.where((feedback) => feedback.nothingStoodOut || feedback.orderedIssues.isNotEmpty);
-      return answered.isEmpty
-          ? double.infinity
-          : answered.map((feedback) => feedback.orderedIssues.length).sum.toDouble();
-    }),
     RunFeedbackField.evaluation => byScore((feedbacks) {
       final outcomes = [
         for (final feedback in feedbacks)

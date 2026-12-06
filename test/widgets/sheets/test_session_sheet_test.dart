@@ -111,8 +111,7 @@ void main() {
             bike: 'bike',
             setupId: 'run$i',
             dateTimeUTC: DateTime(2026, 5, 2, 10 + i, 30).toUtc(),
-            dateTimeLocal: DateTime(2026, 5, 2, 10 + i, 30),
-            observations: const {},
+            dateTimeLocal: DateTime(2026, 5, 2, 10 + i, 30),
             comparisons: const {},
           ),
       ]);

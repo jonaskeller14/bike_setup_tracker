@@ -78,12 +78,9 @@ Domain vocabulary. The German column is the fixed translation for `lib/l10n/app_
 | Due now / Upcoming / Completed | Jetzt fällig / Anstehend / Erledigt | Sections of the task list |
 | Remaining / Exceeded | Verbleibend / Überschritten | After the amount, like 12 km verbleibend |
 | Feedback | Feedback | Stays an English loanword. A comparison against another setup is a Vergleich |
-| Issue (flagged problem) | Problem | A rider-defined one is a eigenes Problem |
 | Front / Rear (end of the bike) | Vorne / Hinten | |
-| Grip / Comfort / Support / Calm / Bottoming | Grip / Komfort / Gegenhalt / Ruhe / Durchschlag | The qualities of a goal. The problem chips read Wenig Grip, Hart, Sackt ein / taucht ab, Unruhig, Schlägt durch |
 | Reference setup | Referenz-Setup | The setup a feedback compares against |
 | Fine-tune / Explore / Compare / Free (test session method) | Feinjustieren / Erkunden / Vergleichen / Frei | |
-| No issues | Keine Probleme | Feedback where nothing stood out |
 | Calendar views Schedule / Month / Week / Day | Agenda / Monat / Woche / Tag | |
 | Pin (on the map) | Markierung | |
 | Visibility (filter) | Sichtbarkeit | Shows or hides entry kinds such as setups and tasks |
@@ -237,12 +234,9 @@ Further terms for wave 1, mirroring the German table. The app's own *Settings* i
 | Due now / Upcoming / Completed | À faire maintenant / À venir / Terminées | Da fare ora / In arrivo / Completati | Pendientes ahora / Próximas / Completadas | Pendentes agora / Próximas / Concluídas |
 | Remaining / Exceeded | restant / dépassé | rimanenti / superato | restantes / excedido | restantes / excedido |
 | Feedback | Feedback (EN) | Feedback (EN) | Feedback (EN) | Feedback (EN) |
-| Issue (flagged problem) | Problème | Problema | Problema | Problema |
 | Front / Rear | Avant / Arrière | Anteriore / Posteriore | Delantero / Trasero | Dianteiro / Traseiro |
-| Grip / Comfort / Support / Calm / Bottoming | Adhérence / Confort / Soutien / Calme / Talonnage | Grip / Comfort / Sostegno / Calma / Fondocorsa | Agarre / Comodidad / Soporte / Calma / Topes | Aderência / Conforto / Apoio / Calma / Fim de curso |
 | Reference setup | Setup de référence | Setup di riferimento | Setup de referencia | Setup de referência |
 | Fine-tune / Explore / Compare / Free | Affiner / Explorer / Comparer / Libre | Rifinire / Esplorare / Confrontare / Libero | Afinar / Explorar / Comparar / Libre | Refinar / Explorar / Comparar / Livre |
-| Dialled in | Parfaitement réglé | Messo a punto | Perfectamente ajustado | Perfeitamente ajustado |
 | Subscription / Trial | Abonnement / Essai | Abbonamento / Prova | Suscripción / Prueba | Assinatura / Teste |
 | Sync | Synchronisation | Sincronizzazione | Sincronización | Sincronização |
 | Overwrite / Merge / Replace (import) | Écraser / Fusionner / Remplacer | Sovrascrivi / Unisci / Sostituisci | Sobrescribir / Combinar / Reemplazar | Sobrescrever / Mesclar / Substituir |

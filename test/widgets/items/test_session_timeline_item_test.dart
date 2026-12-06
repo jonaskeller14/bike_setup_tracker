@@ -84,8 +84,7 @@ void main() {
       setupId: run.id,
       dateTimeUTC: local.toUtc(),
       dateTimeLocal: local,
-      notes: 'Notes on ${run.name}',
-      observations: const {},
+      notes: 'Notes on ${run.name}',
       comparisons: const {},
     );
   }

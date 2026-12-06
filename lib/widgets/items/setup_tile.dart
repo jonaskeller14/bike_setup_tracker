@@ -131,9 +131,6 @@ class _SetupTileState extends State<SetupTile> {
                   badge: badge,
                   showSetupIcon: true,
                   selected: widget.selected,
-                  footer: SetupTileHeader.showOpenIssuesInTiles
-                      ? SetupTileHeader.openIssuesOf(setup, appSettings, appRepository)
-                      : null,
                   secondaryMetadata: TileMetaRow(
                     icon: Bike.iconData,
                     text: bikes[setup.bike]?.name ?? context.l10n.bikeNotFound,

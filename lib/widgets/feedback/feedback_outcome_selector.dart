@@ -3,53 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../l10n/enum_labels.dart';
-import '../../l10n/feedback_text.dart';
 import '../../l10n/l10n.dart';
-import '../../models/feedback/custom_issue.dart';
 import '../../theme.dart';
-
-/// Follow-up on an open issue of the reference setup:
-/// "Front: Harsh" next to Worse · Same · Better.
-class FeedbackAspectRow extends StatelessWidget {
-  final FeedbackIssue issue;
-  final int? outcome;
-  final ValueChanged<int?> onChanged;
-
-  const FeedbackAspectRow({
-    super.key,
-    required this.issue,
-    required this.outcome,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      spacing: 12,
-      children: [
-        Expanded(
-          flex: 2,
-          child: Text(
-            issue.labelText(context.l10n),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: FeedbackOutcomeSelector(
-            labels: FeedbackOutcomeLabels.aspect(context.l10n),
-            outcome: outcome,
-            onChanged: onChanged,
-            dense: true,
-          ),
-        ),
-      ],
-    );
-  }
-}
 
 /// One face per outcome in a single row, worse (red) to better (green),
 /// "Same" in grey, with the selected answer spelled out below. Tapping the
@@ -60,16 +15,11 @@ class FeedbackOutcomeSelector extends StatelessWidget {
   final int? outcome;
   final ValueChanged<int?> onChanged;
 
-  /// Smaller faces and no answer below, for the follow-up rows under the
-  /// overall answer.
-  final bool dense;
-
   const FeedbackOutcomeSelector({
     super.key,
     required this.labels,
     required this.outcome,
     required this.onChanged,
-    this.dense = false,
   });
 
   int get _strongest => labels.keys.first.abs();
@@ -122,7 +72,7 @@ class FeedbackOutcomeSelector extends StatelessWidget {
                   curve: Curves.easeOutBack,
                   child: Icon(
                     _face(value),
-                    size: dense ? 18 : 24,
+                    size: 24,
                     color: outcome == value ? null : faceColor(value),
                     semanticLabel: label,
                   ),
@@ -140,10 +90,6 @@ class FeedbackOutcomeSelector extends StatelessWidget {
           style: ButtonStyle(
             padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 4)),
             minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
-            // SegmentedButton ignores minimumSize and maximumSize of its style; its
-            // height follows the density: 40 px standard, 28 px here.
-            visualDensity: dense ? const VisualDensity(vertical: -3) : null,
-            tapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
             backgroundColor: WidgetStateProperty.resolveWith(
               (states) => states.contains(WidgetState.selected) ? selectedFill : null,
             ),
@@ -152,24 +98,23 @@ class FeedbackOutcomeSelector extends StatelessWidget {
             ),
           ),
         ),
-        if (!dense)
-          AnimatedSwitcher(
-            duration: duration,
-            child: Text(
-              outcome == null ? context.l10n.feedbackTapAFace : labels[outcome]!,
-              key: ValueKey(outcome),
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: switch (outcome) {
-                  null => scheme.onSurfaceVariant,
-                  0 => scheme.onSurface,
-                  final value => _scaleColor(colors, value),
-                },
-              ),
+        AnimatedSwitcher(
+          duration: duration,
+          child: Text(
+            outcome == null ? context.l10n.feedbackTapAFace : labels[outcome]!,
+            key: ValueKey(outcome),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: switch (outcome) {
+                null => scheme.onSurfaceVariant,
+                0 => scheme.onSurface,
+                final value => _scaleColor(colors, value),
+              },
             ),
           ),
+        ),
       ],
     );
   }

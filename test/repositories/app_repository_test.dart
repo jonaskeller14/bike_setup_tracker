@@ -10,9 +10,6 @@ import 'package:bike_setup_tracker/models/context/context_position.dart';
 import 'package:bike_setup_tracker/models/context/context_weather.dart';
 import 'package:bike_setup_tracker/models/context/weather_bounds.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
@@ -1409,7 +1406,6 @@ void main() {
     late AppRepository repository;
     final bike1 = Bike(name: "Bike #1", person: null);
     final bike2 = Bike(name: "Bike #2", person: null);
-    const grade = EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort);
 
     setUp(() async {
       database = AppDatabase.memory();
@@ -1439,14 +1435,12 @@ void main() {
       DateTime at, {
       required String setupId,
       Bike? bike,
-      Set<FeedbackObservation>? observations,
       Set<FeedbackComparison>? comparisons,
     }) => RideFeedback(
       bike: (bike ?? bike1).id,
       setupId: setupId,
       dateTimeUTC: at.toUtc(),
       dateTimeLocal: at,
-      observations: observations,
       comparisons: comparisons,
     );
 
@@ -1468,24 +1462,19 @@ void main() {
       );
     }
 
-    test("addFeedbacks stores the observations and comparisons", () async {
+    test("addFeedbacks stores the comparisons", () async {
       final reference = buildSetup(DateTime(2026, 5, 1));
       final setup = buildSetup(DateTime(2026, 6, 1));
       await repository.addSetups([reference, setup]);
       final feedback = buildFeedback(
         DateTime(2026, 6, 2),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort))},
-        comparisons: {
-          FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 2),
-          FeedbackComparison(referenceSetupId: reference.id, aspect: grade, outcome: -1),
-        },
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 2)},
       );
 
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
 
-      expect(repository.feedbacks[feedback.id]?.observations, feedback.observations);
       expect(repository.feedbacks[feedback.id]?.comparisons, feedback.comparisons);
     });
 
@@ -1507,8 +1496,7 @@ void main() {
       final feedback = buildFeedback(
         DateTime(2026, 6, 2),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.grip))},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 1)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 1)},
       );
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
@@ -1516,7 +1504,6 @@ void main() {
       await repository.editFeedback(
         feedback.copyWith(
           notes: "Better",
-          observations: {const FeedbackObservation.flag(NoIssueKey())},
           comparisons: <FeedbackComparison>{},
         ),
       );
@@ -1524,7 +1511,6 @@ void main() {
 
       final stored = repository.feedbacks[feedback.id]!;
       expect(stored.notes, "Better");
-      expect(stored.observations, {const FeedbackObservation.flag(NoIssueKey())});
       expect(stored.comparisons, isEmpty);
     });
 
@@ -1535,8 +1521,7 @@ void main() {
       final feedback = buildFeedback(
         DateTime(2026, 6, 2),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(NoIssueKey())},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 1)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 1)},
       );
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
@@ -1550,7 +1535,6 @@ void main() {
       await repository.restoreFeedbacks(repository.deletedFeedbacks);
       await pumpEventQueue();
       expect(repository.deletedFeedbacks, isEmpty);
-      expect(repository.feedbacks[feedback.id]?.observations, feedback.observations);
       expect(repository.feedbacks[feedback.id]?.comparisons, feedback.comparisons);
     });
 
@@ -1605,23 +1589,20 @@ void main() {
       expect(repository.feedbacksForSetup("unknown"), isEmpty);
     });
 
-    test("rankFor and openIssuesFor follow re-resolution after a setup insert", () async {
+    test("rankFor follows re-resolution after a setup insert", () async {
       final reference = buildSetup(DateTime(2026, 5, 1));
       final setup = buildSetup(DateTime(2026, 6, 1));
       await repository.addSetups([reference, setup]);
       final feedback = buildFeedback(
         DateTime(2026, 6, 15),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort))},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 2)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 2)},
       );
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
 
       expect(repository.rankFor(setup.id)?.rank, 1);
       expect(repository.rankFor(reference.id)?.rank, 2);
-      expect(repository.openIssuesFor(setup.id)?.issues.map((i) => i.aspect), [feedback.issues.single.aspect]);
-      expect(repository.openIssuesFor(reference.id), isNull);
 
       final between = buildSetup(DateTime(2026, 6, 10));
       await repository.addSetups([between]);
@@ -1629,8 +1610,6 @@ void main() {
 
       expect(repository.rankFor(setup.id), isNull);
       expect(repository.rankFor(between.id)?.rank, 1);
-      expect(repository.openIssuesFor(setup.id), isNull);
-      expect(repository.openIssuesFor(between.id)?.feedbackId, feedback.id);
     });
 
     test("setupsInSession lists the runs in chronological order", () async {
@@ -1987,31 +1966,27 @@ void main() {
       await database.close();
     });
 
-    test("a feedback edit refreshes ranks and open issues without re-resolving setups", () async {
+    test("a feedback edit refreshes ranks without re-resolving setups", () async {
       final feedback = RideFeedback(
         bike: bike.id,
         setupId: setup.id,
         dateTimeUTC: DateTime(2026, 6, 2).toUtc(),
         dateTimeLocal: DateTime(2026, 6, 2),
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort))},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 2)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 2)},
       );
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
       expect(repository.rankFor(setup.id)?.rank, 1);
-      expect(repository.openIssuesFor(setup.id)?.issues.map((i) => i.aspect), [feedback.issues.single.aspect]);
       final history = repository.setupHistory;
 
       final edited = feedback.copyWith(
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.grip))},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: -2)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: -2)},
       );
       await repository.editFeedback(edited);
       await pumpEventQueue();
 
       expect(repository.rankFor(setup.id)?.rank, 2);
       expect(repository.rankFor(reference.id)?.rank, 1);
-      expect(repository.openIssuesFor(setup.id)?.issues.map((i) => i.aspect), [edited.issues.single.aspect]);
       expect(repository.setupHistory, same(history));
     });
 

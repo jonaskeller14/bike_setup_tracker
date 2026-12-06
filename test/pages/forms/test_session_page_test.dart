@@ -6,8 +6,6 @@ import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -82,14 +80,11 @@ void main() {
     TestSessionPage Function()? page,
     double width = 800,
     ThemeData? theme,
-    bool enableGoal = false,
   }) async {
     await tester.runAsync(() async {
       database = AppDatabase.memory();
       appRepository = AppRepository(database);
-      appSettings = AppSettings()
-        ..showOnboarding = false
-        ..enableTestSessionGoal = enableGoal;
+      appSettings = AppSettings()..showOnboarding = false;
       await appRepository.addBikes([Bike(id: _bikeId, name: 'Test Bike', person: null)]);
       await appRepository.addComponents([
         Component(
@@ -208,49 +203,6 @@ void main() {
     await tester.tap(find.byIcon(Icons.check));
     await tester.pumpAndSettle();
     expect((result as TestSession).adjustmentIds, hasLength(6));
-  });
-
-  testWidgets('the goal stays hidden without its feature flag, and a new session has none', (tester) async {
-    await open(tester);
-
-    expect(find.text('GOAL (OPTIONAL)'), findsNothing);
-    expect(find.widgetWithText(FilterChip, 'Calm'), findsNothing);
-
-    await pickAdjustments(tester, ['Adjustment a1']);
-    await closeSheet(tester);
-    await tester.tap(find.byIcon(Icons.check));
-    await tester.pumpAndSettle();
-
-    expect((result as TestSession).goal, isEmpty);
-  });
-
-  testWidgets('the goal is grouped like the feedback form and counts to three', (tester) async {
-    await open(tester, enableGoal: true);
-
-    expect(find.text('GOAL (OPTIONAL)'), findsOneWidget);
-    expect(find.text('0 / 3'), findsOneWidget);
-    expect(find.text('Front'), findsOneWidget);
-    expect(find.text('Rear'), findsOneWidget);
-    expect(find.widgetWithText(FilterChip, 'Calm'), findsNWidgets(2));
-
-    for (final (index, chip) in ['Grip', 'Comfort', 'Support'].indexed) {
-      await tester.tap(find.widgetWithText(FilterChip, chip).first);
-      await tester.pump();
-      expect(find.text('${index + 1} / 3'), findsOneWidget);
-    }
-    // Full: the other chips are disabled.
-    expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Calm').first).onSelected, isNull);
-
-    await pickAdjustments(tester, ['Adjustment a1']);
-    await closeSheet(tester);
-    await tester.tap(find.byIcon(Icons.check));
-    await tester.pumpAndSettle();
-
-    expect((result as TestSession).goal, [
-      const EndAspect(FeedbackEnd.front, FeedbackAttribute.grip),
-      const EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort),
-      const EndAspect(FeedbackEnd.front, FeedbackAttribute.support),
-    ]);
   });
 
   testWidgets('saving without adjustments turns the placeholder into an error, and picking clears it', (tester) async {
@@ -379,7 +331,6 @@ void main() {
         name: 'Rebound sweep',
         method: method,
         adjustmentIds: adjustmentIds,
-        goal: const [EndAspect(FeedbackEnd.front, FeedbackAttribute.calm)],
         startedAtUTC: started.toUtc(),
         startedAtLocal: started,
       );
@@ -387,10 +338,10 @@ void main() {
 
     testWidgets('only the name changes, everything else is shown locked', (tester) async {
       final original = session();
-      await open(tester, page: () => TestSessionPage.edit(session: original), enableGoal: true);
+      await open(tester, page: () => TestSessionPage.edit(session: original));
 
       expect(find.text('Edit Test Session'), findsOneWidget);
-      expect(find.byIcon(Icons.lock_outline), findsNWidgets(4), reason: 'bike, method, adjustments and goal');
+      expect(find.byIcon(Icons.lock_outline), findsNWidgets(3), reason: 'bike, method and adjustments');
       expect(find.byType(DropdownButtonFormField<String>), findsNothing);
       for (final chip in tester.widgetList<ChoiceChip>(find.byType(ChoiceChip))) {
         expect(chip.onSelected, isNull);
@@ -400,27 +351,8 @@ void main() {
       expect(find.text('Add Adjustment'), findsNothing);
       expect(find.byTooltip('Remove adjustment'), findsNothing);
       expect(find.byType(ReorderableListView), findsNothing);
-      final goal = tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Front · Calm'));
-      expect(goal.selected, isTrue);
-      expect(goal.onSelected, isNull);
-      expect(find.widgetWithText(FilterChip, 'Grip'), findsNothing);
 
       await tester.enterText(find.byType(TextField), '  Faster rebound  ');
-      await tester.tap(find.byIcon(Icons.check));
-      await tester.pumpAndSettle();
-
-      expect(result, original.copyWith(name: 'Faster rebound'));
-    });
-
-    testWidgets('without the feature flag the goal is hidden but kept', (tester) async {
-      final original = session();
-      await open(tester, page: () => TestSessionPage.edit(session: original));
-
-      expect(find.text('GOAL (OPTIONAL)'), findsNothing);
-      expect(find.widgetWithText(FilterChip, 'Front · Calm'), findsNothing);
-      expect(find.byIcon(Icons.lock_outline), findsNWidgets(3), reason: 'bike, method and adjustments');
-
-      await tester.enterText(find.byType(TextField), 'Faster rebound');
       await tester.tap(find.byIcon(Icons.check));
       await tester.pumpAndSettle();
 

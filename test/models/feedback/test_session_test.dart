@@ -1,8 +1,6 @@
 import 'package:bike_setup_tracker/l10n/entity_names.dart';
 import 'package:bike_setup_tracker/l10n/l10n.dart';
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
@@ -22,10 +20,6 @@ void main() {
     name: 'Fork rebound',
     method: const PatternSearch(),
     adjustmentIds: const ['lsr', 'pressure'],
-    goal: const [
-      EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
-      EndAspect(FeedbackEnd.front, FeedbackAttribute.grip),
-    ],
     lockEvents: [
       TestSessionLockEvent(
         adjustmentId: 'lsr',
@@ -56,7 +50,6 @@ void main() {
       final session = build();
       final json = session.toJson();
       expect(json['version'], 2);
-      expect(json['goal'], ['front.calm', 'front.grip']);
       final restored = TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes);
       expect(restored, session);
       expect(restored.hashCode, session.hashCode);
@@ -110,7 +103,6 @@ void main() {
       expect(session.method, isNull);
       expect(session.endedAtUTC, isNull);
       expect(session.endedAtLocal, isNull);
-      expect(session.goal, isEmpty);
       expect(session.locks, isEmpty);
       expect(session.proposals, isEmpty);
       expect(session.isRunning, isTrue);
@@ -156,13 +148,9 @@ void main() {
       expect(TestSession.fromJson(json: restored.toJson(), adjustmentTypes: adjustmentTypes), build());
     });
 
-    test('keeps unknown goal aspects', () {
-      final json = build().toJson()..['goal'] = ['front.calm', 'front.speed'];
-      final restored = TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes);
-      expect(restored.goal, [
-        const EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
-        const UnknownAspect('front.speed'),
-      ]);
+    test('ignores a stored goal', () {
+      final json = build().toJson()..['goal'] = ['front.calm'];
+      expect(TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes), build());
     });
 
     test('rejects an unknown method or version', () {
@@ -213,7 +201,6 @@ void main() {
       final cleared = build().copyWith(name: null, notes: null);
       expect(cleared.name, isNull);
       expect(cleared.notes, isNull);
-      expect(cleared.goal, build().goal);
     });
   });
 }

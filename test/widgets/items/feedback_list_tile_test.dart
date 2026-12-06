@@ -1,11 +1,7 @@
 import 'package:bike_setup_tracker/database/app_database.dart';
 import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
-import 'package:bike_setup_tracker/models/feedback/custom_issue.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/pages/details/feedback_details_page.dart';
@@ -48,9 +44,9 @@ void main() {
   late AppRepository appRepository;
   late AppSettings appSettings;
 
-  /// Rides on S2 but was saved for S1 (drift), compared with S1, flags the rear
-  /// and carries a Strava link that never synced.
-  RideFeedback feedback({String notes = 'Felt fast', CustomIssue? custom}) {
+  /// Rides on S2 but was saved for S1 (drift), compared with S1, and carries a
+  /// Strava link that never synced.
+  RideFeedback feedback({String notes = 'Felt fast'}) {
     final local = DateTime(2026, 5, 2, 12);
     return RideFeedback(
       id: 'f1',
@@ -60,19 +56,7 @@ void main() {
       dateTimeUTC: local.toUtc(),
       dateTimeLocal: local,
       notes: notes,
-      observations: {
-        const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.grip)),
-        ?custom?.toObservation(),
-      },
-      comparisons: {
-        const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: 1),
-        const FeedbackComparison(
-          referenceSetupId: 's1',
-          aspect: EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort),
-          outcome: 1,
-        ),
-        if (custom != null) FeedbackComparison(referenceSetupId: 's1', aspect: custom.aspect, outcome: -1),
-      },
+      comparisons: {const FeedbackComparison(referenceSetupId: 's1', outcome: 1)},
     );
   }
 
@@ -83,7 +67,6 @@ void main() {
     String s1Name = 'S1',
     String s2Name = 'S2',
     String? notes,
-    CustomIssue? custom,
   }) async {
     await tester.runAsync(() async {
       database = AppDatabase.memory();
@@ -97,7 +80,7 @@ void main() {
         _setup('s2', s2Name, DateTime(2026, 5, 2, 10)),
       ]);
       await appRepository.addFeedbacks([
-        notes == null ? feedback(custom: custom) : feedback(notes: notes, custom: custom),
+        notes == null ? feedback() : feedback(notes: notes),
       ]);
       await waitFor(() => appRepository.setups.length == 2 && appRepository.feedbacks.length == 1);
     });
@@ -130,13 +113,12 @@ void main() {
     await settle(tester);
   }
 
-  testWidgets('the tile shows the verdict, the drift, the flags and the notes', (tester) async {
+  testWidgets('the tile shows the verdict, the drift and the notes', (tester) async {
     await seed(tester);
     await pump(tester, FeedbackListTile(feedback: appRepository.feedbacks['f1']!));
 
     expect(find.text('Slightly better than S1'), findsOneWidget);
     expect(find.text("Originally 'S1', now 'S2'"), findsOneWidget);
-    expect(find.text('Rear: Low grip'), findsOneWidget);
     expect(find.text('Felt fast'), findsOneWidget);
   });
 
@@ -151,7 +133,7 @@ void main() {
       comparisons: {
         ...appRepository.feedbacks['f1']!.comparisons,
         for (final (i, setup) in setups.indexed)
-          FeedbackComparison(referenceSetupId: setup.id, aspect: const OverallAspect(), outcome: i - 1),
+          FeedbackComparison(referenceSetupId: setup.id, outcome: i - 1),
       },
     );
     await pump(tester, FeedbackListTile(feedback: feedback));
@@ -179,24 +161,7 @@ void main() {
     expect(inDetails('Compared to'), findsOneWidget);
     expect(inDetails('S1'), findsOneWidget);
     expect(inDetails('Slightly better'), findsOneWidget);
-    expect(inDetails('Front: Harsh'), findsOneWidget);
-    expect(inDetails('Better'), findsOneWidget);
-    expect(inDetails('Rear: Low grip'), findsOneWidget);
-  });
-
-  testWidgets('custom issues show in the tile and, with their answer, in the details', (tester) async {
-    await seed(tester, custom: const CustomIssue('wet roots', 'Wet roots'));
-    await pump(tester, FeedbackListTile(feedback: appRepository.feedbacks['f1']!));
-
-    expect(find.text('Rear: Low grip'), findsOneWidget);
-    expect(find.text('Wet roots'), findsOneWidget);
-
-    await tester.tap(find.text('Slightly better than S1'));
-    await settle(tester);
-
-    final rows = find.descendant(of: find.byType(FeedbackDetailsContent), matching: find.text('Wet roots'));
-    expect(rows, findsNWidgets(2), reason: 'the follow-up answer and the flagged issue');
-    expect(find.descendant(of: find.byType(FeedbackDetailsContent), matching: find.text('Worse')), findsOneWidget);
+    expect(inDetails('Felt fast'), findsOneWidget);
   });
 
   testWidgets('in selection mode a tap toggles the selection and the menu is gone', (tester) async {

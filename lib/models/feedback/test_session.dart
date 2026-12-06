@@ -8,7 +8,6 @@ import '../adjustment/adjustment.dart';
 import '../context/context_place.dart';
 import '../setup.dart';
 import '../syncable.dart';
-import 'feedback_key.dart';
 import 'test_session_lock_event.dart';
 import 'test_session_method.dart';
 
@@ -24,7 +23,6 @@ class TestSession implements Syncable {
   final String? name;
   final TestSessionMethod? method; // null=free session without proposals
   final List<String> adjustmentIds;
-  final List<FeedbackAspect> goal; // Aspects to improve
   /// The rider's locks and releases, oldest first.
   final List<TestSessionLockEvent> lockEvents;
   final DateTime startedAtUTC;
@@ -38,7 +36,6 @@ class TestSession implements Syncable {
   final Map<String, Map<String, AdjustmentValue>> proposals;
 
   static const IconData iconData = Icons.science;
-  static const int maxGoalAspects = 3;
   bool get isRunning => endedAtUTC == null;
 
   /// The locks that hold now: adjustment id → the value it is locked at.
@@ -52,7 +49,6 @@ class TestSession implements Syncable {
     this.name,
     this.method,
     required this.adjustmentIds,
-    List<FeedbackAspect>? goal,
     List<TestSessionLockEvent>? lockEvents,
     required DateTime startedAtUTC,
     required this.startedAtLocal,
@@ -65,7 +61,6 @@ class TestSession implements Syncable {
        id = id ?? const Uuid().v4(),
        isDeleted = isDeleted ?? false,
        lastModified = lastModified?.toUtc() ?? DateTime.now().toUtc(),
-       goal = goal ?? const [],
        lockEvents = lockEvents ?? const [],
        startedAtUTC = startedAtUTC.toUtc(),
        endedAtUTC = endedAtUTC?.toUtc(),
@@ -81,7 +76,6 @@ class TestSession implements Syncable {
     'name': name,
     'method': method?.toJson(),
     'adjustmentIds': adjustmentIds,
-    'goal': goal.map((a) => a.raw).toList(),
     'lockEvents': lockEvents.map((event) => event.toJson()).toList(),
     'startedAtUTC': startedAtUTC.toUtc().toIso8601String(),
     'startedAtLocal': startedAtLocal.toIso8601String(),
@@ -112,7 +106,6 @@ class TestSession implements Syncable {
           name: json['name'] as String?,
           method: method != null ? TestSessionMethod.fromJson(method) : null,
           adjustmentIds: (json['adjustmentIds'] as List).map((e) => e as String).toList(),
-          goal: (json['goal'] as List?)?.map((e) => FeedbackAspect.parse(e as String)).toList(),
           lockEvents: lockEventsFromJson(
             json['lockEvents'] ?? json['locks'],
             startedAtUTC: startedAtUTC,
@@ -165,7 +158,6 @@ class TestSession implements Syncable {
     Object? name = const _Sentinel(),
     Object? method = const _Sentinel(),
     Object? adjustmentIds = const _Sentinel(),
-    Object? goal = const _Sentinel(),
     Object? lockEvents = const _Sentinel(),
     Object? startedAtUTC = const _Sentinel(),
     Object? startedAtLocal = const _Sentinel(),
@@ -183,7 +175,6 @@ class TestSession implements Syncable {
       name: name is _Sentinel ? this.name : (name as String?),
       method: method is _Sentinel ? this.method : (method as TestSessionMethod?),
       adjustmentIds: adjustmentIds is _Sentinel ? this.adjustmentIds : (adjustmentIds as List<String>),
-      goal: goal is _Sentinel ? this.goal : (goal as List<FeedbackAspect>),
       lockEvents: lockEvents is _Sentinel ? this.lockEvents : (lockEvents as List<TestSessionLockEvent>),
       startedAtUTC: startedAtUTC is _Sentinel ? this.startedAtUTC : (startedAtUTC as DateTime),
       startedAtLocal: startedAtLocal is _Sentinel ? this.startedAtLocal : (startedAtLocal as DateTime),
@@ -211,7 +202,6 @@ class TestSession implements Syncable {
             name == other.name &&
             method == other.method &&
             listEquals(adjustmentIds, other.adjustmentIds) &&
-            listEquals(goal, other.goal) &&
             listEquals(lockEvents, other.lockEvents) &&
             startedAtUTC == other.startedAtUTC &&
             startedAtLocal == other.startedAtLocal &&
@@ -232,7 +222,6 @@ class TestSession implements Syncable {
       name,
       method,
       const ListEquality<String>().hash(adjustmentIds),
-      const ListEquality<FeedbackAspect>().hash(goal),
       const ListEquality<TestSessionLockEvent>().hash(lockEvents),
       startedAtUTC,
       startedAtLocal,

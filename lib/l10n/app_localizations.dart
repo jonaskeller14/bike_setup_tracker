@@ -2083,18 +2083,6 @@ abstract class AppLocalizations {
   /// **'Adds a rider profile, opened with the rider button in the app bar. Link the rider to your bikes to record riding weight and other rider attributes with each setup. A new rider starts with a \"Riding weight\" attribute. Turning this off hides the rider but keeps its data.'**
   String get featuresRiderInfo;
 
-  /// Title of the test session goal feature (developer builds).
-  ///
-  /// In en, this message translates to:
-  /// **'Test Session Goal'**
-  String get featuresTestSessionGoal;
-
-  /// Explanation of the test session goal feature.
-  ///
-  /// In en, this message translates to:
-  /// **'Adds an optional goal to the test session form: what should get better. Each run then asks if it did.'**
-  String get featuresTestSessionGoalInfo;
-
   /// Title of the group of timeline grouping features.
   ///
   /// In en, this message translates to:
@@ -9673,108 +9661,6 @@ abstract class AppLocalizations {
   /// **'Add a bike to filter this list by bike.'**
   String get filterNoBikesHint;
 
-  /// The front end of the bike in feedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Front'**
-  String get feedbackEndFront;
-
-  /// The rear end of the bike in feedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Rear'**
-  String get feedbackEndRear;
-
-  /// Feedback attribute grip, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Grip'**
-  String get feedbackAttributeGripQuality;
-
-  /// Feedback problem chip for too little grip.
-  ///
-  /// In en, this message translates to:
-  /// **'Low grip'**
-  String get feedbackAttributeGripProblem;
-
-  /// Explanation of the low grip problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Wheel slides or lets go'**
-  String get feedbackAttributeGripHint;
-
-  /// Feedback attribute comfort, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Comfort'**
-  String get feedbackAttributeComfortQuality;
-
-  /// Feedback problem chip for a harsh ride.
-  ///
-  /// In en, this message translates to:
-  /// **'Harsh'**
-  String get feedbackAttributeComfortProblem;
-
-  /// Explanation of the harsh problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Hits come through to hands or feet'**
-  String get feedbackAttributeComfortHint;
-
-  /// Feedback attribute support, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Support'**
-  String get feedbackAttributeSupportQuality;
-
-  /// Feedback problem chip for too little support.
-  ///
-  /// In en, this message translates to:
-  /// **'Sinks / dives'**
-  String get feedbackAttributeSupportProblem;
-
-  /// Explanation of the sinks / dives problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Sits low, dives under braking, wallows in berms'**
-  String get feedbackAttributeSupportHint;
-
-  /// Feedback attribute calm, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Calm'**
-  String get feedbackAttributeCalmQuality;
-
-  /// Feedback problem chip for an unsettled ride.
-  ///
-  /// In en, this message translates to:
-  /// **'Unsettled'**
-  String get feedbackAttributeCalmProblem;
-
-  /// Explanation of the unsettled problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Bouncy, kicks, doesn\'t settle after hits'**
-  String get feedbackAttributeCalmHint;
-
-  /// Feedback attribute bottoming, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Bottoming'**
-  String get feedbackAttributeBottomingQuality;
-
-  /// Feedback problem chip for bottoming out.
-  ///
-  /// In en, this message translates to:
-  /// **'Bottoms out'**
-  String get feedbackAttributeBottomingProblem;
-
-  /// Explanation of the bottoms out problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Hits the end of travel hard or often'**
-  String get feedbackAttributeBottomingHint;
-
   /// Comparison answer: clearly worse.
   ///
   /// In en, this message translates to:
@@ -9835,17 +9721,17 @@ abstract class AppLocalizations {
   /// **'Better than {reference}'**
   String feedbackVerdictBetter(String reference);
 
-  /// Chip and summary that say no problem was felt.
-  ///
-  /// In en, this message translates to:
-  /// **'No issues'**
-  String get feedbackNoIssues;
-
   /// Helper text of the feedback notes field.
   ///
   /// In en, this message translates to:
   /// **'Not used for ranking or proposals.'**
   String get feedbackNotesHelper;
+
+  /// Hint inside the feedback notes field: examples of what stood out on the ride.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. harsh up front in rock gardens, rear washes out in wet turns'**
+  String get feedbackNotesHint;
 
   /// Stands in for the name of a setup that no longer exists, inside a sentence.
   ///
@@ -9858,24 +9744,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a face'**
   String get feedbackTapAFace;
-
-  /// Heading of the rider-defined problems in the feedback form.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get feedbackIssueOther;
-
-  /// Chip that adds a rider-defined problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Add issue'**
-  String get feedbackAddIssue;
-
-  /// Chip that opens the list of all rider-defined problems.
-  ///
-  /// In en, this message translates to:
-  /// **'All issues'**
-  String get feedbackAllIssues;
 
   /// Heading of the values that changed between the reference and the rated setup.
   ///
@@ -10081,35 +9949,11 @@ abstract class AppLocalizations {
   /// **'Compare with another run'**
   String get feedbackFormCompareAnother;
 
-  /// Heading above the follow-up rows for the open issues of the reference.
-  ///
-  /// In en, this message translates to:
-  /// **'Did its open issues change?'**
-  String get feedbackFormOpenIssuesChanged;
-
-  /// Heading above the follow-up rows for the goal of a test session.
-  ///
-  /// In en, this message translates to:
-  /// **'Did your goal improve?'**
-  String get feedbackFormGoalImproved;
-
-  /// Button that shows the follow-up rows of the other aspects.
-  ///
-  /// In en, this message translates to:
-  /// **'Something else changed'**
-  String get feedbackFormSomethingElse;
-
   /// Section title of the problem chips and title of the problems card.
   ///
   /// In en, this message translates to:
   /// **'Anything stand out?'**
   String get feedbackFormAnythingTitle;
-
-  /// Info text of the problems section.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional. Flagged problems show on the setup as open issues until a later ride says otherwise.'**
-  String get feedbackFormAnythingInfo;
 
   /// Section title of the notes, place and weather of the feedback form.
   ///
@@ -10140,12 +9984,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Strava ride not synced'**
   String get feedbackDetailsStravaNotSynced;
-
-  /// Shown on the problems card when the question was skipped.
-  ///
-  /// In en, this message translates to:
-  /// **'Not answered'**
-  String get feedbackDetailsNotAnswered;
 
   /// Stands in for the name of a setup that no longer exists, as a title.
   ///
@@ -10183,24 +10021,6 @@ abstract class AppLocalizations {
   /// **'Feedback restored from trash.'**
   String get feedbackRestoredFromTrash;
 
-  /// Title of the sheet with the rider-defined problems.
-  ///
-  /// In en, this message translates to:
-  /// **'Issues'**
-  String get customIssuesTitle;
-
-  /// Info line of the sheet with the rider-defined problems.
-  ///
-  /// In en, this message translates to:
-  /// **'Your own problems, beside the built-in ones. An issue disappears once no feedback uses it.'**
-  String get customIssuesInfo;
-
-  /// Validation error when adding a problem without a name.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a name'**
-  String get customIssueEnterName;
-
   /// Tooltip of the plus button that starts adding a tag.
   ///
   /// In en, this message translates to:
@@ -10212,12 +10032,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New tag'**
   String get addTagHint;
-
-  /// Hint of the inline field that adds a rider-defined problem.
-  ///
-  /// In en, this message translates to:
-  /// **'New issue'**
-  String get addIssueHint;
 
   /// Tooltip of the check button of the inline add field.
   ///
@@ -10242,12 +10056,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy of \'{name}\' ({date})'**
   String testSessionCopyLine(String name, String date);
-
-  /// Name of a session goal: the end of the bike and the quality, e.g. Front · Calm.
-  ///
-  /// In en, this message translates to:
-  /// **'{end} · {attribute}'**
-  String testSessionGoalLabel(String end, String attribute);
 
   /// Test session method that polls one adjustment at a time.
   ///
@@ -10411,12 +10219,6 @@ abstract class AppLocalizations {
   /// **'ADJUSTMENT NOT FOUND'**
   String get testSessionAdjustmentNotFoundCaps;
 
-  /// Shown when a session has no goal.
-  ///
-  /// In en, this message translates to:
-  /// **'No goal'**
-  String get testSessionNoGoal;
-
   /// Validation error of the adjustments of a session.
   ///
   /// In en, this message translates to:
@@ -10507,18 +10309,6 @@ abstract class AppLocalizations {
   /// **'The adjustments you want to test, in the order to try them. Every other value stays as it is. Fewer is better: 1–3 tell you most.'**
   String get testSessionSectionAdjustmentsInfo;
 
-  /// Section title of the goal of a test session.
-  ///
-  /// In en, this message translates to:
-  /// **'Goal (optional)'**
-  String get testSessionSectionGoal;
-
-  /// Explanation under the goal section title.
-  ///
-  /// In en, this message translates to:
-  /// **'What should get better? Each run asks if it did.'**
-  String get testSessionGoalPrompt;
-
   /// Label of the name field of a test session.
   ///
   /// In en, this message translates to:
@@ -10560,12 +10350,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Run overview'**
   String get testSessionRunTableTitle;
-
-  /// Column of the run table: the problems flagged in the feedbacks on a run.
-  ///
-  /// In en, this message translates to:
-  /// **'Issues'**
-  String get testSessionRunTableIssues;
 
   /// Column of the run table: how the feedbacks on a run compare it with other setups, e.g. 'Better than Run 1'.
   ///
@@ -13194,12 +12978,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Outcome'**
   String get exportColOutcome;
-
-  /// Spreadsheet export: column header for the flagged problems of a feedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Issues'**
-  String get exportColIssues;
 
   /// Spreadsheet and text export: what a task is linked to. {name} is the component name.
   ///

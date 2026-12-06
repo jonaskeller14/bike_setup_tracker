@@ -2,8 +2,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/adjustment/adjustment.dart';
-import '../../models/feedback/feedback_comparison.dart';
-import '../../models/feedback/feedback_key.dart';
 import '../../models/feedback/ride_feedback.dart';
 import '../../models/feedback/test_session.dart';
 import '../../models/feedback/test_session_method.dart';
@@ -24,20 +22,6 @@ class RunComparison {
   final int score;
 
   const RunComparison({required this.ratedId, required this.referenceId, required this.score});
-
-  /// The decision per step: the overall answer; on "same" (or without one) the
-  /// sum of the goal-aspect answers, as one step; otherwise equal. Null when
-  /// [comparisons] (all against one reference) answer neither.
-  static int? scoreOf(Iterable<FeedbackComparison> comparisons, List<FeedbackAspect> goal) {
-    final overall = comparisons.firstWhereOrNull((c) => c.aspect is OverallAspect && c.isValid)?.outcome;
-    if (overall != null && overall != 0) return overall;
-    final goalAnswers = [
-      for (final comparison in comparisons)
-        if (goal.contains(comparison.aspect) && comparison.isValid) comparison.outcome,
-    ];
-    if (goalAnswers.isNotEmpty) return goalAnswers.sum.sign;
-    return overall;
-  }
 
   @override
   bool operator ==(Object other) =>
@@ -111,13 +95,11 @@ class TestSessionHistory {
     for (final run in allRuns) {
       final feedbacks = feedbacksForSetup(run.id);
       if (feedbacks.isNotEmpty) rated.add(run.id);
-      final goal = sessionsById[run.testSessionId]!.goal;
       for (final feedback in feedbacks) {
-        final byReference = feedback.comparisons.groupListsBy((c) => c.referenceSetupId);
-        for (final MapEntry(key: referenceId, value: answers) in byReference.entries) {
-          if (referenceId == run.id || !runIds.contains(referenceId)) continue;
-          final score = RunComparison.scoreOf(answers, goal);
-          if (score != null) comparisons.add(RunComparison(ratedId: run.id, referenceId: referenceId, score: score));
+        for (final comparison in feedback.comparisons) {
+          final referenceId = comparison.referenceSetupId;
+          if (referenceId == run.id || !runIds.contains(referenceId) || !comparison.isValid) continue;
+          comparisons.add(RunComparison(ratedId: run.id, referenceId: referenceId, score: comparison.outcome));
         }
       }
     }

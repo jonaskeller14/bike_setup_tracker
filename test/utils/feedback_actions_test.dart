@@ -1,12 +1,8 @@
 import 'dart:io';
 
 import 'package:bike_setup_tracker/database/app_database.dart';
-import 'package:bike_setup_tracker/l10n/l10n.dart';
 import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/models/strava/strava_activity.dart';
@@ -186,9 +182,9 @@ void main() {
     await settle(tester);
     expect(find.byType(FeedbackPage), findsOneWidget);
 
-    final chip = find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues);
-    await tester.ensureVisible(chip);
-    await tester.tap(chip);
+    final notes = find.byType(TextFormField);
+    await tester.ensureVisible(notes);
+    await tester.enterText(notes, 'Felt planted');
     await settle(tester);
     await tester.tap(find.byIcon(Icons.check));
     await tester.pump();
@@ -198,7 +194,7 @@ void main() {
     final saved = appRepository.feedbacks.values.single;
     expect(saved.setupId, 's1');
     expect(saved.dateTimeLocal, s1Local);
-    expect(saved.nothingStoodOut, isTrue);
+    expect(saved.notes, 'Felt planted');
   });
 
   testWidgets('removeFeedback moves it to trash and UNDO restores it', (tester) async {
@@ -209,7 +205,7 @@ void main() {
       setupId: 's2',
       dateTimeUTC: local.toUtc(),
       dateTimeLocal: local,
-      observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.grip))},
+      notes: 'Rear washes out',
     );
     await seed(tester, feedbacks: [feedback]);
     await pumpButton(
@@ -230,7 +226,7 @@ void main() {
     await tester.pump();
     await tester.runAsync(() => waitFor(() => appRepository.feedbacks.length == 1));
 
-    expect(appRepository.feedbacks['f']!.issues, {const IssueKey(FeedbackEnd.front, FeedbackAttribute.grip)});
+    expect(appRepository.feedbacks['f']!.notes, 'Rear washes out');
   });
 }
 

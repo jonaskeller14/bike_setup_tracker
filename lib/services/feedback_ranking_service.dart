@@ -2,7 +2,6 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
-import '../models/feedback/feedback_key.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/setup.dart';
 
@@ -82,7 +81,7 @@ class FeedbackRankingService {
       for (final feedback in feedbacks) {
         if (feedback.isDeleted) continue;
         for (final comparison in feedback.comparisons) {
-          if (comparison.aspect is! OverallAspect || !comparison.isValid) continue;
+          if (!comparison.isValid) continue;
           final reference = setups[comparison.referenceSetupId];
           if (reference == null || reference.isDeleted || reference.id == ratedId || reference.bike != rated.bike) {
             continue;

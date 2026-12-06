@@ -36,7 +36,6 @@ import 'tables/adjustments.dart';
 import 'tables/bikes.dart';
 import 'tables/components.dart';
 import 'tables/feedback_comparisons.dart';
-import 'tables/feedback_observations.dart';
 import 'tables/feedbacks.dart';
 import 'tables/installations.dart';
 import 'tables/persons.dart';
@@ -69,7 +68,6 @@ part 'app_database.g.dart';
     StravaAthletes,
     StravaGears,
     Feedbacks,
-    FeedbackObservations,
     FeedbackComparisons,
     TestSessions,
     SyncOutbox,
@@ -107,7 +105,7 @@ class AppDatabase extends _$AppDatabase {
   );
 
   @override
-  int get schemaVersion => 29;
+  int get schemaVersion => 30;
 
   @override
   late final List<DatabaseSchemaEntity> allSchemaEntities = [...super.allSchemaEntities, ...syncOutboxTriggers];
@@ -346,11 +344,11 @@ class AppDatabase extends _$AppDatabase {
           }
         }
         if (from < 26) {
-          // Feedback (rating v3): ride feedback with its answers and setup
-          // comparisons, and test sessions whose runs are setups. Upgrades that crossed the v4 boundary, or the v20
-          // recreation, already gained `test_session_id`.
+          // Feedback (rating v3): ride feedback with its setup comparisons,
+          // and test sessions whose runs are setups. Upgrades that crossed the v4 boundary, or the v20
+          // recreation, already gained `test_session_id`. The observations
+          // table this step once created is gone; v30 drops it where it exists.
           await m.createTable(feedbacks);
-          await m.createTable(feedbackObservations);
           await m.createTable(feedbackComparisons);
           await m.createTable(testSessions);
           if (!await _columnExists('setups', 'test_session_id')) {
@@ -385,13 +383,26 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(setups, setups.setNowAdjustmentIds);
           }
         }
+        if (from < 30) {
+          // Feedback is the overall comparison plus notes (#120): issue flags,
+          // per-aspect comparisons and session goals never shipped, so their
+          // data is dropped. Tables created by v26 above already have the new
+          // shape.
+          await customStatement('DROP TABLE IF EXISTS feedback_observations');
+          if (await _columnExists('feedback_comparisons', 'aspect')) {
+            await customStatement("DELETE FROM feedback_comparisons WHERE aspect != 'overall'");
+            await m.alterTable(TableMigration(feedbackComparisons));
+          }
+          if (await _columnExists('test_sessions', 'goal')) {
+            await customStatement('ALTER TABLE test_sessions DROP COLUMN goal');
+          }
+        }
       }),
     );
   }
 
   /// Ordered children first so deletes never trip a foreign key.
   List<TableInfo<Table, dynamic>> get _userDataTables => [
-    feedbackObservations,
     feedbackComparisons,
     feedbacks,
     testSessions,
@@ -446,7 +457,6 @@ class AppDatabase extends _$AppDatabase {
       }
 
       final feedbackIds = await expiredIds(feedbacks, feedbacks.id, feedbacks.isDeleted, feedbacks.lastModified);
-      await (delete(feedbackObservations)..where((t) => t.feedbackId.isIn(feedbackIds))).go();
       await (delete(feedbackComparisons)..where((t) => t.feedbackId.isIn(feedbackIds))).go();
       await (delete(feedbacks)..where((t) => t.id.isIn(feedbackIds))).go();
 

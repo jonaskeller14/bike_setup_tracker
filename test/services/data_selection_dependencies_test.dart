@@ -3,7 +3,6 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
@@ -88,7 +87,7 @@ RideFeedback makeFeedback(
   dateTimeLocal: _day,
   comparisons: {
     for (final reference in comparedTo)
-      FeedbackComparison(referenceSetupId: reference, aspect: const OverallAspect(), outcome: 1),
+      FeedbackComparison(referenceSetupId: reference, outcome: 1),
   },
 );
 

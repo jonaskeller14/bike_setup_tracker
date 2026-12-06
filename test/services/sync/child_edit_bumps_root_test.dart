@@ -4,8 +4,6 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -132,7 +130,7 @@ void main() {
     expect(repository.setups[setup.id]!.lastModified.isAfter(epoch), isTrue);
   });
 
-  test('editing only the observations and comparisons of a feedback bumps the feedback', () async {
+  test('editing only the comparisons of a feedback bumps the feedback', () async {
     final setup = setupWith(const {});
     await repository.addSetups([setup]);
     final feedback = RideFeedback(
@@ -140,20 +138,18 @@ void main() {
       setupId: setup.id,
       dateTimeUTC: DateTime.utc(2026, 5, 2),
       dateTimeLocal: DateTime(2026, 5, 2),
-      comparisons: {FeedbackComparison(referenceSetupId: setup.id, aspect: const OverallAspect(), outcome: 1)},
+      comparisons: {FeedbackComparison(referenceSetupId: setup.id, outcome: 1)},
     );
     await repository.addFeedbacks([feedback]);
     await pumpEventQueue();
     await ageRow('feedbacks');
 
     await repository.editFeedback(feedback.copyWith(
-      observations: {const FeedbackObservation.flag(NoIssueKey())},
-      comparisons: {FeedbackComparison(referenceSetupId: setup.id, aspect: const OverallAspect(), outcome: -1)},
+      comparisons: {FeedbackComparison(referenceSetupId: setup.id, outcome: -1)},
     ));
     await pumpEventQueue();
 
     final stored = repository.feedbacks[feedback.id]!;
-    expect(stored.observations, hasLength(1));
     expect(stored.comparisons.single.outcome, -1);
     expect(stored.lastModified.isAfter(epoch), isTrue);
   });

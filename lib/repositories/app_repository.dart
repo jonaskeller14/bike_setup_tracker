@@ -39,8 +39,6 @@ import '../models/task/task_threshold/task_threshold.dart';
 import '../models/task/task_trigger.dart';
 import '../services/backup_service.dart';
 import '../services/component_hierarchy_resolver.dart';
-import '../services/custom_issue_service.dart';
-import '../services/feedback_open_issues_service.dart';
 import '../services/feedback_ranking_service.dart';
 import '../services/setup_resolution_service.dart';
 import '../services/task_forecast_service.dart';
@@ -62,8 +60,8 @@ enum _Derived {
   setupResolution, // Resolved setups, current, history, tags, setups by bike
   testSessions, // Decoded test sessions and their names
   taskRuleTags,
-  feedbackIndex, // Feedbacks by resolved setup, ranks and open issues
-  feedbackLookups, // Custom issues, activities linked to a feedback
+  feedbackIndex, // Feedbacks by resolved setup and ranks
+  feedbackLookups, // Activities linked to a feedback
   sessionProposals, // Strategy suggestions, session progress, strategy references
   weatherBounds,
 }
@@ -582,11 +580,9 @@ class AppRepository extends ChangeNotifier {
     if (derived.contains(_Derived.feedbackIndex)) {
       _feedbacksBySetup = null;
       _setupRanks = null;
-      _openIssuesBySetup.clear();
     }
 
     if (derived.contains(_Derived.feedbackLookups)) {
-      _customIssues = null;
       _feedbackActivityIds = null;
     }
 
@@ -1113,18 +1109,12 @@ class AppRepository extends ChangeNotifier {
 
   List<RideFeedback> feedbacksForSetup(String setupId) => _feedbacksBySetupIndex[setupId] ?? const []; // newest first
 
-  /// Lazily built caches behind [rankFor] and [openIssuesFor], dropped on every
-  /// data change. They ignore the filters: a rank needs every setup of the bike.
+  /// Lazily built cache behind [rankFor], dropped on every data change. It
+  /// ignores the filters: a rank needs every setup of the bike.
   Map<String, SetupRank>? _setupRanks;
-  final Map<String, OpenIssues?> _openIssuesBySetup = {};
 
   SetupRank? rankFor(String setupId) =>
       (_setupRanks ??= FeedbackRankingService.rank(setups: _setups, feedbacksBySetup: _feedbacksBySetupIndex))[setupId];
-
-  OpenIssues? openIssuesFor(String setupId) => _openIssuesBySetup.putIfAbsent(
-        setupId,
-        () => FeedbackOpenIssuesService.openIssues(feedbacksForSetup(setupId)),
-      );
 
   Set<int>? _feedbackActivityIds;
 
@@ -1159,11 +1149,6 @@ class AppRepository extends ChangeNotifier {
     };
     return !linked.contains(activity.id);
   }
-
-  CustomIssueIndex? _customIssues;
-
-  /// The custom issues the live feedbacks use, regardless of the filters.
-  CustomIssueIndex get customIssues => _customIssues ??= CustomIssueService.index(_feedbacks.values);
 
   /// The runs of a session, oldest first.
   List<Setup> setupsInSession(String sessionId) =>
@@ -1723,7 +1708,6 @@ class AppRepository extends ChangeNotifier {
         final updated = feedback.copyWith(lastModified: now);
         await database.feedbackDao.insertFeedbackWithChildren(
           feedback: updated.toCompanion(),
-          observations: updated.observationCompanions(),
           comparisons: updated.comparisonCompanions(),
         );
       }
@@ -1734,7 +1718,6 @@ class AppRepository extends ChangeNotifier {
     final updated = feedback.copyWith(lastModified: DateTime.now().toUtc());
     await database.feedbackDao.upsertFeedbackWithChildren(
       feedback: updated.toCompanion(),
-      observations: updated.observationCompanions(),
       comparisons: updated.comparisonCompanions(),
     );
   }

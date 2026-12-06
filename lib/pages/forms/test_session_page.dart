@@ -5,13 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../l10n/entity_names.dart';
-import '../../l10n/enum_labels.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/test_session_text.dart';
 import '../../models/app_settings.dart';
 import '../../models/bike.dart';
-import '../../models/feedback/feedback_key.dart';
-import '../../models/feedback/feedback_vocabulary.dart';
 import '../../models/feedback/test_session.dart';
 import '../../models/feedback/test_session_method.dart';
 import '../../models/setup.dart';
@@ -50,7 +47,7 @@ enum _MethodChoice {
   };
 }
 
-/// Creates a [TestSession]: bike, method, adjustments, goal and name. Pops the
+/// Creates a [TestSession]: bike, method, adjustments and name. Pops the
 /// new session; the caller records its first run.
 ///
 /// [TestSessionPage.edit] changes only the name and shows the rest locked,
@@ -78,7 +75,6 @@ class _TestSessionPageState extends State<TestSessionPage> {
   _MethodChoice _choice = _MethodChoice.fineTune;
   final List<String> _knobIds = [];
   final List<String> _candidateIds = [];
-  final List<FeedbackAspect> _goal = [];
   (Object, _Differences)? _differencesCache;
 
   bool get _isEdit => widget.session != null;
@@ -100,7 +96,6 @@ class _TestSessionPageState extends State<TestSessionPage> {
       _choice = _MethodChoice.of(session.method);
       if (session.method case Tournament(:final candidateSetupIds)) _candidateIds.addAll(candidateSetupIds);
       _knobIds.addAll(session.adjustmentIds);
-      _goal.addAll(session.goal);
     } else {
       _choice = _readyChoice(_choice);
     }
@@ -123,7 +118,7 @@ class _TestSessionPageState extends State<TestSessionPage> {
 
   bool get _hasChanges => _isEdit
       ? _nameController.text.trim() != (widget.session!.name ?? '')
-      : _nameController.text.trim().isNotEmpty || _knobIds.isNotEmpty || _candidateIds.isNotEmpty || _goal.isNotEmpty;
+      : _nameController.text.trim().isNotEmpty || _knobIds.isNotEmpty || _candidateIds.isNotEmpty;
 
   List<TestSessionKnob> _knobs() {
     final appRepository = context.read<AppRepository>();
@@ -253,7 +248,6 @@ class _TestSessionPageState extends State<TestSessionPage> {
             ? Tournament(candidateSetupIds: List.of(_candidateIds))
             : _choice.method,
         adjustmentIds: knobIds,
-        goal: List.of(_goal),
         startedAtUTC: now.toUtc(),
         startedAtLocal: now,
       ),
@@ -471,29 +465,6 @@ class _TestSessionPageState extends State<TestSessionPage> {
     );
   }
 
-  /// Edit mode: only the chosen aspects, which may include a custom issue no
-  /// feedback uses any more.
-  Widget _lockedGoal() {
-    final theme = Theme.of(context);
-    if (_goal.isEmpty) {
-      return Text(context.l10n.testSessionNoGoal, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant));
-    }
-    final labelOf = context.read<AppRepository>().customIssues.labelOf;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 4,
-      children: [
-        for (final aspect in _goal)
-          FilterChip(
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            label: Text(testSessionGoalLabel(aspect, labelOf, context.l10n), maxLines: 1, overflow: TextOverflow.ellipsis),
-            selected: true,
-            onSelected: null,
-          ),
-      ],
-    );
-  }
-
   Widget _knobSection() {
     final knobs = {for (final knob in _knobs()) knob.adjustment.id: knob};
     return FormField<List<String>>(
@@ -614,69 +585,6 @@ class _TestSessionPageState extends State<TestSessionPage> {
     );
   }
 
-  /// Front, Rear and Other side by side from this width on, like the feedback form.
-  static const double _sideBySideWidth = 560;
-
-  Widget _goalChip(FeedbackAspect aspect, String label, {String? tooltip}) {
-    final selected = _goal.contains(aspect);
-    final full = _goal.length >= TestSession.maxGoalAspects;
-    return FilterChip(
-      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      tooltip: tooltip,
-      selected: selected,
-      onSelected: !selected && full
-          ? null
-          : (value) => setState(() {
-              if (value) {
-                _goal.add(aspect);
-              } else {
-                _goal.remove(aspect);
-              }
-            }),
-    );
-  }
-
-  Widget _goalGroup(String title, List<Widget> chips) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 4),
-        Wrap(spacing: 8, runSpacing: 4, children: chips),
-      ],
-    );
-  }
-
-  Widget _goalSection() {
-    final custom = context.read<AppRepository>().customIssues;
-    final groups = [
-      for (final end in FeedbackEnd.values)
-        _goalGroup(end.label(context.l10n), [
-          for (final attribute in FeedbackAttribute.values)
-            _goalChip(
-              EndAspect(end, attribute),
-              attribute.qualityLabel(context.l10n),
-              tooltip: attribute.hint(context.l10n),
-            ),
-        ]),
-      if (custom.usages.isNotEmpty)
-        _goalGroup(context.l10n.feedbackIssueOther, [
-          for (final usage in custom.usages) _goalChip(usage.issue.aspect, usage.label),
-        ]),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) => constraints.maxWidth >= _sideBySideWidth
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 16,
-              children: [for (final group in groups) Expanded(child: group)],
-            )
-          : Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 12, children: groups),
-    );
-  }
-
   /// Bikes that run a session already, or aren't ready for one, can't be
   /// picked: dimmed and marked like in the setup form. A preset bike that
   /// isn't ready says why below the field.
@@ -792,28 +700,6 @@ class _TestSessionPageState extends State<TestSessionPage> {
                       trailing: locked,
                     ),
                     Padding(padding: padding, child: _isEdit ? _lockedKnobs() : _knobSection()),
-                  ],
-                  if (context.select<AppSettings, bool>((s) => s.enableTestSessionGoal)) ...[
-                    SectionTitle(
-                      title: context.l10n.testSessionSectionGoal,
-                      trailing:
-                          locked ??
-                          Text(
-                            '${_goal.length} / ${TestSession.maxGoalAspects}',
-                            style: Theme.of(context).textTheme.labelLarge,
-                          ),
-                    ),
-                    Padding(
-                      padding: padding,
-                      child: Text(
-                        context.l10n.testSessionGoalPrompt,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Padding(padding: padding, child: _isEdit ? _lockedGoal() : _goalSection()),
                   ],
                 ],
               ),

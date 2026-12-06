@@ -54,7 +54,7 @@ sealed class TableColumn extends SelectableColumn {
   TableColumn({required super.active});
 }
 
-enum RunFeedbackField { issues, evaluation, notes }
+enum RunFeedbackField { evaluation, notes }
 
 /// A column of the run table of a test session: what the feedbacks on a run say.
 class RunFeedbackColumn extends SelectableColumn {

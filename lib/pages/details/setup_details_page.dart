@@ -396,10 +396,7 @@ class SetupDetailsPageContent extends StatelessWidget {
     final appRepository = context.watch<AppRepository>();
     final feedbacks = appRepository.feedbacksForSetup(setup.id);
     final appSettings = context.watch<AppSettings>();
-    final summary = [
-      ?SetupTileHeader.rankOf(setup, appSettings, appRepository),
-      ?SetupTileHeader.openIssuesOf(setup, appSettings, appRepository),
-    ];
+    final rank = SetupTileHeader.rankOf(setup, appSettings, appRepository);
 
     return SliverToBoxAdapter(
       child: Padding(
@@ -414,10 +411,10 @@ class SetupDetailsPageContent extends StatelessWidget {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (summary.isNotEmpty)
+                  if (rank != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, spacing: 4, children: summary),
+                      child: Align(alignment: Alignment.centerLeft, child: rank),
                     ),
                   Card(
                     margin: EdgeInsets.zero,

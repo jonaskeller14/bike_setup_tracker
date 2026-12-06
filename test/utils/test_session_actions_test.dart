@@ -8,7 +8,6 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
@@ -126,7 +125,6 @@ void main() {
           setupId: sessionRuns.last.id,
           dateTimeUTC: sessionRuns.last.datetime.add(const Duration(minutes: 30)),
           dateTimeLocal: sessionRuns.last.datetimeLocal.add(const Duration(minutes: 30)),
-          observations: const {},
           comparisons: const {},
         ),
       ...moreFeedbacks,
@@ -800,8 +798,7 @@ void main() {
             setupId: second.id,
             dateTimeUTC: second.datetime.add(const Duration(minutes: 30)),
             dateTimeLocal: second.datetimeLocal.add(const Duration(minutes: 30)),
-            observations: const {},
-            comparisons: {const FeedbackComparison(referenceSetupId: 'r1', aspect: OverallAspect(), outcome: 2)},
+            comparisons: {const FeedbackComparison(referenceSetupId: 'r1', outcome: 2)},
           ),
         ],
       );
@@ -1245,7 +1242,6 @@ void main() {
       setupId: setup.id,
       dateTimeUTC: setup.datetime.add(const Duration(minutes: 10)),
       dateTimeLocal: setup.datetimeLocal.add(const Duration(minutes: 10)),
-      observations: const {},
       comparisons: const {},
     );
 

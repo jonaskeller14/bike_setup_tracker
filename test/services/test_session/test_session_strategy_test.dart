@@ -1,8 +1,5 @@
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
-import 'package:bike_setup_tracker/models/feedback/custom_issue.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
@@ -17,51 +14,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'simulation.dart';
 
 void main() {
-  const frontCalm = EndAspect(FeedbackEnd.front, FeedbackAttribute.calm);
-  const rearGrip = EndAspect(FeedbackEnd.rear, FeedbackAttribute.grip);
-  final armPump = CustomAspect(CustomIssue.slugOf('Arm pump'));
-
-  FeedbackComparison answer(FeedbackAspect aspect, int outcome) =>
-      FeedbackComparison(referenceSetupId: 'ref', aspect: aspect, outcome: outcome);
-
-  group('RunComparison.scoreOf (decision per step)', () {
-    test('the overall answer decides', () {
-      expect(RunComparison.scoreOf([answer(const OverallAspect(), -2), answer(frontCalm, 1)], [frontCalm]), -2);
-    });
-
-    test('the goal aspects break an overall "same"', () {
-      expect(RunComparison.scoreOf([answer(const OverallAspect(), 0), answer(frontCalm, 1)], [frontCalm]), 1);
-      expect(
-        RunComparison.scoreOf(
-          [answer(const OverallAspect(), 0), answer(frontCalm, 1), answer(rearGrip, -1), answer(armPump, -1)],
-          [frontCalm, rearGrip, armPump],
-        ),
-        -1,
-      );
-    });
-
-    test('custom aspects count, aspects outside the goal do not', () {
-      expect(RunComparison.scoreOf([answer(const OverallAspect(), 0), answer(armPump, 1)], [armPump]), 1);
-      expect(RunComparison.scoreOf([answer(const OverallAspect(), 0), answer(rearGrip, 1)], [frontCalm]), 0);
-    });
-
-    test('equal when overall and goal sum are both zero', () {
-      expect(
-        RunComparison.scoreOf([answer(const OverallAspect(), 0), answer(frontCalm, 1), answer(rearGrip, -1)], [
-          frontCalm,
-          rearGrip,
-        ]),
-        0,
-      );
-    });
-
-    test('the goal decides without an overall answer; nothing answered is null', () {
-      expect(RunComparison.scoreOf([answer(frontCalm, -1)], [frontCalm]), -1);
-      expect(RunComparison.scoreOf([answer(rearGrip, -1)], [frontCalm]), isNull);
-      expect(RunComparison.scoreOf(const [], [frontCalm]), isNull);
-    });
-  });
-
   group('TestSessionStrategy.of', () {
     test('one strategy per method, none for a free session', () {
       expect(TestSessionStrategy.of(const PatternSearch()), isA<PatternSearchStrategy>());
@@ -167,13 +119,12 @@ void main() {
       comparisons: comparisons.toSet(),
     );
 
-    test('scores each reference with the goal of the rated run and pools other sessions', () {
+    test('scores each reference with the overall answer and pools other sessions', () {
       final session = TestSession(
         id: 'ts',
         bike: 'bike',
         method: const PatternSearch(),
         adjustmentIds: const ['a'],
-        goal: const [frontCalm],
         startedAtUTC: DateTime.utc(2026, 5, 2),
         startedAtLocal: DateTime(2026, 5, 2),
       );
@@ -191,19 +142,18 @@ void main() {
       };
       final feedbacks = {
         'p1': [
-          feedback('p1', const [FeedbackComparison(referenceSetupId: 'p0', aspect: OverallAspect(), outcome: 2)]),
+          feedback('p1', const [FeedbackComparison(referenceSetupId: 'p0', outcome: 2)]),
         ],
         'r0': [feedback('r0', const [])],
         'r1': [
           feedback('r1', const [
-            FeedbackComparison(referenceSetupId: 'r0', aspect: OverallAspect(), outcome: 0),
-            FeedbackComparison(referenceSetupId: 'r0', aspect: frontCalm, outcome: 1),
+            FeedbackComparison(referenceSetupId: 'r0', outcome: 1),
             // A setup outside the bike's sessions is no run.
-            FeedbackComparison(referenceSetupId: 'x', aspect: OverallAspect(), outcome: 1),
+            FeedbackComparison(referenceSetupId: 'x', outcome: 1),
           ]),
         ],
         'r2': [
-          feedback('r2', const [FeedbackComparison(referenceSetupId: 'r1', aspect: OverallAspect(), outcome: -1)]),
+          feedback('r2', const [FeedbackComparison(referenceSetupId: 'r1', outcome: -1)]),
         ],
       };
 

@@ -82,11 +82,6 @@ class TestSessionSheetContent extends StatelessWidget {
                   icon: Icons.repeat,
                   text: context.l10n.testSessionRunsCount(runs.length),
                 ),
-                for (final aspect in session.goal)
-                  TileMetaRow(
-                    icon: Icons.track_changes,
-                    text: testSessionGoalLabel(aspect, appRepository.customIssues.labelOf, context.l10n),
-                  ),
               ],
             ),
           ),

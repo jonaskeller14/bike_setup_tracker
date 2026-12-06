@@ -1,18 +1,13 @@
 import 'dart:io';
 
 import 'package:bike_setup_tracker/database/app_database.dart';
-import 'package:bike_setup_tracker/l10n/enum_labels.dart';
 import 'package:bike_setup_tracker/l10n/l10n.dart';
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
-import 'package:bike_setup_tracker/models/feedback/custom_issue.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
@@ -21,11 +16,10 @@ import 'package:bike_setup_tracker/models/strava/strava_activity.dart';
 import 'package:bike_setup_tracker/pages/forms/feedback_page.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/theme.dart';
-import 'package:bike_setup_tracker/widgets/feedback/feedback_aspect_row.dart';
 import 'package:bike_setup_tracker/widgets/feedback/feedback_comparison_field.dart';
+import 'package:bike_setup_tracker/widgets/feedback/feedback_outcome_selector.dart';
 import 'package:bike_setup_tracker/widgets/items/card_header_tile.dart';
 import 'package:bike_setup_tracker/widgets/lists/adjustment_compact_display/adjustment_compact_display_list.dart';
-import 'package:bike_setup_tracker/widgets/sheets/custom_issues_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,7 +78,6 @@ void main() {
     String id = 'f',
     required int day,
     required String setupId,
-    Set<FeedbackObservation> observations = const {},
     Set<FeedbackComparison> comparisons = const {},
   }) {
     final local = DateTime(2026, 5, day, 12);
@@ -94,12 +87,11 @@ void main() {
       setupId: setupId,
       dateTimeUTC: local.toUtc(),
       dateTimeLocal: local,
-      observations: observations,
       comparisons: comparisons,
     );
   }
 
-  /// S1 (May 1) → S2 (May 2, rebound +2, flagged "Front: Harsh") → S3 (May 3).
+  /// S1 (May 1) → S2 (May 2, rebound +2, with a feedback) → S3 (May 3).
   Future<void> seed(
     WidgetTester tester, {
     String? longName,
@@ -139,12 +131,7 @@ void main() {
         setup('s3', 3, 7, name: longName),
       ]);
       final feedbacks = [
-        feedback(
-          id: 'f2',
-          day: 2,
-          setupId: 's2',
-          observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort))},
-        ),
+        feedback(id: 'f2', day: 2, setupId: 's2'),
         ...extraFeedbacks,
       ];
       await appRepository.addFeedbacks(feedbacks);
@@ -218,14 +205,6 @@ void main() {
     of: find.descendant(of: find.byType(FeedbackComparisonField), matching: find.byType(FeedbackOutcomeSelector)).first,
     matching: find.byTooltip(label),
   );
-  Finder followUpChip(String label) =>
-      find.descendant(of: find.byType(FeedbackAspectRow), matching: find.byTooltip(label));
-  Finder issueChip(String label, FeedbackEnd end) {
-    final chips = find.widgetWithText(FilterChip, label);
-    return end == FeedbackEnd.front ? chips.first : chips.last;
-  }
-
-  bool isSelected(WidgetTester tester, Finder chip) => tester.widget<FilterChip>(chip).selected;
 
   /// Whether the face labelled [label] that [face] finds is the selected one.
   bool isFaceSelected(WidgetTester tester, Finder face, String label) {
@@ -254,7 +233,7 @@ void main() {
   }
 
   group('FeedbackPage add', () {
-    testWidgets('saves the comparison, the follow-up and the chips as rows and keys', (tester) async {
+    testWidgets('saves the comparison and the notes', (tester) async {
       await seed(tester);
       await openForm(tester, () => addOnMay(3));
 
@@ -264,12 +243,9 @@ void main() {
         'S2',
       );
       expect(find.text('No values changed'), findsOneWidget);
-      expect(find.byType(FeedbackAspectRow), findsOneWidget);
-      expect(find.text('Front: Harsh'), findsOneWidget);
+      expect(find.byType(FilterChip), findsNothing, reason: 'no issue chips');
 
       await tapChip(tester, overallChip('Slightly better'));
-      await tapChip(tester, followUpChip('Better'));
-      await tapChip(tester, issueChip('Bottoms out', FeedbackEnd.rear));
       await tester.enterText(find.widgetWithText(TextFormField, 'Notes (optional)'), '  dusty  ');
       await settle(tester);
 
@@ -277,17 +253,20 @@ void main() {
       expect(saved.setupId, 's3');
       expect(saved.bike, _bikeId);
       expect(saved.notes, 'dusty');
-      expect(saved.comparisons, {
-        const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: 1),
-        const FeedbackComparison(
-          referenceSetupId: 's2',
-          aspect: EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort),
-          outcome: 1,
-        ),
-      });
-      expect(saved.observations, {
-        const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.bottoming)),
-      });
+      expect(saved.comparisons, {const FeedbackComparison(referenceSetupId: 's2', outcome: 1)});
+    });
+
+    testWidgets('asks what stood out in the notes', (tester) async {
+      await seed(tester);
+      await openForm(tester, () => addOnMay(3));
+
+      expect(find.text('ANYTHING STAND OUT?'), findsOneWidget);
+      final notes = find.widgetWithText(TextFormField, 'Notes (optional)');
+      await tester.ensureVisible(notes);
+      await tester.tap(notes);
+      await settle(tester);
+
+      expect(find.text(englishL10n.feedbackNotesHint), findsOneWidget);
     });
 
     testWidgets('shows the changed values since the reference', (tester) async {
@@ -297,7 +276,6 @@ void main() {
       expect(find.byType(AdjustmentCompactDisplayList), findsOneWidget);
       expect(find.bySemanticsLabel('Rebound, changed from 5 to 7 clicks'), findsOneWidget);
       expect(find.text('No values changed'), findsNothing);
-      expect(find.byType(FeedbackAspectRow), findsNothing, reason: 'S1 has no open issues');
     });
 
     testWidgets('tapping the selected outcome clears it', (tester) async {
@@ -308,36 +286,6 @@ void main() {
       await tapChip(tester, overallChip('Worse'));
 
       expect((await save(tester))!.comparisons, isEmpty);
-    });
-
-    testWidgets('"Nothing stood out" clears the chips and a chip clears it', (tester) async {
-      await seed(tester);
-      await openForm(tester, () => addOnMay(3));
-
-      await tapChip(tester, issueChip('Harsh', FeedbackEnd.front));
-      await tapChip(tester, issueChip('Low grip', FeedbackEnd.rear));
-      await tapChip(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues));
-
-      expect(isSelected(tester, issueChip('Harsh', FeedbackEnd.front)), isFalse);
-      expect(isSelected(tester, issueChip('Low grip', FeedbackEnd.rear)), isFalse);
-      expect(isSelected(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues)), isTrue);
-      expect(find.textContaining(FeedbackAttribute.comfort.hint(englishL10n), findRichText: true), findsNothing);
-
-      await tapChip(tester, issueChip('Unsettled', FeedbackEnd.front));
-
-      expect(isSelected(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues)), isFalse);
-      expect((await save(tester))!.observations, {
-        const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.calm)),
-      });
-    });
-
-    testWidgets('shows the hint of a selected chip', (tester) async {
-      await seed(tester);
-      await openForm(tester, () => addOnMay(3));
-
-      expect(find.textContaining(FeedbackAttribute.comfort.hint(englishL10n), findRichText: true), findsNothing);
-      await tapChip(tester, issueChip('Harsh', FeedbackEnd.front));
-      expect(find.textContaining(FeedbackAttribute.comfort.hint(englishL10n), findRichText: true), findsOneWidget);
     });
 
     testWidgets('says when a new time rates another setup', (tester) async {
@@ -361,10 +309,9 @@ void main() {
       expect(find.text('S2'), findsOneWidget, reason: 'rated setup card');
     });
 
-    testWidgets('changing the reference changes the follow-ups', (tester) async {
+    testWidgets('changing the reference saves the answer against the new one', (tester) async {
       await seed(tester);
       await openForm(tester, () => addOnMay(3));
-      await tapChip(tester, followUpChip('Worse'));
       await tapChip(tester, overallChip('Same'));
 
       await tester.tap(referenceField(find.byType(FeedbackComparisonField).last));
@@ -372,10 +319,9 @@ void main() {
       await tester.tap(find.text('S1').last);
       await settle(tester);
 
-      expect(find.byType(FeedbackAspectRow), findsNothing);
       expect(find.byType(AdjustmentCompactDisplayList), findsOneWidget);
       expect((await save(tester))!.comparisons, {
-        const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: 0),
+        const FeedbackComparison(referenceSetupId: 's1', outcome: 0),
       });
     });
 
@@ -534,8 +480,8 @@ void main() {
           day: 3,
           setupId: 's3',
           comparisons: {
-            const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: 1),
-            const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: -2),
+            const FeedbackComparison(referenceSetupId: 's2', outcome: 1),
+            const FeedbackComparison(referenceSetupId: 's1', outcome: -2),
           },
         ),
       ],
@@ -553,42 +499,26 @@ void main() {
   });
 
   group('FeedbackPage edit', () {
+    // The last one is out of range, so the form doesn't show it.
     final storedComparisons = {
-      const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: 2),
-      const FeedbackComparison(
-        referenceSetupId: 's2',
-        aspect: EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort),
-        outcome: -1,
-      ),
-      const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: 1),
-      const FeedbackComparison(referenceSetupId: 's2', aspect: UnknownAspect('front.flex'), outcome: 1),
+      const FeedbackComparison(referenceSetupId: 's2', outcome: 2),
+      const FeedbackComparison(referenceSetupId: 's1', outcome: 1),
+      const FeedbackComparison(referenceSetupId: 's0', outcome: 7),
     };
-    final storedObservations = {
-      const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.grip)),
-      const FeedbackObservation(key: UnknownFeedbackKey('future:m1'), value: 3, textValue: '3'),
-      const FeedbackObservation(key: UnknownFeedbackKey('future.key'), value: 1),
-    };
-    RideFeedback stored({String setupId = 's3'}) => feedback(
-      id: 'f3',
-      day: 3,
-      setupId: setupId,
-      comparisons: storedComparisons,
-      observations: storedObservations,
-    );
+    RideFeedback stored({String setupId = 's3'}) =>
+        feedback(id: 'f3', day: 3, setupId: setupId, comparisons: storedComparisons);
 
     testWidgets('shows the stored answers and saves them unchanged', (tester) async {
       await seed(tester, extraFeedbacks: [stored()]);
       await openForm(tester, () => FeedbackPage.edit(feedback: appRepository.feedbacks['f3']!));
 
       expect(isFaceSelected(tester, overallChip('Better'), 'Better'), isTrue);
-      expect(isFaceSelected(tester, followUpChip('Worse'), 'Worse'), isTrue);
-      expect(isSelected(tester, issueChip('Low grip', FeedbackEnd.rear)), isTrue);
+      expect(find.byType(FeedbackComparisonField), findsNWidgets(2));
       expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isTrue);
 
       final saved = (await save(tester))!;
       expect(saved.id, 'f3');
       expect(saved.comparisons, storedComparisons);
-      expect(saved.observations, storedObservations);
     });
 
     testWidgets('keeps answers the form does not show when others change', (tester) async {
@@ -596,18 +526,12 @@ void main() {
       await openForm(tester, () => FeedbackPage.edit(feedback: appRepository.feedbacks['f3']!));
 
       await tapChip(tester, overallChip('Slightly worse'));
-      await tapChip(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues));
       expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isFalse);
 
       final saved = (await save(tester))!;
       expect(saved.comparisons, {
-        const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: -1),
-        ...storedComparisons.where((c) => !(c.referenceSetupId == 's2' && c.aspect is OverallAspect)),
-      });
-      expect(saved.observations, {
-        const FeedbackObservation.flag(NoIssueKey()),
-        const FeedbackObservation(key: UnknownFeedbackKey('future:m1'), value: 3, textValue: '3'),
-        const FeedbackObservation(key: UnknownFeedbackKey('future.key'), value: 1),
+        const FeedbackComparison(referenceSetupId: 's2', outcome: -1),
+        ...storedComparisons.where((c) => c.referenceSetupId != 's2'),
       });
     });
 
@@ -619,7 +543,7 @@ void main() {
             id: 'f3',
             day: 3,
             setupId: 's3',
-            comparisons: {const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: 1)},
+            comparisons: {const FeedbackComparison(referenceSetupId: 's2', outcome: 1)},
           ),
         ],
       );
@@ -663,175 +587,8 @@ void main() {
     });
   });
 
-  group('FeedbackPage custom issues', () {
-    const wetRoots = CustomIssue('wet roots', 'Wet roots');
-
-    /// A later feedback on S2 whose only answer is a custom issue, so it is S2's open issue.
-    RideFeedback laterOnS2(List<CustomIssue> issues) {
-      final local = DateTime(2026, 5, 2, 13);
-      return feedback(
-        id: 'f2b',
-        day: 2,
-        setupId: 's2',
-        observations: {for (final issue in issues) issue.toObservation()},
-      ).copyWith(dateTimeUTC: local.toUtc(), dateTimeLocal: local);
-    }
-
-    Finder customChip(String label) => find.widgetWithText(FilterChip, label);
-    final inSheet = find.byType(CustomIssuesSheetContent);
-    final sheetField = find.descendant(of: inSheet, matching: find.byType(TextField));
-
-    Future<void> addInSheet(WidgetTester tester, String text) async {
-      await tapChip(tester, find.widgetWithText(ActionChip, 'Add issue'));
-      await tester.enterText(sheetField, text);
-      await tester.tap(find.byTooltip('Add'));
-      await settle(tester);
-    }
-
-    Future<void> closeSheet(WidgetTester tester) async {
-      await tester.tap(find.descendant(of: inSheet, matching: find.byIcon(Icons.close)));
-      await settle(tester);
-    }
-
-    testWidgets('adds a new issue in the sheet and saves it flagged with its label', (tester) async {
-      await seed(tester);
-      await openForm(tester, () => addOnMay(3));
-      await tapChip(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues));
-
-      await addInSheet(tester, '  Wet roots ');
-      expect(sheetField, findsNothing, reason: 'the field collapses once the issue is added');
-      expect(isSelected(tester, find.descendant(of: inSheet, matching: customChip('Wet roots'))), isTrue);
-      await closeSheet(tester);
-
-      expect(isSelected(tester, customChip('Wet roots')), isTrue);
-      expect(isSelected(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues)), isFalse);
-      expect((await save(tester))!.observations, {wetRoots.toObservation()});
-    });
-
-    testWidgets('typing an existing issue picks it and keeps its spelling', (tester) async {
-      await seed(tester, extraFeedbacks: [laterOnS2([wetRoots])]);
-      await openForm(tester, () => addOnMay(3));
-
-      await addInSheet(tester, 'WET   roots');
-      await closeSheet(tester);
-
-      expect((await save(tester))!.customIssues, [wetRoots]);
-    });
-
-    testWidgets('shows the most used issues as chips and the rest behind "All issues"', (tester) async {
-      final crowded = [for (var i = 0; i < 10; i++) CustomIssue('issue $i', 'Issue $i')];
-      await seed(tester, extraFeedbacks: [laterOnS2(crowded)]);
-      await openForm(tester, () => addOnMay(3));
-
-      // "Nothing stood out", ten built-in chips and eight custom ones.
-      expect(find.byType(FilterChip), findsNWidgets(1 + 10 + 8));
-      expect(find.widgetWithText(ActionChip, 'All issues'), findsOneWidget);
-
-      await tapChip(tester, find.widgetWithText(ActionChip, 'All issues'));
-      expect(find.descendant(of: inSheet, matching: find.byType(FilterChip)), findsNWidgets(10));
-      await tester.tap(find.descendant(of: inSheet, matching: customChip('Issue 9')));
-      await settle(tester);
-      await closeSheet(tester);
-
-      expect(isSelected(tester, customChip('Issue 9')), isTrue, reason: 'a pick beyond the first eight stays visible');
-      expect((await save(tester))!.customIssues.map((i) => i.slug), ['issue 9']);
-    });
-
-    testWidgets('"Nothing stood out" clears custom issues and a custom chip clears it', (tester) async {
-      await seed(tester, extraFeedbacks: [laterOnS2([wetRoots])]);
-      await openForm(tester, () => addOnMay(3));
-
-      await tapChip(tester, customChip('Wet roots'));
-      expect(isSelected(tester, customChip('Wet roots')), isTrue);
-
-      await tapChip(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues));
-      expect(isSelected(tester, customChip('Wet roots')), isFalse);
-
-      await tapChip(tester, customChip('Wet roots'));
-      expect(isSelected(tester, find.widgetWithText(FilterChip, englishL10n.feedbackNoIssues)), isFalse);
-      expect((await save(tester))!.observations, {wetRoots.toObservation()});
-    });
-
-    testWidgets('the ✕ in the sheet unpicks the issue here only', (tester) async {
-      await seed(tester, extraFeedbacks: [laterOnS2([wetRoots])]);
-      await openForm(tester, () => addOnMay(3));
-      await tapChip(tester, customChip('Wet roots'));
-
-      await tapChip(tester, find.widgetWithText(ActionChip, 'Add issue'));
-      final sheetChip = find.descendant(of: inSheet, matching: customChip('Wet roots'));
-      await tester.tap(find.descendant(of: sheetChip, matching: find.byTooltip('Delete')));
-      await settle(tester);
-
-      expect(isSelected(tester, sheetChip), isFalse);
-      await closeSheet(tester);
-      expect(isSelected(tester, customChip('Wet roots')), isFalse);
-      expect(appRepository.feedbacks['f2b']!.customIssues, [wetRoots], reason: 'other feedbacks keep it');
-      expect((await save(tester))!.observations, isEmpty);
-    });
-
-    testWidgets('an open custom issue of the reference gets a follow-up row', (tester) async {
-      await seed(tester, extraFeedbacks: [laterOnS2([wetRoots])]);
-      await openForm(tester, () => addOnMay(3));
-
-      expect(find.byType(FeedbackAspectRow), findsOneWidget);
-      expect(find.descendant(of: find.byType(FeedbackAspectRow), matching: find.text('Wet roots')), findsOneWidget);
-
-      await tapChip(tester, followUpChip('Better'));
-
-      expect((await save(tester))!.comparisons, {
-        FeedbackComparison(referenceSetupId: 's2', aspect: wetRoots.aspect, outcome: 1),
-      });
-    });
-
-    testWidgets('edit keeps the stored custom answers and flags', (tester) async {
-      final stored = feedback(
-        id: 'f3',
-        day: 3,
-        setupId: 's3',
-        observations: {wetRoots.toObservation()},
-        comparisons: {FeedbackComparison(referenceSetupId: 's2', aspect: wetRoots.aspect, outcome: -1)},
-      );
-      await seed(tester, extraFeedbacks: [stored]);
-      await openForm(tester, () => FeedbackPage.edit(feedback: appRepository.feedbacks['f3']!));
-
-      // S2's own open issue ("Front: Harsh") has a row too; this is the custom one.
-      Finder wetRootsFace(String label) => find.descendant(
-        of: find.ancestor(of: find.text('Wet roots'), matching: find.byType(FeedbackAspectRow)),
-        matching: find.byTooltip(label),
-      );
-
-      expect(isSelected(tester, customChip('Wet roots')), isTrue);
-      expect(isFaceSelected(tester, wetRootsFace('Worse'), 'Worse'), isTrue);
-      expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, isTrue);
-
-      await tapChip(tester, wetRootsFace('Better'));
-
-      final saved = (await save(tester))!;
-      expect(saved.observations, {wetRoots.toObservation()});
-      expect(saved.comparisons, {FeedbackComparison(referenceSetupId: 's2', aspect: wetRoots.aspect, outcome: 1)});
-    });
-
-    for (final (label, theme) in [('light', materialAppTheme), ('dark', materialAppDarkTheme)]) {
-      testWidgets('long labels and many chips fit a narrow screen ($label)', (tester) async {
-        final crowded = [
-          CustomIssue('long', 'A very long issue label that keeps going and going ' * 3),
-          for (var i = 0; i < 12; i++) CustomIssue('issue $i', 'Issue number $i'),
-        ];
-        await seed(tester, extraFeedbacks: [laterOnS2(crowded)]);
-        await openForm(tester, () => addOnMay(3), theme: theme, width: 320);
-
-        await tapChip(tester, find.widgetWithText(ActionChip, 'All issues'));
-        expect(find.byType(CustomIssuesSheetContent), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
-    }
-  });
-
   group('run debrief of a test session', () {
-    const frontCalm = EndAspect(FeedbackEnd.front, FeedbackAttribute.calm);
-    const frontHarsh = EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort);
-
-    /// S1, S2 and S3 are the runs of one session whose goal is "Front · Calm".
+    /// S1, S2 and S3 are the runs of one session.
     Future<void> seedSession(
       WidgetTester tester, {
       List<RideFeedback> extraFeedbacks = const [],
@@ -846,7 +603,6 @@ void main() {
             bike: _bikeId,
             method: method,
             adjustmentIds: const [_reboundId],
-            goal: const [frontCalm],
             startedAtUTC: started.toUtc(),
             startedAtLocal: started,
           ),
@@ -861,11 +617,6 @@ void main() {
       });
       await tester.pump();
     }
-
-    Finder rowFace(String row, String label) => find.descendant(
-      of: find.ancestor(of: find.text(row), matching: find.byType(FeedbackAspectRow)),
-      matching: find.byTooltip(label),
-    );
 
     testWidgets("a run's feedback keeps its run when the time moves outside it", (tester) async {
       await seedSession(tester);
@@ -897,14 +648,10 @@ void main() {
       expect(find.text('S3'), findsOneWidget, reason: 'rated setup card');
     });
 
-    testWidgets('asks about the goal, not the open issues of the reference', (tester) async {
+    testWidgets('compares a run with the previous run and asks nothing else', (tester) async {
       await seedSession(tester);
       await openForm(tester, () => addOnMay(3));
 
-      expect(find.text('Did your goal improve?'), findsOneWidget);
-      expect(find.byType(FeedbackAspectRow), findsOneWidget);
-      expect(find.text('Front: Unsettled'), findsOneWidget);
-      expect(find.text('Front: Harsh'), findsNothing, reason: 'an open issue of S2, but not the goal');
       expect(find.text('ANYTHING STAND OUT?'), findsOneWidget);
       expect(find.byType(FeedbackComparisonField), findsOneWidget);
       expect(
@@ -914,14 +661,8 @@ void main() {
       );
 
       await tapChip(tester, overallChip('Better'));
-      await tapChip(tester, rowFace('Front: Unsettled', 'Better'));
 
-      final saved = (await save(tester))!;
-      expect(saved.comparisons, {
-        const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: 2),
-        const FeedbackComparison(referenceSetupId: 's2', aspect: frontCalm, outcome: 1),
-      });
-      expect(saved.observations, isEmpty);
+      expect((await save(tester))!.comparisons, {const FeedbackComparison(referenceSetupId: 's2', outcome: 2)});
     });
 
     testWidgets('compares with the run the strategy asks for', (tester) async {
@@ -933,7 +674,7 @@ void main() {
             id: 'f2b',
             day: 2,
             setupId: 's2',
-            comparisons: {const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: -2)},
+            comparisons: {const FeedbackComparison(referenceSetupId: 's1', outcome: -2)},
           ),
         ],
       );
@@ -944,27 +685,6 @@ void main() {
         'S1',
         reason: 'S2 lost against S1, so Fine-tune compares the next run with S1, not with the previous run',
       );
-    });
-
-    testWidgets('"Something else changed" opens every other aspect', (tester) async {
-      await seedSession(tester);
-      await openForm(tester, () => addOnMay(3));
-
-      await tapChip(tester, find.text('Something else changed'));
-      expect(find.byType(FeedbackAspectRow), findsNWidgets(EndAspect.values.length));
-      // The card grows in an AnimatedSize; until it is done, the button below it
-      // sits over the new rows and takes the tap.
-      await tester.pump(const Duration(milliseconds: 500));
-
-      // The rows and the card around them animate their size one after the other.
-      await tester.pump(const Duration(milliseconds: 500));
-      await tapChip(tester, rowFace('Front: Harsh', 'Worse'));
-      // Closing it again keeps what was answered.
-      await tapChip(tester, find.text('Something else changed'));
-      expect(find.byType(FeedbackAspectRow), findsNWidgets(2));
-
-      final saved = (await save(tester))!;
-      expect(saved.comparisons, {const FeedbackComparison(referenceSetupId: 's2', aspect: frontHarsh, outcome: -1)});
     });
 
     Finder inCard(int index, Finder finder) =>
@@ -979,16 +699,11 @@ void main() {
       expect(referenceName(tester, find.byType(FeedbackComparisonField).at(1)), 'S1', reason: 'the next run not compared yet');
       expect(find.text('Compare with another run'), findsNothing, reason: 'every other run is used');
       expect(inCard(1, find.byType(AdjustmentCompactDisplayList)), findsNothing, reason: 'its changes start collapsed');
-      expect(inCard(1, find.text('Front: Unsettled')), findsOneWidget, reason: 'the goal is asked in every card');
 
       await tapChip(tester, inCard(1, find.byTooltip('Slightly worse')).first);
-      await tapChip(tester, inCard(1, rowFace('Front: Unsettled', 'Better')));
 
       final saved = (await save(tester))!;
-      expect(saved.comparisons, {
-        const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: -1),
-        const FeedbackComparison(referenceSetupId: 's1', aspect: frontCalm, outcome: 1),
-      });
+      expect(saved.comparisons, {const FeedbackComparison(referenceSetupId: 's1', outcome: -1)});
     });
 
     testWidgets("a card's reference sheet disables the references of the other cards", (tester) async {
@@ -1010,8 +725,8 @@ void main() {
         day: 3,
         setupId: 's3',
         comparisons: {
-          const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: 1),
-          const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: 2),
+          const FeedbackComparison(referenceSetupId: 's2', outcome: 1),
+          const FeedbackComparison(referenceSetupId: 's1', outcome: 2),
         },
       );
       await seedSession(tester, extraFeedbacks: [stored]);
@@ -1024,10 +739,10 @@ void main() {
       await tapChip(tester, find.byTooltip('Remove comparison'));
 
       final saved = (await save(tester))!;
-      expect(saved.comparisons, {const FeedbackComparison(referenceSetupId: 's2', aspect: OverallAspect(), outcome: 1)});
+      expect(saved.comparisons, {const FeedbackComparison(referenceSetupId: 's2', outcome: 1)});
     });
 
-    testWidgets('the first run has nothing to compare, so the usual chips stay', (tester) async {
+    testWidgets('the first run has nothing to compare, so only the notes stay', (tester) async {
       await seedSession(tester);
       await openForm(tester, () => addOnMay(1));
 
@@ -1037,12 +752,11 @@ void main() {
   });
 
   for (final (label, theme) in [('light', materialAppTheme), ('dark', materialAppDarkTheme)]) {
-    testWidgets('long names and all chips fit a narrow screen ($label)', (tester) async {
+    testWidgets('long names fit a narrow screen ($label)', (tester) async {
       await seed(tester, longName: 'Very long setup name that keeps going ' * 4);
       await openForm(tester, () => addOnMay(3), theme: theme, width: 320);
 
       expect(find.byType(FeedbackComparisonField), findsOneWidget);
-      expect(find.byType(FeedbackAspectRow), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

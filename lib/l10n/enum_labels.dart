@@ -4,7 +4,6 @@ import '../models/component/installation.dart';
 import '../models/component/resolved_installation.dart';
 import '../models/component/setup_guide.dart';
 import '../models/context/context_weather.dart';
-import '../models/feedback/feedback_vocabulary.dart';
 import '../models/service_error.dart';
 import '../models/strava/strava_activity.dart';
 import '../models/strava/strava_plan.dart';
@@ -355,39 +354,6 @@ extension LocationStatusMessage on LocationStatus {
   };
 }
 
-extension FeedbackEndLabel on FeedbackEnd {
-  String label(AppLocalizations l10n) => switch (this) {
-    FeedbackEnd.front => l10n.feedbackEndFront,
-    FeedbackEnd.rear => l10n.feedbackEndRear,
-  };
-}
-
-extension FeedbackAttributeLabel on FeedbackAttribute {
-  String qualityLabel(AppLocalizations l10n) => switch (this) {
-    FeedbackAttribute.grip => l10n.feedbackAttributeGripQuality,
-    FeedbackAttribute.comfort => l10n.feedbackAttributeComfortQuality,
-    FeedbackAttribute.support => l10n.feedbackAttributeSupportQuality,
-    FeedbackAttribute.calm => l10n.feedbackAttributeCalmQuality,
-    FeedbackAttribute.bottoming => l10n.feedbackAttributeBottomingQuality,
-  };
-
-  String problemLabel(AppLocalizations l10n) => switch (this) {
-    FeedbackAttribute.grip => l10n.feedbackAttributeGripProblem,
-    FeedbackAttribute.comfort => l10n.feedbackAttributeComfortProblem,
-    FeedbackAttribute.support => l10n.feedbackAttributeSupportProblem,
-    FeedbackAttribute.calm => l10n.feedbackAttributeCalmProblem,
-    FeedbackAttribute.bottoming => l10n.feedbackAttributeBottomingProblem,
-  };
-
-  String hint(AppLocalizations l10n) => switch (this) {
-    FeedbackAttribute.grip => l10n.feedbackAttributeGripHint,
-    FeedbackAttribute.comfort => l10n.feedbackAttributeComfortHint,
-    FeedbackAttribute.support => l10n.feedbackAttributeSupportHint,
-    FeedbackAttribute.calm => l10n.feedbackAttributeCalmHint,
-    FeedbackAttribute.bottoming => l10n.feedbackAttributeBottomingHint,
-  };
-}
-
 /// Comparison answers by outcome, ordered worse to better.
 abstract final class FeedbackOutcomeLabels {
   static Map<int, String> overall(AppLocalizations l10n) => {
@@ -396,13 +362,6 @@ abstract final class FeedbackOutcomeLabels {
     0: l10n.feedbackOutcomeSame,
     1: l10n.feedbackOutcomeSlightlyBetter,
     2: l10n.feedbackOutcomeBetter,
-  };
-
-  /// +1 means the aspect improved (a problem got smaller).
-  static Map<int, String> aspect(AppLocalizations l10n) => {
-    -1: l10n.feedbackOutcomeWorse,
-    0: l10n.feedbackOutcomeSame,
-    1: l10n.feedbackOutcomeBetter,
   };
 }
 

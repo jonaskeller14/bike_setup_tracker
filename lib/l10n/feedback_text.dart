@@ -1,25 +1,9 @@
-import '../models/feedback/custom_issue.dart';
 import '../models/feedback/feedback_comparison.dart';
-import '../models/feedback/feedback_key.dart';
 import '../models/feedback/feedback_summary.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/setup.dart';
 import 'app_localizations.dart';
 import 'entity_names.dart';
-import 'enum_labels.dart';
-
-extension FeedbackIssueText on FeedbackIssue {
-  /// "Front: Harsh", or the rider's own label.
-  String labelText(AppLocalizations l10n) => switch (aspect) {
-    EndAspect(:final end, :final attribute) => '${end.label(l10n)}: ${attribute.problemLabel(l10n)}',
-    _ => customLabel ?? aspect.raw,
-  };
-
-  String? hintText(AppLocalizations l10n) => switch (aspect) {
-    EndAspect(:final attribute) => attribute.hint(l10n),
-    _ => null,
-  };
-}
 
 extension RideFeedbackText on RideFeedback {
   /// "Slightly better than S5", from the overall comparison.
@@ -31,14 +15,6 @@ extension RideFeedbackText on RideFeedback {
   /// One verdict per overall comparison, the most recent reference first.
   List<String> verdicts(Map<String, Setup> setups, AppLocalizations l10n) =>
       [for (final comparison in overallComparisons(setups)) _verdictOf(comparison, setups, l10n)];
-
-  /// "Front: Harsh · Rear: Low grip · Wet roots", or "No issues".
-  String? issuesSummaryText(AppLocalizations l10n, {String separator = ' · '}) {
-    if (nothingStoodOut) return l10n.feedbackNoIssues;
-    final ordered = orderedIssues;
-    if (ordered.isEmpty) return null;
-    return ordered.map((issue) => issue.labelText(l10n)).join(separator);
-  }
 }
 
 String _verdictOf(FeedbackComparison comparison, Map<String, Setup> setups, AppLocalizations l10n) {

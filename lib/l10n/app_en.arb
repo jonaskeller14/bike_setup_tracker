@@ -1356,14 +1356,6 @@
   "@featuresRiderInfo": {
     "description": "Explanation of the rider feature."
   },
-  "featuresTestSessionGoal": "Test Session Goal",
-  "@featuresTestSessionGoal": {
-    "description": "Title of the test session goal feature (developer builds)."
-  },
-  "featuresTestSessionGoalInfo": "Adds an optional goal to the test session form: what should get better. Each run then asks if it did.",
-  "@featuresTestSessionGoalInfo": {
-    "description": "Explanation of the test session goal feature."
-  },
   "featuresTimelineGrouping": "Timeline Grouping",
   "@featuresTimelineGrouping": {
     "description": "Title of the group of timeline grouping features."
@@ -7648,74 +7640,6 @@
   "@filterNoBikesHint": {
     "description": "Hint shown in the bike filter when no bike exists."
   },
-  "feedbackEndFront": "Front",
-  "@feedbackEndFront": {
-    "description": "The front end of the bike in feedback."
-  },
-  "feedbackEndRear": "Rear",
-  "@feedbackEndRear": {
-    "description": "The rear end of the bike in feedback."
-  },
-  "feedbackAttributeGripQuality": "Grip",
-  "@feedbackAttributeGripQuality": {
-    "description": "Feedback attribute grip, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeGripProblem": "Low grip",
-  "@feedbackAttributeGripProblem": {
-    "description": "Feedback problem chip for too little grip."
-  },
-  "feedbackAttributeGripHint": "Wheel slides or lets go",
-  "@feedbackAttributeGripHint": {
-    "description": "Explanation of the low grip problem."
-  },
-  "feedbackAttributeComfortQuality": "Comfort",
-  "@feedbackAttributeComfortQuality": {
-    "description": "Feedback attribute comfort, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeComfortProblem": "Harsh",
-  "@feedbackAttributeComfortProblem": {
-    "description": "Feedback problem chip for a harsh ride."
-  },
-  "feedbackAttributeComfortHint": "Hits come through to hands or feet",
-  "@feedbackAttributeComfortHint": {
-    "description": "Explanation of the harsh problem."
-  },
-  "feedbackAttributeSupportQuality": "Support",
-  "@feedbackAttributeSupportQuality": {
-    "description": "Feedback attribute support, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeSupportProblem": "Sinks / dives",
-  "@feedbackAttributeSupportProblem": {
-    "description": "Feedback problem chip for too little support."
-  },
-  "feedbackAttributeSupportHint": "Sits low, dives under braking, wallows in berms",
-  "@feedbackAttributeSupportHint": {
-    "description": "Explanation of the sinks / dives problem."
-  },
-  "feedbackAttributeCalmQuality": "Calm",
-  "@feedbackAttributeCalmQuality": {
-    "description": "Feedback attribute calm, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeCalmProblem": "Unsettled",
-  "@feedbackAttributeCalmProblem": {
-    "description": "Feedback problem chip for an unsettled ride."
-  },
-  "feedbackAttributeCalmHint": "Bouncy, kicks, doesn't settle after hits",
-  "@feedbackAttributeCalmHint": {
-    "description": "Explanation of the unsettled problem."
-  },
-  "feedbackAttributeBottomingQuality": "Bottoming",
-  "@feedbackAttributeBottomingQuality": {
-    "description": "Feedback attribute bottoming, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeBottomingProblem": "Bottoms out",
-  "@feedbackAttributeBottomingProblem": {
-    "description": "Feedback problem chip for bottoming out."
-  },
-  "feedbackAttributeBottomingHint": "Hits the end of travel hard or often",
-  "@feedbackAttributeBottomingHint": {
-    "description": "Explanation of the bottoms out problem."
-  },
   "feedbackOutcomeWorse": "Worse",
   "@feedbackOutcomeWorse": {
     "description": "Comparison answer: clearly worse."
@@ -7781,13 +7705,13 @@
       }
     }
   },
-  "feedbackNoIssues": "No issues",
-  "@feedbackNoIssues": {
-    "description": "Chip and summary that say no problem was felt."
-  },
   "feedbackNotesHelper": "Not used for ranking or proposals.",
+  "feedbackNotesHint": "e.g. harsh up front in rock gardens, rear washes out in wet turns",
   "@feedbackNotesHelper": {
     "description": "Helper text of the feedback notes field."
+  },
+  "@feedbackNotesHint": {
+    "description": "Hint inside the feedback notes field: examples of what stood out on the ride."
   },
   "feedbackDeletedSetup": "a deleted setup",
   "@feedbackDeletedSetup": {
@@ -7796,18 +7720,6 @@
   "feedbackTapAFace": "Tap a face",
   "@feedbackTapAFace": {
     "description": "Prompt under the outcome faces while no answer is chosen."
-  },
-  "feedbackIssueOther": "Other",
-  "@feedbackIssueOther": {
-    "description": "Heading of the rider-defined problems in the feedback form."
-  },
-  "feedbackAddIssue": "Add issue",
-  "@feedbackAddIssue": {
-    "description": "Chip that adds a rider-defined problem."
-  },
-  "feedbackAllIssues": "All issues",
-  "@feedbackAllIssues": {
-    "description": "Chip that opens the list of all rider-defined problems."
   },
   "feedbackWhatChanged": "What changed",
   "@feedbackWhatChanged": {
@@ -7981,25 +7893,9 @@
   "@feedbackFormCompareAnother": {
     "description": "Button that adds another comparison card."
   },
-  "feedbackFormOpenIssuesChanged": "Did its open issues change?",
-  "@feedbackFormOpenIssuesChanged": {
-    "description": "Heading above the follow-up rows for the open issues of the reference."
-  },
-  "feedbackFormGoalImproved": "Did your goal improve?",
-  "@feedbackFormGoalImproved": {
-    "description": "Heading above the follow-up rows for the goal of a test session."
-  },
-  "feedbackFormSomethingElse": "Something else changed",
-  "@feedbackFormSomethingElse": {
-    "description": "Button that shows the follow-up rows of the other aspects."
-  },
   "feedbackFormAnythingTitle": "Anything stand out?",
   "@feedbackFormAnythingTitle": {
     "description": "Section title of the problem chips and title of the problems card."
-  },
-  "feedbackFormAnythingInfo": "Optional. Flagged problems show on the setup as open issues until a later ride says otherwise.",
-  "@feedbackFormAnythingInfo": {
-    "description": "Info text of the problems section."
   },
   "feedbackFormDetailsTitle": "Details",
   "@feedbackFormDetailsTitle": {
@@ -8025,10 +7921,6 @@
   "feedbackDetailsStravaNotSynced": "Strava ride not synced",
   "@feedbackDetailsStravaNotSynced": {
     "description": "Shown when the Strava ride of a feedback is not on this device."
-  },
-  "feedbackDetailsNotAnswered": "Not answered",
-  "@feedbackDetailsNotAnswered": {
-    "description": "Shown on the problems card when the question was skipped."
   },
   "feedbackDeletedSetupTitle": "A deleted setup",
   "@feedbackDeletedSetupTitle": {
@@ -8067,18 +7959,6 @@
   "@feedbackRestoredFromTrash": {
     "description": "Snackbar after restoring feedback."
   },
-  "customIssuesTitle": "Issues",
-  "@customIssuesTitle": {
-    "description": "Title of the sheet with the rider-defined problems."
-  },
-  "customIssuesInfo": "Your own problems, beside the built-in ones. An issue disappears once no feedback uses it.",
-  "@customIssuesInfo": {
-    "description": "Info line of the sheet with the rider-defined problems."
-  },
-  "customIssueEnterName": "Enter a name",
-  "@customIssueEnterName": {
-    "description": "Validation error when adding a problem without a name."
-  },
   "addTagTooltip": "Add tag",
   "@addTagTooltip": {
     "description": "Tooltip of the plus button that starts adding a tag."
@@ -8086,10 +7966,6 @@
   "addTagHint": "New tag",
   "@addTagHint": {
     "description": "Hint of the inline field that adds a tag."
-  },
-  "addIssueHint": "New issue",
-  "@addIssueHint": {
-    "description": "Hint of the inline field that adds a rider-defined problem."
   },
   "addTagConfirm": "Add",
   "@addTagConfirm": {
@@ -8116,18 +7992,6 @@
         "type": "String"
       },
       "date": {
-        "type": "String"
-      }
-    }
-  },
-  "testSessionGoalLabel": "{end} · {attribute}",
-  "@testSessionGoalLabel": {
-    "description": "Name of a session goal: the end of the bike and the quality, e.g. Front · Calm.",
-    "placeholders": {
-      "end": {
-        "type": "String"
-      },
-      "attribute": {
         "type": "String"
       }
     }
@@ -8281,10 +8145,6 @@
   "@testSessionAdjustmentNotFoundCaps": {
     "description": "Shown in red for an adjustment of a session that no longer exists."
   },
-  "testSessionNoGoal": "No goal",
-  "@testSessionNoGoal": {
-    "description": "Shown when a session has no goal."
-  },
   "testSessionPickAtLeastOne": "Pick at least one adjustment to test.",
   "@testSessionPickAtLeastOne": {
     "description": "Validation error of the adjustments of a session."
@@ -8360,14 +8220,6 @@
   "@testSessionSectionAdjustmentsInfo": {
     "description": "Info text of the adjustments section of a session."
   },
-  "testSessionSectionGoal": "Goal (optional)",
-  "@testSessionSectionGoal": {
-    "description": "Section title of the goal of a test session."
-  },
-  "testSessionGoalPrompt": "What should get better? Each run asks if it did.",
-  "@testSessionGoalPrompt": {
-    "description": "Explanation under the goal section title."
-  },
   "testSessionNameLabel": "Name (optional)",
   "@testSessionNameLabel": {
     "description": "Label of the name field of a test session."
@@ -8400,10 +8252,6 @@
   "testSessionRunTableTitle": "Run overview",
   "@testSessionRunTableTitle": {
     "description": "Section title of the table that shows the runs of a test session side by side."
-  },
-  "testSessionRunTableIssues": "Issues",
-  "@testSessionRunTableIssues": {
-    "description": "Column of the run table: the problems flagged in the feedbacks on a run."
   },
   "testSessionRunTableEvaluation": "Evaluation",
   "@testSessionRunTableEvaluation": {
@@ -10815,10 +10663,6 @@
   "exportColOutcome": "Outcome",
   "@exportColOutcome": {
     "description": "Spreadsheet export: column header for the overall outcome of a feedback."
-  },
-  "exportColIssues": "Issues",
-  "@exportColIssues": {
-    "description": "Spreadsheet export: column header for the flagged problems of a feedback."
   },
   "exportLinkComponent": "Component: {name}",
   "@exportLinkComponent": {

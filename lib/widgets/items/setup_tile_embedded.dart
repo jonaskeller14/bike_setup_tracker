@@ -120,9 +120,6 @@ class _SetupTileEmbeddedState extends State<SetupTileEmbedded> {
         badge: badge,
         showSetupIcon: false,
         selected: widget.selected,
-        footer: SetupTileHeader.showOpenIssuesInTiles
-            ? SetupTileHeader.openIssuesOf(setup, appSettings, appRepository)
-            : null,
         secondaryMetadata: null,
       ),
     );

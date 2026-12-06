@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geocoding/geocoding.dart' as geo;
@@ -8,10 +7,7 @@ import '../context/context_place.dart';
 import '../context/context_position.dart';
 import '../context/context_weather.dart';
 import '../syncable.dart';
-import 'custom_issue.dart';
 import 'feedback_comparison.dart';
-import 'feedback_key.dart';
-import 'feedback_observation.dart';
 
 @immutable
 class RideFeedback implements Syncable {
@@ -30,7 +26,6 @@ class RideFeedback implements Syncable {
   final ContextPosition? position;
   final geo.Placemark? place;
   final ContextWeather? weather;
-  final Set<FeedbackObservation> observations;
   final Set<FeedbackComparison> comparisons;
 
   static const IconData iconData = Icons.rate_review;
@@ -48,35 +43,12 @@ class RideFeedback implements Syncable {
     this.position,
     this.place,
     this.weather,
-    Set<FeedbackObservation>? observations,
     Set<FeedbackComparison>? comparisons,
   }) : id = id ?? const Uuid().v4(),
        isDeleted = isDeleted ?? false,
        lastModified = lastModified?.toUtc() ?? DateTime.now().toUtc(),
        dateTimeUTC = dateTimeUTC.toUtc(),
-       observations = observations ?? const {},
        comparisons = comparisons ?? const {};
-
-  /// Problems flagged in "Anything stand out?".
-  Set<IssueKey> get issues => {
-    for (final o in observations)
-      if (o.key case final IssueKey key) key,
-  };
-
-  /// Flagged custom problems by label, one per slug. A flag without a label
-  /// falls back to its slug.
-  List<CustomIssue> get customIssues {
-    final bySlug = <String, CustomIssue>{};
-    for (final o in observations) {
-      if (o.key case final CustomIssueKey key) {
-        final label = o.textValue?.trim();
-        bySlug.putIfAbsent(key.slug, () => CustomIssue(key.slug, label == null || label.isEmpty ? key.slug : label));
-      }
-    }
-    return bySlug.values.sorted(compareCustomIssues);
-  }
-
-  bool get nothingStoodOut => observations.any((o) => o.key is NoIssueKey);
 
   @override
   Map<String, dynamic> toJson() => {
@@ -93,7 +65,6 @@ class RideFeedback implements Syncable {
     'position': position?.toJson(),
     'place': place != null ? ContextPlace.toJson(place!) : null,
     'weather': weather?.toJson(),
-    'observations': observations.map((o) => o.toJson()).toList(),
     'comparisons': comparisons.map((c) => c.toJson()).toList(),
   };
 
@@ -116,11 +87,9 @@ class RideFeedback implements Syncable {
               : null,
           place: json['place'] != null ? ContextPlace.fromJson(json['place'] as Map<String, dynamic>) : null,
           weather: json['weather'] != null ? ContextWeather.fromJson(json['weather'] as Map<String, dynamic>) : null,
-          observations: (json['observations'] as List?)
-              ?.map((e) => FeedbackObservation.fromJson(e as Map<String, dynamic>))
-              .toSet(),
           comparisons: (json['comparisons'] as List?)
               ?.map((e) => FeedbackComparison.fromJson(e as Map<String, dynamic>))
+              .nonNulls
               .toSet(),
         );
       default:
@@ -137,7 +106,6 @@ class RideFeedback implements Syncable {
       dateTimeUTC: now.toUtc(),
       dateTimeLocal: now,
       notes: notes,
-      observations: observations.toSet(),
       comparisons: comparisons.toSet(),
     );
   }
@@ -155,7 +123,6 @@ class RideFeedback implements Syncable {
     Object? position = const _Sentinel(),
     Object? place = const _Sentinel(),
     Object? weather = const _Sentinel(),
-    Object? observations = const _Sentinel(),
     Object? comparisons = const _Sentinel(),
   }) {
     return RideFeedback(
@@ -171,7 +138,6 @@ class RideFeedback implements Syncable {
       position: position is _Sentinel ? this.position : (position as ContextPosition?),
       place: place is _Sentinel ? this.place : (place as geo.Placemark?),
       weather: weather is _Sentinel ? this.weather : (weather as ContextWeather?),
-      observations: observations is _Sentinel ? this.observations : (observations as Set<FeedbackObservation>),
       comparisons: comparisons is _Sentinel ? this.comparisons : (comparisons as Set<FeedbackComparison>),
     );
   }
@@ -193,7 +159,6 @@ class RideFeedback implements Syncable {
             ContextPosition.equal(position, other.position) &&
             ContextPlace.equal(place, other.place) &&
             weather == other.weather &&
-            setEquals(observations, other.observations) &&
             setEquals(comparisons, other.comparisons);
   }
 
@@ -212,7 +177,6 @@ class RideFeedback implements Syncable {
       position,
       place,
       weather,
-      Object.hashAllUnordered(observations),
       Object.hashAllUnordered(comparisons),
     ]);
   }

@@ -4,9 +4,6 @@ import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -173,12 +170,10 @@ void main() {
   });
 
   group('FeedbackDao', () {
-    const frontHarsh = IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort);
-    const better = FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: 1);
+    const better = FeedbackComparison(referenceSetupId: 's1', outcome: 1);
 
     RideFeedback feedback({
       String id = 'f1',
-      Set<FeedbackObservation>? observations,
       Set<FeedbackComparison>? comparisons,
     }) => RideFeedback(
       id: id,
@@ -186,13 +181,11 @@ void main() {
       setupId: 's2',
       dateTimeUTC: DateTime.utc(2026, 10, 1, 10),
       dateTimeLocal: DateTime(2026, 10, 1, 12),
-      observations: observations ?? {const FeedbackObservation.flag(frontHarsh)},
       comparisons: comparisons ?? {better},
     );
 
     Future<void> insert(RideFeedback f) => database.feedbackDao.insertFeedbackWithChildren(
       feedback: f.toCompanion(),
-      observations: f.observationCompanions(),
       comparisons: f.comparisonCompanions(),
     );
 
@@ -200,21 +193,18 @@ void main() {
         (await database.feedbackDao.watchAllFeedbacksWithChildren().first).map((f) => f.toModel()).toList();
 
     test('a feedback without answers is still listed', () async {
-      await insert(feedback(observations: {}, comparisons: {}));
+      await insert(feedback(comparisons: {}));
 
       final feedbacks = await active();
-      expect(feedbacks.single.observations, isEmpty);
       expect(feedbacks.single.comparisons, isEmpty);
     });
 
     test('children are grouped per feedback', () async {
       await insert(feedback());
-      await insert(feedback(id: 'f2', observations: {const FeedbackObservation.flag(NoIssueKey())}, comparisons: {}));
+      await insert(feedback(id: 'f2', comparisons: {}));
 
       final byId = {for (final f in await active()) f.id: f};
-      expect(byId['f1']!.issues, {frontHarsh});
       expect(byId['f1']!.comparisons, {better});
-      expect(byId['f2']!.nothingStoodOut, isTrue);
       expect(byId['f2']!.comparisons, isEmpty);
     });
 
@@ -222,17 +212,14 @@ void main() {
       await insert(feedback());
 
       final edited = feedback(
-        observations: {const FeedbackObservation.flag(NoIssueKey())},
-        comparisons: {const FeedbackComparison(referenceSetupId: 's0', aspect: OverallAspect(), outcome: -2)},
+        comparisons: {const FeedbackComparison(referenceSetupId: 's0', outcome: -2)},
       );
       await database.feedbackDao.upsertFeedbackWithChildren(
         feedback: edited.toCompanion(),
-        observations: edited.observationCompanions(),
         comparisons: edited.comparisonCompanions(),
       );
 
       final stored = (await active()).single;
-      expect(stored.observations, edited.observations);
       expect(stored.comparisons, edited.comparisons);
     });
 
@@ -243,10 +230,10 @@ void main() {
       expect(await active(), isEmpty);
       final deleted = await database.feedbackDao.watchDeletedFeedbacksWithChildren().first;
       expect(deleted.single.feedback.isDeleted, isTrue);
-      expect(deleted.single.observations, hasLength(1));
+      expect(deleted.single.toModel().comparisons, {better});
 
       await database.feedbackDao.restoreFeedback('f1');
-      expect((await active()).single.issues, {frontHarsh});
+      expect((await active()).single.comparisons, {better});
       expect(await database.feedbackDao.getAllFeedbacksWithChildrenBypass(), hasLength(1));
     });
 
@@ -289,7 +276,6 @@ void main() {
       await database.purgeTrash(cutoff);
 
       expect((await database.select(database.feedbacks).get()).map((f) => f.id), ['f2']);
-      expect((await database.select(database.feedbackObservations).get()).map((o) => o.feedbackId), ['f2']);
       expect((await database.select(database.feedbackComparisons).get()).map((c) => c.feedbackId), ['f2']);
       expect(await database.select(database.testSessions).get(), isEmpty);
     });

@@ -1044,13 +1044,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ajoute un profil de pilote, ouvert avec le bouton pilote de la barre d’application. Associez le pilote à vos vélos pour enregistrer le poids et d’autres attributs avec chaque setup. Un nouveau pilote démarre avec l’attribut « Poids du pilote ». Si vous désactivez cette fonction, le pilote est masqué mais ses données sont conservées.';
 
   @override
-  String get featuresTestSessionGoal => 'Objectif de la session de test';
-
-  @override
-  String get featuresTestSessionGoalInfo =>
-      'Ajoute un objectif facultatif au formulaire de session de test : ce qui doit s’améliorer. Chaque run demande si c’est le cas.';
-
-  @override
   String get featuresTimelineGrouping => 'Regroupement de l’historique';
 
   @override
@@ -5957,57 +5950,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get filterNoBikesHint => 'Ajoutez un vélo pour filtrer cette liste par vélo.';
 
   @override
-  String get feedbackEndFront => 'Avant';
-
-  @override
-  String get feedbackEndRear => 'Arrière';
-
-  @override
-  String get feedbackAttributeGripQuality => 'Adhérence';
-
-  @override
-  String get feedbackAttributeGripProblem => 'Peu d’adhérence';
-
-  @override
-  String get feedbackAttributeGripHint => 'La roue glisse ou décroche';
-
-  @override
-  String get feedbackAttributeComfortQuality => 'Confort';
-
-  @override
-  String get feedbackAttributeComfortProblem => 'Dur';
-
-  @override
-  String get feedbackAttributeComfortHint => 'Les chocs remontent dans les mains ou les pieds';
-
-  @override
-  String get feedbackAttributeSupportQuality => 'Soutien';
-
-  @override
-  String get feedbackAttributeSupportProblem => 'S’enfonce / plonge';
-
-  @override
-  String get feedbackAttributeSupportHint => 'Reste bas, plonge au freinage, flotte dans les virages relevés';
-
-  @override
-  String get feedbackAttributeCalmQuality => 'Calme';
-
-  @override
-  String get feedbackAttributeCalmProblem => 'Agité';
-
-  @override
-  String get feedbackAttributeCalmHint => 'Rebondit, renvoie, ne se stabilise pas après les chocs';
-
-  @override
-  String get feedbackAttributeBottomingQuality => 'Talonnage';
-
-  @override
-  String get feedbackAttributeBottomingProblem => 'Talonne';
-
-  @override
-  String get feedbackAttributeBottomingHint => 'Atteint la fin de course fort ou souvent';
-
-  @override
   String get feedbackOutcomeWorse => 'Moins bien';
 
   @override
@@ -6048,25 +5990,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get feedbackNoIssues => 'Aucun problème';
+  String get feedbackNotesHelper => 'Non utilisé pour le classement ni pour les propositions.';
 
   @override
-  String get feedbackNotesHelper => 'Non utilisé pour le classement ni pour les propositions.';
+  String get feedbackNotesHint =>
+      'p. ex. dur à l\'avant dans les pierriers, l\'arrière décroche dans les virages humides';
 
   @override
   String get feedbackDeletedSetup => 'un setup supprimé';
 
   @override
   String get feedbackTapAFace => 'Touchez un visage';
-
-  @override
-  String get feedbackIssueOther => 'Autre';
-
-  @override
-  String get feedbackAddIssue => 'Ajouter un problème';
-
-  @override
-  String get feedbackAllIssues => 'Tous les problèmes';
 
   @override
   String get feedbackWhatChanged => 'Ce qui a changé';
@@ -6186,20 +6120,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get feedbackFormCompareAnother => 'Comparer avec un autre run';
 
   @override
-  String get feedbackFormOpenIssuesChanged => 'Ses problèmes ouverts ont-ils changé ?';
-
-  @override
-  String get feedbackFormGoalImproved => 'Votre objectif s’est-il amélioré ?';
-
-  @override
-  String get feedbackFormSomethingElse => 'Autre chose a changé';
-
-  @override
   String get feedbackFormAnythingTitle => 'Quelque chose vous a marqué ?';
-
-  @override
-  String get feedbackFormAnythingInfo =>
-      'Facultatif. Les problèmes signalés apparaissent sur le setup comme problèmes ouverts, jusqu’à ce qu’une sortie ultérieure dise le contraire.';
 
   @override
   String get feedbackFormDetailsTitle => 'Détails';
@@ -6217,9 +6138,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get feedbackDetailsStravaNotSynced => 'Sortie Strava non synchronisée';
-
-  @override
-  String get feedbackDetailsNotAnswered => 'Sans réponse';
 
   @override
   String get feedbackDeletedSetupTitle => 'Un setup supprimé';
@@ -6244,23 +6162,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get feedbackRestoredFromTrash => 'Feedback restauré depuis la corbeille.';
 
   @override
-  String get customIssuesTitle => 'Problèmes';
-
-  @override
-  String get customIssuesInfo =>
-      'Vos propres problèmes, en plus de ceux qui sont intégrés. Un problème disparaît dès qu\'aucun feedback ne l\'utilise.';
-
-  @override
-  String get customIssueEnterName => 'Saisissez un nom';
-
-  @override
   String get addTagTooltip => 'Ajouter un tag';
 
   @override
   String get addTagHint => 'Nouveau tag';
-
-  @override
-  String get addIssueHint => 'Nouveau problème';
 
   @override
   String get addTagConfirm => 'Ajouter';
@@ -6276,11 +6181,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String testSessionCopyLine(String name, String date) {
     return 'Copie de « $name » ($date)';
-  }
-
-  @override
-  String testSessionGoalLabel(String end, String attribute) {
-    return '$end · $attribute';
   }
 
   @override
@@ -6388,9 +6288,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get testSessionAdjustmentNotFoundCaps => 'RÉGLAGE INTROUVABLE';
 
   @override
-  String get testSessionNoGoal => 'Aucun objectif';
-
-  @override
   String get testSessionPickAtLeastOne => 'Choisissez au moins un réglage à tester.';
 
   @override
@@ -6451,12 +6348,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les réglages que vous voulez tester, dans l’ordre où vous les essayez. Toutes les autres valeurs restent telles quelles. Moins, c’est mieux : 1 à 3 vous en apprennent le plus.';
 
   @override
-  String get testSessionSectionGoal => 'Objectif (facultatif)';
-
-  @override
-  String get testSessionGoalPrompt => 'Qu’est-ce qui doit s’améliorer ? Chaque run demande si c’est le cas.';
-
-  @override
   String get testSessionNameLabel => 'Nom (facultatif)';
 
   @override
@@ -6479,9 +6370,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get testSessionRunTableTitle => 'Aperçu des runs';
-
-  @override
-  String get testSessionRunTableIssues => 'Problèmes';
 
   @override
   String get testSessionRunTableEvaluation => 'Évaluation';
@@ -8175,9 +8063,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get exportColOutcome => 'Résultat';
-
-  @override
-  String get exportColIssues => 'Problèmes';
 
   @override
   String exportLinkComponent(String name) {

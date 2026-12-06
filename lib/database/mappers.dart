@@ -14,8 +14,6 @@ import '../models/component_stats.dart';
 import '../models/context/context_position.dart';
 import '../models/context/context_weather.dart';
 import '../models/feedback/feedback_comparison.dart';
-import '../models/feedback/feedback_key.dart';
-import '../models/feedback/feedback_observation.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/feedback/test_session.dart';
 import '../models/feedback/test_session_method.dart';
@@ -419,17 +417,8 @@ extension FeedbackWithChildrenMapper on FeedbackWithChildren {
       position: feedback.position,
       place: feedback.place,
       weather: feedback.weather,
-      observations: {
-        for (final o in observations)
-          FeedbackObservation(key: FeedbackKey.parse(o.key), value: o.value, textValue: o.textValue),
-      },
       comparisons: {
-        for (final c in comparisons)
-          FeedbackComparison(
-            referenceSetupId: c.referenceSetupId,
-            aspect: FeedbackAspect.parse(c.aspect),
-            outcome: c.outcome,
-          ),
+        for (final c in comparisons) FeedbackComparison(referenceSetupId: c.referenceSetupId, outcome: c.outcome),
       },
     );
   }
@@ -453,25 +442,12 @@ extension RideFeedbackMapper on RideFeedback {
     );
   }
 
-  List<FeedbackObservationsCompanion> observationCompanions() {
-    return [
-      for (final o in observations)
-        FeedbackObservationsCompanion(
-          feedbackId: Value<String>(id),
-          key: Value<String>(o.key.raw),
-          value: Value<double?>(o.value),
-          textValue: Value<String?>(o.textValue),
-        ),
-    ];
-  }
-
   List<FeedbackComparisonsCompanion> comparisonCompanions() {
     return [
       for (final c in comparisons)
         FeedbackComparisonsCompanion(
           feedbackId: Value<String>(id),
           referenceSetupId: Value<String>(c.referenceSetupId),
-          aspect: Value<String>(c.aspect.raw),
           outcome: Value<int>(c.outcome),
         ),
     ];
@@ -493,7 +469,6 @@ extension TestSessionDbMapper on TestSessionDb {
       name: name,
       method: method != null ? TestSessionMethod.fromJson(jsonDecode(method!) as Map<String, dynamic>) : null,
       adjustmentIds: (jsonDecode(adjustmentIds) as List).cast<String>(),
-      goal: (jsonDecode(goal) as List).map((e) => FeedbackAspect.parse(e as String)).toList(),
       lockEvents: TestSession.lockEventsFromJson(
         jsonDecode(locks),
         startedAtUTC: startedAtUTC,
@@ -523,7 +498,6 @@ extension TestSessionMapper on TestSession {
       name: Value<String?>(name),
       method: Value<String?>(method != null ? jsonEncode(method!.toJson()) : null),
       adjustmentIds: Value<String>(jsonEncode(adjustmentIds)),
-      goal: Value<String>(jsonEncode(goal.map((a) => a.raw).toList())),
       locks: Value<String>(jsonEncode(lockEvents.map((event) => event.toJson()).toList())),
       startedAtUTC: Value<DateTime>(startedAtUTC),
       startedAtLocal: Value<DateTime>(startedAtLocal),

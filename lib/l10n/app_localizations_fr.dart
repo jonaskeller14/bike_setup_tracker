@@ -10506,7 +10506,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get accountStorageLoadFailed => 'Impossible de charger l\'espace utilisé. Touche pour réessayer.';
+  String get accountStorageLoadFailed => 'Impossible de charger l\'espace utilisé. Touchez pour réessayer.';
 
   @override
   String get analysisTitle => 'Analyse';

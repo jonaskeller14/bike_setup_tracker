@@ -6483,7 +6483,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get testSessionTryAnotherValue => 'Prova un altro valore';
 
   @override
-  String get testSessionRideAnotherSetup => 'Pedala un altro setup';
+  String get testSessionRideAnotherSetup => 'Prova un altro setup';
 
   @override
   String get testSessionSameValuesTitle => 'Di nuovo gli stessi valori?';
@@ -10533,7 +10533,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get setupQuickPickBookmarked => 'Con segnalibro';
 
   @override
-  String get setupQuickPickCustom => 'Personalizzata';
+  String get setupQuickPickCustom => 'Personalizzato';
 
   @override
   String get setupQuickPickNone => 'Nessuno selezionato';

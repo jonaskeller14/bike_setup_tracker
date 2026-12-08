@@ -1736,7 +1736,7 @@
   "testSessionStepOnBike": "{step} · {bike}",
   "testSessionEndSession": "Termina sessione",
   "testSessionTryAnotherValue": "Prova un altro valore",
-  "testSessionRideAnotherSetup": "Pedala un altro setup",
+  "testSessionRideAnotherSetup": "Prova un altro setup",
   "testSessionSameValuesTitle": "Di nuovo gli stessi valori?",
   "testSessionSameValuesBody": "Questo run ha gli stessi valori di {name}, il setup attuale della tua bici. Un run dice qualcosa di nuovo solo se cambia un valore.",
   "testSessionChangeValues": "Cambia valori",
@@ -2783,6 +2783,6 @@
   "setupQuickPickLast": "Ultimi {count}",
   "setupQuickPickAll": "Tutti",
   "setupQuickPickBookmarked": "Con segnalibro",
-  "setupQuickPickCustom": "Personalizzata",
+  "setupQuickPickCustom": "Personalizzato",
   "setupQuickPickNone": "Nessuno selezionato"
 }

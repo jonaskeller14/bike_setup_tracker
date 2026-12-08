@@ -2771,7 +2771,7 @@
   "driveEndingConnectStrava": "Connecter Strava",
   "accountStorageTitle": "Espace cloud",
   "accountStorageUsed": "{used} Mo sur {total} Mo utilisés",
-  "accountStorageLoadFailed": "Impossible de charger l'espace utilisé. Touche pour réessayer.",
+  "accountStorageLoadFailed": "Impossible de charger l'espace utilisé. Touchez pour réessayer.",
   "analysisTitle": "Analyse",
   "analysisInfoTitle": "Comment lire l’analyse",
   "analysisInfoSetupTableTitle": "Tableau de l’historique des setups",

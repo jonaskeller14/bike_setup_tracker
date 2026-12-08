@@ -2577,7 +2577,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String detailsTimelineLastChange(String date) {
-    return 'Geändert $date';
+    return 'Geändert am $date';
   }
 
   @override

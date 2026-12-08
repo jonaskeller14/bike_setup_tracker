@@ -744,7 +744,7 @@
   "detailsTasksDue": "{count, plural, other{{count} fällig}}",
   "detailsTasksUpcoming": "{count, plural, other{{count} anstehend}}",
   "detailsHistoryLastEntry": "Zuletzt: {date}",
-  "detailsTimelineLastChange": "Geändert {date}",
+  "detailsTimelineLastChange": "Geändert am {date}",
   "detailsTimelineNoChanges": "Noch keine Änderungen",
   "detailsNoHistory": "Noch kein Verlauf",
   "noComponentsTitle": "Noch keine Komponenten",

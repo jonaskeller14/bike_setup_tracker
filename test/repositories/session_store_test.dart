@@ -56,6 +56,7 @@ void main() {
       expect(state.customSetupIds, isEmpty);
       expect(state.selectedLineChartColumn, isNull);
       expect(state.selectedHistogramColumn, isNull);
+      expect(state.highlightedRadialSetupId, isNull);
     });
 
     test('returns the same state for the same bike or component', () {

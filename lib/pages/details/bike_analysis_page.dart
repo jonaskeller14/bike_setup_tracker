@@ -350,6 +350,8 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
         ? (_view.customSetupIds..removeWhere((id) => !setupIds.contains(id)))
         : quickPickSetupIds(_view.quickPick, setups);
     final selectedSetups = setups.where((s) => selectedSetupIds.contains(s.id)).toList();
+    // Ticking a setup again later does not bring its highlight back.
+    if (!selectedSetupIds.contains(_view.highlightedRadialSetupId)) _view.highlightedRadialSetupId = null;
 
     final sortColumn = _view.sortColumn;
     final showDateAxisLabels =
@@ -415,9 +417,11 @@ class _BikeAnalysisPageState extends State<BikeAnalysisPage> {
               activeColumns: activeColumns,
               setups: setups,
               selectedSetups: selectedSetups,
+              highlightedSetupId: _view.highlightedRadialSetupId,
               valueFor: _rawValue,
               adjustmentFor: adjustmentFor,
               columnLabel: (column) => _columnLabel(column, personAdjustments),
+              onHighlightedSetupChanged: (setupId) => setState(() => _view.highlightedRadialSetupId = setupId),
               onSetupRemoved: (setupId) => _changeSelection(selectedSetupIds, setups, offeredPicks, (ids) => ids.remove(setupId)),
             ),
             histogram: !appSettings.enableStrava

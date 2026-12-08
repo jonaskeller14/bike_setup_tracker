@@ -1411,6 +1411,45 @@ void main() {
     expect(setup2?.color, setup1?.color);
   });
 
+  testWidgets('the radar highlight survives switching to another chart and back', (WidgetTester tester) async {
+    final adjustments = [
+      StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
+      StepAdjustment(id: 'adj2', name: 'Compression', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
+      StepAdjustment(id: 'adj3', name: 'Volume Spacers', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
+    ];
+    await seedRepository(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addComponents([Component(
+        id: 'comp1', name: 'Test Fork',
+        installations: [Installation.sinceBeginning(parent: 'bike1')],
+        componentType: ComponentType.fork,
+        adjustments: adjustments,
+      )]);
+      await appRepository.addSetups([
+        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3), 'adj2': StepValue(4), 'adj3': StepValue(5)}, personAdjustmentValues: const {}),
+        Setup(id: 's2', name: 'Setup 2', datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5), 'adj2': StepValue(6), 'adj3': StepValue(7)}, personAdjustmentValues: const {}),
+      ]);
+    });
+    appRepository.dispose();
+    appRepository = AppRepository(database);
+    await tester.pumpWidget(createWidgetUnderTest('comp1'));
+    await _waitForComponent(tester, appRepository);
+    await showChart(tester, 'Radial');
+
+    Finder legendEntry(String name) => find.descendant(of: find.byType(SetupRadialChart), matching: find.text(name));
+    await tester.ensureVisible(legendEntry('Setup 1'));
+    await tester.tap(legendEntry('Setup 1'));
+    await tester.pumpAndSettle();
+
+    await showChart(tester, 'Line');
+    expect(find.byType(SetupRadialChart), findsNothing);
+    await showChart(tester, 'Radial');
+
+    await tester.ensureVisible(legendEntry('Setup 1'));
+    expect(tester.widget<Text>(legendEntry('Setup 1')).style?.fontWeight, FontWeight.bold);
+    expect(tester.widget<Text>(legendEntry('Setup 2')).style?.fontWeight, FontWeight.normal);
+  });
+
   testWidgets('re-enabling a removed line-chart column does not restore its highlight', (WidgetTester tester) async {
     final adjustments = [
       StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),

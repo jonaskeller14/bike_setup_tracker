@@ -16,6 +16,7 @@ class AnalysisViewState {
   Set<String> customSetupIds = {};
   TableColumn? selectedLineChartColumn;
   TableColumn? selectedHistogramColumn;
+  String? highlightedRadialSetupId;
 
   static AnalysisViewState forBike(SessionStore store, String bikeId) =>
       store.obtain((AnalysisViewState, 'bike', bikeId), AnalysisViewState.new);

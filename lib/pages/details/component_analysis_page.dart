@@ -263,6 +263,8 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
         ? (_view.customSetupIds..removeWhere((id) => !setupIds.contains(id)))
         : quickPickSetupIds(_view.quickPick, setups);
     final selectedSetups = setups.where((s) => selectedSetupIds.contains(s.id)).toList();
+    // Ticking a setup again later does not bring its highlight back.
+    if (!selectedSetupIds.contains(_view.highlightedRadialSetupId)) _view.highlightedRadialSetupId = null;
     final hasDanglingValues = activeColumns.any(
       (column) => setups.any((setup) => _rawValue(setup, column) != null && isDangling(setup, column)),
     );
@@ -336,9 +338,11 @@ class _ComponentAnalysisPageState extends State<ComponentAnalysisPage> {
                       activeColumns: activeColumns,
                       setups: setups,
                       selectedSetups: selectedSetups,
+                      highlightedSetupId: _view.highlightedRadialSetupId,
                       valueFor: _rawValue,
                       adjustmentFor: adjustmentFor,
                       columnLabel: columnLabel,
+                      onHighlightedSetupChanged: (setupId) => setState(() => _view.highlightedRadialSetupId = setupId),
                       onSetupRemoved: (setupId) => _changeSelection(selectedSetupIds, setups, offeredPicks, (ids) => ids.remove(setupId)),
                     ),
                   ),

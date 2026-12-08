@@ -26,9 +26,12 @@ class SetupRadialChart extends StatefulWidget {
   final List<TableColumn> activeColumns;
   final List<Setup> setups;
   final List<Setup> selectedSetups;
+  // Its whole line is highlighted, merged setups included; null highlights every line.
+  final String? highlightedSetupId;
   final AdjustmentValue? Function(Setup setup, TableColumn column) valueFor;
   final Adjustment? Function(TableColumn column) adjustmentFor;
   final String Function(TableColumn column) columnLabel;
+  final ValueChanged<String?> onHighlightedSetupChanged;
   final ValueChanged<String> onSetupRemoved;
 
   const SetupRadialChart({
@@ -36,9 +39,11 @@ class SetupRadialChart extends StatefulWidget {
     required this.activeColumns,
     required this.setups,
     required this.selectedSetups,
+    required this.highlightedSetupId,
     required this.valueFor,
     required this.adjustmentFor,
     required this.columnLabel,
+    required this.onHighlightedSetupChanged,
     required this.onSetupRemoved,
   });
 
@@ -48,16 +53,12 @@ class SetupRadialChart extends StatefulWidget {
 
 class _SetupRadialChartState extends State<SetupRadialChart> {
   _TouchedRadarValue? _touchedValue;
-  String? _selectedSetupId;
 
   @override
   void didUpdateWidget(covariant SetupRadialChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!widget.selectedSetups.any((setup) => setup.id == _touchedValue?.setupId)) {
       _touchedValue = null;
-    }
-    if (!widget.selectedSetups.any((setup) => setup.id == _selectedSetupId)) {
-      _selectedSetupId = null;
     }
   }
 
@@ -86,7 +87,7 @@ class _SetupRadialChartState extends State<SetupRadialChart> {
       valueFor: widget.valueFor,
       primary: Theme.of(context).colorScheme.primary,
     );
-    final selectedLineIndex = model.lineIndexOf(_selectedSetupId);
+    final selectedLineIndex = model.lineIndexOf(widget.highlightedSetupId);
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -219,18 +220,16 @@ class _SetupRadialChartState extends State<SetupRadialChart> {
   void _toggleSelection(Setup setup, _RadarModel model, int? selectedLineIndex) {
     unawaited(HapticFeedback.selectionClick());
     final isSelected = selectedLineIndex == model.lineIndexOf(setup.id);
-    setState(() => _selectedSetupId = isSelected ? null : setup.id);
+    widget.onHighlightedSetupChanged(isSelected ? null : setup.id);
   }
 
   void _removeSetup(Setup setup, _RadarModel model) {
     unawaited(HapticFeedback.selectionClick());
-    setState(() {
-      if (_selectedSetupId == setup.id) {
-        // Keep the rest of the merged line highlighted.
-        _selectedSetupId = model.lineOf(setup).setups.firstWhereOrNull((s) => s.id != setup.id)?.id;
-      }
-      if (_touchedValue?.setupId == setup.id) _touchedValue = null;
-    });
+    if (widget.highlightedSetupId == setup.id) {
+      // Keep the rest of the merged line highlighted.
+      widget.onHighlightedSetupChanged(model.lineOf(setup).setups.firstWhereOrNull((s) => s.id != setup.id)?.id);
+    }
+    if (_touchedValue?.setupId == setup.id) setState(() => _touchedValue = null);
     widget.onSetupRemoved(setup.id);
   }
 }

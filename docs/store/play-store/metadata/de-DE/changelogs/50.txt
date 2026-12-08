@@ -1,0 +1,5 @@
+• Neu gestaltete Bike- und Komponentenseiten: klare Übersicht, dazu eine Analyse-Seite mit umschaltbaren Diagrammen und Schnellauswahl wie „Letzte 3“ oder „Alle“
+• Sieh vor dem Import, was sich auf diesem Gerät ändert
+• Bei der Auswahl für Export oder Import kommt alles mit, was ein Eintrag braucht – Fehlendes wird markiert
+• Setups nach Wetter und Trailzustand filtern (Erweiterte Filter)
+• Schnellerer Start, Fehlerbehebungen und UI-Feinschliff

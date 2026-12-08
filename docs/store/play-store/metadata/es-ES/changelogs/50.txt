@@ -1,0 +1,5 @@
+• Páginas de bici y componente renovadas: resumen claro y página de Análisis con un gráfico a la vez y selecciones rápidas como «Últimos 3» o «Todos»
+• Mira qué cambia una importación en este dispositivo antes de confirmarla
+• Al exportar o importar, se incluye todo lo que necesita cada elemento y se avisa de lo que falta
+• Filtra tus setups por clima y estado del sendero (Filtros avanzados)
+• Inicio más rápido, correcciones y mejoras visuales

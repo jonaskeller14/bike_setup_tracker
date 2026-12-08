@@ -1,0 +1,5 @@
+• Redesigned bike and component pages: a clear overview, plus an Analysis page that shows one chart at a time, with quick picks like "Last 3" or "All"
+• See exactly what an import changes on this device before you confirm it
+• When you pick what to export or import, everything an item needs is picked too, and anything missing is flagged
+• Filter setups by weather and trail condition (Advanced Filters)
+• Faster startup, bug fixes and UI polish

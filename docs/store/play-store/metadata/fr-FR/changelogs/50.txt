@@ -1,0 +1,5 @@
+• Pages vélo et composant repensées : vue d’ensemble claire et page Analyse avec un graphique à la fois et des sélections rapides comme « 3 derniers » ou « Tous »
+• Voyez ce qu’une importation change sur cet appareil avant de valider
+• Pour un export ou un import, tout ce dont un élément a besoin est inclus, et ce qui manque est signalé
+• Filtrez vos setups par météo et état du sentier (Filtres avancés)
+• Démarrage plus rapide, corrections et finitions

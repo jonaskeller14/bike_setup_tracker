@@ -20,8 +20,8 @@ import 'lists/adjustment_compact_display/adjustment_compact_display_list.dart';
 
 /// Below the runs of a session: the run the strategy suggests next as a ghost
 /// item, the best run once nothing is left to try, or what blocks the
-/// strategy. Nothing while it waits for feedback or for a free session. An
-/// ended session keeps only its result.
+/// strategy, such as locks on every adjustment. Nothing while it waits for
+/// feedback. An ended session keeps only its result.
 class TestSessionSuggestion extends StatelessWidget {
   final TestSession session;
 
@@ -32,6 +32,15 @@ class TestSessionSuggestion extends StatelessWidget {
     final appRepository = context.watch<AppRepository>();
     final theme = Theme.of(context);
     final runs = appRepository.setupsInSession(session.id);
+    // A free session has no strategy to say so.
+    if (session.isRunning && TestSessionService.isSettled(session)) {
+      return _notice(
+        context,
+        icon: Icons.lock_outline,
+        color: theme.colorScheme.primary,
+        text: context.l10n.suggestionAllLocked,
+      );
+    }
 
     return switch (appRepository.suggestionFor(session.id)) {
       final Proposal proposal when session.isRunning && runs.isNotEmpty => _ghostRun(context, appRepository, proposal),
@@ -48,6 +57,14 @@ class TestSessionSuggestion extends StatelessWidget {
           _ => context.l10n.testSessionConvergedCompare,
         },
         drift: drift,
+        // While the session runs, the next step offers it.
+        canApply: !session.isRunning && TestSessionActions.bestToApply(appRepository, session) != null,
+      ),
+      NoSuggestion(:final reason) when session.isRunning && reason.kind == SuggestionNoteKind.noneMovable => _notice(
+        context,
+        icon: Icons.info_outline,
+        color: theme.colorScheme.onSurfaceVariant,
+        text: reason.text(context.l10n),
       ),
       InvalidData(:final error) when session.isRunning => _notice(
         context,
@@ -97,7 +114,7 @@ class TestSessionSuggestion extends StatelessWidget {
               spacing: 4,
               children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  padding: const EdgeInsetsDirectional.only(start: 12, end: 16),
                   child: Row(
                     spacing: 8,
                     children: [
@@ -110,7 +127,14 @@ class TestSessionSuggestion extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Icon(Icons.chevron_right, size: 20, color: theme.colorScheme.onSurfaceVariant),
+                      // Like a run card's menu and expand buttons, so their icons line up.
+                      SizedBox(
+                        width: kMinInteractiveDimension,
+                        child: Icon(
+                          Icons.chevron_right,
+                          color: PopupMenuTheme.of(context).iconColor ?? IconTheme.of(context).color,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -142,6 +166,7 @@ class TestSessionSuggestion extends StatelessWidget {
     required Setup? run,
     required String summary,
     required bool drift,
+    required bool canApply,
   }) {
     final theme = Theme.of(context);
     final name = best?.label(context.l10n) ?? context.l10n.testSessionBestRunName;
@@ -216,6 +241,16 @@ class TestSessionSuggestion extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              // The bike stays on the session's last run, which isn't always the best.
+              if (canApply)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    onPressed: () => unawaited(TestSessionActions.applyBestSetup(context, session: session)),
+                    icon: const Icon(Icons.check),
+                    label: Text(context.l10n.testSessionApplyBest),
+                  ),
                 ),
             ],
           ),

@@ -24,6 +24,7 @@ import '../utils/test_session_actions.dart';
 import '../utils/timeline_actions.dart';
 import '../widgets/animated_app_bar_switcher.dart';
 import '../widgets/app_snackbar.dart';
+import '../widgets/drive_notice_listener.dart';
 import '../widgets/google_drive_sync_button.dart';
 import '../widgets/lists/garage_list.dart';
 import '../widgets/lists/list_scroll_controller.dart';
@@ -87,9 +88,9 @@ class _HomePageState extends State<HomePage> {
     final enabled = !appSettings.developerMode;
     appSettings.developerMode = enabled;
     unawaited(HapticFeedback.mediumImpact());
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(AppSnackBar.info(context, enabled ? 'Developer mode on' : 'Developer mode off'));
+    ScaffoldMessenger.of(context).showAppSnackBar(
+      AppSnackBar.info(context, enabled ? 'Developer mode on' : 'Developer mode off'),
+    );
   }
 
   Future<void> _deleteSelectedBikes() {
@@ -147,13 +148,14 @@ class _HomePageState extends State<HomePage> {
   Widget _addSetupFab(AppRepository appRepository) {
     final step = TestSessionActions.nextStepFor(appRepository, context.l10n);
     final label = step?.label ?? context.l10n.homeAddSetup;
+    final bike = step == null ? null : TestSessionActions.runningBikeName(appRepository);
 
     return FloatingActionButton.extended(
       heroTag: "addSetup",
       onPressed: () async {
         await (step?.run(context) ?? SetupActions.addSetup(context));
       },
-      tooltip: label,
+      tooltip: bike == null ? label : context.l10n.testSessionStepOnBike(label, bike),
       isExtended: _setupListController.isNearTop,
       extendedPadding: _setupListController.isNearTop ? null : const EdgeInsets.symmetric(horizontal: 16),
       icon: Icon(step?.icon ?? Icons.add),
@@ -161,23 +163,26 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  Widget _testSessionFab(AppRepository appRepository) {
-    final bikeId = TestSessionActions.activeBikeId(appRepository);
-    final running = bikeId == null ? null : appRepository.runningSessionFor(bikeId);
+  Widget? _testSessionFab(AppRepository appRepository) {
+    final sessions = TestSessionActions.runningSessionsInView(appRepository);
+    // With several sessions, the primary button picks one; this one starts another.
+    final running = sessions.length == 1 ? sessions.single : null;
     if (running != null) {
+      final step = TestSessionActions.stepsFor(appRepository, running, context.l10n).secondary;
+      if (step == null) return null;
       final scheme = Theme.of(context).colorScheme;
       return FloatingActionButton.small(
         heroTag: "testSession",
-        onPressed: () => TestSessionActions.endSession(context, session: running),
-        tooltip: context.l10n.homeTooltipEndTestSession(running.label(context.l10n)),
-        backgroundColor: scheme.errorContainer,
-        foregroundColor: scheme.onErrorContainer,
-        child: const Icon(Icons.stop),
+        onPressed: () => step.run(context),
+        tooltip: step.ends ? context.l10n.homeTooltipEndTestSession(running.label(context.l10n)) : step.label,
+        backgroundColor: step.ends ? scheme.errorContainer : null,
+        foregroundColor: step.ends ? scheme.onErrorContainer : null,
+        child: Icon(step.icon),
       );
     }
     return FloatingActionButton.small(
       heroTag: "testSession",
-      onPressed: () => TestSessionActions.startSession(context, initialBike: appRepository.bikes[bikeId]),
+      onPressed: () => TestSessionActions.startSession(context),
       tooltip: context.l10n.homeTooltipStartTestSession,
       child: const Icon(TestSession.iconData),
     );
@@ -238,7 +243,7 @@ class _HomePageState extends State<HomePage> {
         .whereType<Setup>();
     final removesBookmarks = selectedSetups.isNotEmpty && selectedSetups.every((setup) => setup.isBookmarked);
 
-    return PopScope(
+    return DriveNoticeListener(child: PopScope(
       canPop: !showTaskSelectionAppBar && !showBikeSelectionAppBar && !showTimelineSelectionAppBar,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
@@ -540,7 +545,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ],
               if (appSettings.enableRating) ...[
-                _testSessionFab(appRepository),
+                ?_testSessionFab(appRepository),
               ],
               Semantics(
                 key: const ValueKey(AutomationIds.addSetupFab),
@@ -584,7 +589,7 @@ class _HomePageState extends State<HomePage> {
           ),
       ][pageIndex],
       ),
-    );
+    ));
   }
 }
 

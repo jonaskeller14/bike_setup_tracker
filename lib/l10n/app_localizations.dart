@@ -2083,18 +2083,6 @@ abstract class AppLocalizations {
   /// **'Adds a rider profile, opened with the rider button in the app bar. Link the rider to your bikes to record riding weight and other rider attributes with each setup. A new rider starts with a \"Riding weight\" attribute. Turning this off hides the rider but keeps its data.'**
   String get featuresRiderInfo;
 
-  /// Title of the test session goal feature (developer builds).
-  ///
-  /// In en, this message translates to:
-  /// **'Test Session Goal'**
-  String get featuresTestSessionGoal;
-
-  /// Explanation of the test session goal feature.
-  ///
-  /// In en, this message translates to:
-  /// **'Adds an optional goal to the test session form: what should get better. Each run then asks if it did.'**
-  String get featuresTestSessionGoalInfo;
-
   /// Title of the group of timeline grouping features.
   ///
   /// In en, this message translates to:
@@ -4531,12 +4519,6 @@ abstract class AppLocalizations {
   /// **'This bike was deleted or is no longer available.'**
   String get bikeDetailsNotFoundSubtitle;
 
-  /// Row on the bike details page when the bike has no rider.
-  ///
-  /// In en, this message translates to:
-  /// **'No rider linked to this bike.'**
-  String get bikeDetailsNoRider;
-
   /// Row on the bike details page when the bike has no Strava gear.
   ///
   /// In en, this message translates to:
@@ -4549,11 +4531,59 @@ abstract class AppLocalizations {
   /// **'STRAVA GEAR NOT FOUND'**
   String get bikeDetailsStravaGearNotFound;
 
-  /// Title of the expandable components section of the bike details. {count} is the number of components.
+  /// Title of the tile on the bike overview that opens the list of its components, and of that page.
   ///
   /// In en, this message translates to:
-  /// **'Components ({count})'**
-  String bikeDetailsComponentsTitle(int count);
+  /// **'Components'**
+  String get detailsComponentsTitle;
+
+  /// Subtitle of the components / subcomponents tile on a details overview. {count} is the number of components installed.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{None installed} other{{count} installed}}'**
+  String detailsInstalledCount(int count);
+
+  /// Part of the open tasks tile subtitle on a details overview, joined with " · ". {count} is the number of overdue tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} overdue}}'**
+  String detailsTasksOverdue(int count);
+
+  /// Part of the open tasks tile subtitle on a details overview, joined with " · ". {count} is the number of due tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} due}}'**
+  String detailsTasksDue(int count);
+
+  /// Open tasks tile subtitle on a details overview when no task is due or overdue. {count} is the number of upcoming tasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} upcoming}}'**
+  String detailsTasksUpcoming(int count);
+
+  /// Subtitle of the History tile on the component overview. {date} is the date of the newest installation change or completed task.
+  ///
+  /// In en, this message translates to:
+  /// **'Last: {date}'**
+  String detailsHistoryLastEntry(String date);
+
+  /// Subtitle of the Installation Timeline tile on the bike overview. {date} is the date of the newest installation change on this bike.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed {date}'**
+  String detailsTimelineLastChange(String date);
+
+  /// Subtitle of the Installation Timeline tile on the bike overview when nothing changed since the initial setup.
+  ///
+  /// In en, this message translates to:
+  /// **'No changes yet'**
+  String get detailsTimelineNoChanges;
+
+  /// Subtitle of the Installation Timeline and History tiles on the bike and component overviews when there is nothing to show yet.
+  ///
+  /// In en, this message translates to:
+  /// **'No history yet'**
+  String get detailsNoHistory;
 
   /// Title of the empty state of the components section of the bike details.
   ///
@@ -4591,22 +4621,16 @@ abstract class AppLocalizations {
   /// **'Start Test Session'**
   String get startTestSession;
 
-  /// Section title of the setup table on the bike details.
-  ///
-  /// In en, this message translates to:
-  /// **'Setup History'**
-  String get bikeDetailsSetupHistoryTitle;
-
   /// Info text of the setup history section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the charts below.'**
+  /// **'All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Select rows to compare setups in the chart above, or pick them with the chips above the table.'**
   String get bikeDetailsSetupHistoryInfo;
 
   /// Second paragraph of the setup history info text, appended to it.
   ///
   /// In en, this message translates to:
-  /// **'\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor\'s column and starts with a green value. Red values belong to a component that was not installed at that setup.'**
+  /// **'\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor\'s column and starts with a green value.'**
   String get bikeDetailsMergedColumnsInfo;
 
   /// Title of the empty state of the setup history when the bike has no setups.
@@ -4618,20 +4642,20 @@ abstract class AppLocalizations {
   /// Subtitle of the empty state of the setup history when the bike has no setups.
   ///
   /// In en, this message translates to:
-  /// **'No setups reference this bike'**
+  /// **'Record a setup for this bike to compare its settings over time.'**
   String get bikeDetailsNoSetupsSubtitle;
 
   /// Title of the empty state of the setup history while the filters hide every setup.
   ///
   /// In en, this message translates to:
   /// **'Nothing matches this filter'**
-  String get bikeDetailsFilterEmptyTitle;
+  String get analysisFilterEmptyTitle;
 
   /// Subtitle of the empty state of the setup history while the filters hide every setup.
   ///
   /// In en, this message translates to:
   /// **'Your filters are hiding all setups.'**
-  String get bikeDetailsFilterEmptySubtitle;
+  String get analysisFilterEmptySubtitle;
 
   /// Title of the empty state of the setup history when every column is hidden.
   ///
@@ -4645,6 +4669,12 @@ abstract class AppLocalizations {
   /// **'Select a column to display the table'**
   String get tableNoColumnsSubtitle;
 
+  /// Button of the empty state of the setup history when every column is hidden; restores the default columns.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset columns'**
+  String get tableNoColumnsAction;
+
   /// Section title of the line chart on the bike details.
   ///
   /// In en, this message translates to:
@@ -4654,7 +4684,7 @@ abstract class AppLocalizations {
   /// Info text of the line chart section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.'**
+  /// **'• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.'**
   String get bikeDetailsLineChartInfo;
 
   /// Section title of the radial chart on the bike details.
@@ -4666,7 +4696,7 @@ abstract class AppLocalizations {
   /// Info text of the radial chart section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows the setups selected in the table above.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.'**
+  /// **'• Shows the setups selected in the table below.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.'**
   String get chartRadialInfo;
 
   /// Section title of the activity histogram on the bike details.
@@ -4678,7 +4708,7 @@ abstract class AppLocalizations {
   /// Info text of the activity histogram section on the bike details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
+  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
   String get bikeDetailsHistogramInfo;
 
   /// Title of the locked activity histogram without a Strava subscription.
@@ -4711,17 +4741,17 @@ abstract class AppLocalizations {
   /// **'This component was deleted or is no longer available.'**
   String get componentDetailsNotFoundSubtitle;
 
-  /// Title of the expandable installation history section of the component details.
+  /// Title of the tile on the component overview that opens its installation history, and of that page.
   ///
   /// In en, this message translates to:
   /// **'History'**
   String get componentDetailsHistory;
 
-  /// Title of the expandable subcomponents section of the component details. {count} is the number of subcomponents.
+  /// Title of the tile on the component overview that opens the list of its subcomponents, and of that page.
   ///
   /// In en, this message translates to:
-  /// **'Subcomponents ({count})'**
-  String componentDetailsSubcomponentsTitle(int count);
+  /// **'Subcomponents'**
+  String get detailsSubcomponentsTitle;
 
   /// Subtitle of the empty state of the subcomponents section.
   ///
@@ -4729,40 +4759,40 @@ abstract class AppLocalizations {
   /// **'Install a component on this component'**
   String get componentDetailsNoSubcomponentsSubtitle;
 
-  /// Section title of the setup table on the component details.
-  ///
-  /// In en, this message translates to:
-  /// **'Adjustment History'**
-  String get componentDetailsAdjustmentHistoryTitle;
-
   /// Info text of the adjustment history section on the component details.
   ///
   /// In en, this message translates to:
-  /// **'• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the charts below.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).'**
+  /// **'• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.'**
   String get componentDetailsAdjustmentHistoryInfo;
 
   /// Title of the empty state of the adjustment history when the component has no adjustments.
   ///
   /// In en, this message translates to:
-  /// **'No adjustments'**
+  /// **'No adjustments yet'**
   String get componentDetailsNoAdjustmentsTitle;
 
   /// Subtitle of the empty state of the adjustment history when the component has no adjustments.
   ///
   /// In en, this message translates to:
-  /// **'No adjustments are defined for this component'**
+  /// **'Add the settings you change, like rebound or pressure, to track them across setups.'**
   String get componentDetailsNoAdjustmentsSubtitle;
+
+  /// Subtitle of the empty state of the adjustment history when no setup records the component's adjustments.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a setup with this component\'s settings to see its history here.'**
+  String get componentDetailsNoSetupsSubtitle;
 
   /// Info text of the line chart section on the component details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.'**
+  /// **'• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.'**
   String get componentDetailsLineChartInfo;
 
   /// Info text of the activity histogram section on the component details.
   ///
   /// In en, this message translates to:
-  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
+  /// **'• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.'**
   String get componentDetailsHistogramInfo;
 
   /// Snackbar action that starts adding the missing item.
@@ -7201,10 +7231,10 @@ abstract class AppLocalizations {
   /// **'Session running'**
   String get setupFormSessionRunning;
 
-  /// Snackbar shown when a run is dated before the previous run.
+  /// Snackbar shown when a run of a test session is dated before the run or lock before it, or after the one after it.
   ///
   /// In en, this message translates to:
-  /// **'A run must be after the previous run of its test session.'**
+  /// **'A run must keep its place among the runs and locks of its test session.'**
   String get setupFormRunOrder;
 
   /// Snackbar shown when fetching the location failed because services are off.
@@ -7519,6 +7549,12 @@ abstract class AppLocalizations {
   /// **'Any value'**
   String get adjustmentChipAnyValue;
 
+  /// Heading above the value colour legend in a section's info tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Legend'**
+  String get legendTitle;
+
   /// Legend entry for a value recorded for the first time.
   ///
   /// In en, this message translates to:
@@ -7536,6 +7572,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dangling Value'**
   String get legendDanglingValue;
+
+  /// Explains the initial-value colour next to its legend entry in the analysis info sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'No prior value.'**
+  String get legendInitialValueHint;
+
+  /// Explains the changed-value colour next to its legend entry in the analysis info sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed from the previous setup.'**
+  String get legendChangedValueHint;
+
+  /// Explains the dangling-value colour next to its legend entry in the analysis info sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'The component was not installed, or the rider not linked, at the time of the setup.'**
+  String get legendDanglingValueHint;
 
   /// Header of the group of templates that were already added. {count} is their number.
   ///
@@ -9475,6 +9529,78 @@ abstract class AppLocalizations {
   /// **'Any'**
   String get filterAnyValue;
 
+  /// Section title of the weather and trail condition filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Weather'**
+  String get filterWeatherTitle;
+
+  /// Title of the temperature range filter.
+  ///
+  /// In en, this message translates to:
+  /// **'Temperature'**
+  String get filterTemperature;
+
+  /// Title of the filter for the day's precipitation.
+  ///
+  /// In en, this message translates to:
+  /// **'Precipitation'**
+  String get filterPrecipitation;
+
+  /// Filter chip text for the number of selected trail conditions.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Condition} other{{count} Conditions}}'**
+  String filterCountConditions(int count);
+
+  /// Filter chip text for the number of selected weather types (clear, rain, snow, ...).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 Weather type} other{{count} Weather types}}'**
+  String filterCountWeatherTypes(int count);
+
+  /// Weather type filter chip: clear or mainly clear sky.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get weatherTypeClear;
+
+  /// Weather type filter chip: partly cloudy or overcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudy'**
+  String get weatherTypeCloudy;
+
+  /// Weather type filter chip: fog.
+  ///
+  /// In en, this message translates to:
+  /// **'Fog'**
+  String get weatherTypeFog;
+
+  /// Weather type filter chip: drizzle, including freezing drizzle.
+  ///
+  /// In en, this message translates to:
+  /// **'Drizzle'**
+  String get weatherTypeDrizzle;
+
+  /// Weather type filter chip: rain and rain showers, including freezing rain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get weatherTypeRain;
+
+  /// Weather type filter chip: snow fall, snow grains and snow showers.
+  ///
+  /// In en, this message translates to:
+  /// **'Snow'**
+  String get weatherTypeSnow;
+
+  /// Weather type filter chip: thunderstorm, with or without hail.
+  ///
+  /// In en, this message translates to:
+  /// **'Thunderstorm'**
+  String get weatherTypeThunderstorm;
+
   /// Section title of the filter that shows or hides entry kinds.
   ///
   /// In en, this message translates to:
@@ -9534,108 +9660,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add a bike to filter this list by bike.'**
   String get filterNoBikesHint;
-
-  /// The front end of the bike in feedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Front'**
-  String get feedbackEndFront;
-
-  /// The rear end of the bike in feedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Rear'**
-  String get feedbackEndRear;
-
-  /// Feedback attribute grip, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Grip'**
-  String get feedbackAttributeGripQuality;
-
-  /// Feedback problem chip for too little grip.
-  ///
-  /// In en, this message translates to:
-  /// **'Low grip'**
-  String get feedbackAttributeGripProblem;
-
-  /// Explanation of the low grip problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Wheel slides or lets go'**
-  String get feedbackAttributeGripHint;
-
-  /// Feedback attribute comfort, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Comfort'**
-  String get feedbackAttributeComfortQuality;
-
-  /// Feedback problem chip for a harsh ride.
-  ///
-  /// In en, this message translates to:
-  /// **'Harsh'**
-  String get feedbackAttributeComfortProblem;
-
-  /// Explanation of the harsh problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Hits come through to hands or feet'**
-  String get feedbackAttributeComfortHint;
-
-  /// Feedback attribute support, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Support'**
-  String get feedbackAttributeSupportQuality;
-
-  /// Feedback problem chip for too little support.
-  ///
-  /// In en, this message translates to:
-  /// **'Sinks / dives'**
-  String get feedbackAttributeSupportProblem;
-
-  /// Explanation of the sinks / dives problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Sits low, dives under braking, wallows in berms'**
-  String get feedbackAttributeSupportHint;
-
-  /// Feedback attribute calm, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Calm'**
-  String get feedbackAttributeCalmQuality;
-
-  /// Feedback problem chip for an unsettled ride.
-  ///
-  /// In en, this message translates to:
-  /// **'Unsettled'**
-  String get feedbackAttributeCalmProblem;
-
-  /// Explanation of the unsettled problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Bouncy, kicks, doesn\'t settle after hits'**
-  String get feedbackAttributeCalmHint;
-
-  /// Feedback attribute bottoming, as a quality for goals and comparisons.
-  ///
-  /// In en, this message translates to:
-  /// **'Bottoming'**
-  String get feedbackAttributeBottomingQuality;
-
-  /// Feedback problem chip for bottoming out.
-  ///
-  /// In en, this message translates to:
-  /// **'Bottoms out'**
-  String get feedbackAttributeBottomingProblem;
-
-  /// Explanation of the bottoms out problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Hits the end of travel hard or often'**
-  String get feedbackAttributeBottomingHint;
 
   /// Comparison answer: clearly worse.
   ///
@@ -9697,17 +9721,17 @@ abstract class AppLocalizations {
   /// **'Better than {reference}'**
   String feedbackVerdictBetter(String reference);
 
-  /// Chip and summary that say no problem was felt.
-  ///
-  /// In en, this message translates to:
-  /// **'No issues'**
-  String get feedbackNoIssues;
-
   /// Helper text of the feedback notes field.
   ///
   /// In en, this message translates to:
   /// **'Not used for ranking or proposals.'**
   String get feedbackNotesHelper;
+
+  /// Hint inside the feedback notes field: examples of what stood out on the ride.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. harsh up front in rock gardens, rear washes out in wet turns'**
+  String get feedbackNotesHint;
 
   /// Stands in for the name of a setup that no longer exists, inside a sentence.
   ///
@@ -9720,24 +9744,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a face'**
   String get feedbackTapAFace;
-
-  /// Heading of the rider-defined problems in the feedback form.
-  ///
-  /// In en, this message translates to:
-  /// **'Other'**
-  String get feedbackIssueOther;
-
-  /// Chip that adds a rider-defined problem.
-  ///
-  /// In en, this message translates to:
-  /// **'Add issue'**
-  String get feedbackAddIssue;
-
-  /// Chip that opens the list of all rider-defined problems.
-  ///
-  /// In en, this message translates to:
-  /// **'All issues'**
-  String get feedbackAllIssues;
 
   /// Heading of the values that changed between the reference and the rated setup.
   ///
@@ -9865,6 +9871,12 @@ abstract class AppLocalizations {
   /// **'Now rating \'{name}\'.'**
   String feedbackFormNowRating(String name);
 
+  /// Snackbar when the time of a test session run's feedback is moved outside the run: the feedback stays on the run, so the time doesn't change. {name} is the run.
+  ///
+  /// In en, this message translates to:
+  /// **'This feedback rates \'{name}\', so pick a time while it was active.'**
+  String feedbackFormKeepsRun(String name);
+
   /// Snackbar when a changed date leaves the feedback without a setup.
   ///
   /// In en, this message translates to:
@@ -9937,41 +9949,11 @@ abstract class AppLocalizations {
   /// **'Compare with another run'**
   String get feedbackFormCompareAnother;
 
-  /// Heading above the follow-up rows for the open issues of the reference.
-  ///
-  /// In en, this message translates to:
-  /// **'Did its open issues change?'**
-  String get feedbackFormOpenIssuesChanged;
-
-  /// Heading above the follow-up rows for the goal of a test session.
-  ///
-  /// In en, this message translates to:
-  /// **'Did your goal improve?'**
-  String get feedbackFormGoalImproved;
-
-  /// Button that shows the follow-up rows of the other aspects.
-  ///
-  /// In en, this message translates to:
-  /// **'Something else changed'**
-  String get feedbackFormSomethingElse;
-
   /// Section title of the problem chips and title of the problems card.
   ///
   /// In en, this message translates to:
   /// **'Anything stand out?'**
   String get feedbackFormAnythingTitle;
-
-  /// Info text of the problems section.
-  ///
-  /// In en, this message translates to:
-  /// **'Optional. Flagged problems show on the setup as open issues until a later ride says otherwise.'**
-  String get feedbackFormAnythingInfo;
-
-  /// Section title of the notes, place and weather of the feedback form.
-  ///
-  /// In en, this message translates to:
-  /// **'Details'**
-  String get feedbackFormDetailsTitle;
 
   /// Title shown when the feedback of the details sheet no longer exists.
   ///
@@ -9996,12 +9978,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Strava ride not synced'**
   String get feedbackDetailsStravaNotSynced;
-
-  /// Shown on the problems card when the question was skipped.
-  ///
-  /// In en, this message translates to:
-  /// **'Not answered'**
-  String get feedbackDetailsNotAnswered;
 
   /// Stands in for the name of a setup that no longer exists, as a title.
   ///
@@ -10039,24 +10015,6 @@ abstract class AppLocalizations {
   /// **'Feedback restored from trash.'**
   String get feedbackRestoredFromTrash;
 
-  /// Title of the sheet with the rider-defined problems.
-  ///
-  /// In en, this message translates to:
-  /// **'Issues'**
-  String get customIssuesTitle;
-
-  /// Info line of the sheet with the rider-defined problems.
-  ///
-  /// In en, this message translates to:
-  /// **'Your own problems, beside the built-in ones. An issue disappears once no feedback uses it.'**
-  String get customIssuesInfo;
-
-  /// Validation error when adding a problem without a name.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a name'**
-  String get customIssueEnterName;
-
   /// Tooltip of the plus button that starts adding a tag.
   ///
   /// In en, this message translates to:
@@ -10068,12 +10026,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New tag'**
   String get addTagHint;
-
-  /// Hint of the inline field that adds a rider-defined problem.
-  ///
-  /// In en, this message translates to:
-  /// **'New issue'**
-  String get addIssueHint;
 
   /// Tooltip of the check button of the inline add field.
   ///
@@ -10098,12 +10050,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Copy of \'{name}\' ({date})'**
   String testSessionCopyLine(String name, String date);
-
-  /// Name of a session goal: the end of the bike and the quality, e.g. Front · Calm.
-  ///
-  /// In en, this message translates to:
-  /// **'{end} · {attribute}'**
-  String testSessionGoalLabel(String end, String attribute);
 
   /// Test session method that polls one adjustment at a time.
   ///
@@ -10195,6 +10141,24 @@ abstract class AppLocalizations {
   /// **'Record a setup first. The first run starts from the bike’s current setup.'**
   String get testSessionErrRecordSetup;
 
+  /// Badge on a bike in the start form of a test session: none of its components has an adjustment the session could tune, so the bike can't be picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No adjustments'**
+  String get testSessionBikeNoAdjustments;
+
+  /// Badge on a bike in the start form of a test session: it has no setup for the first run to copy, so it can't be picked.
+  ///
+  /// In en, this message translates to:
+  /// **'No setup'**
+  String get testSessionBikeNoSetup;
+
+  /// Tooltip of the disabled Compare method in the start form of a test session, and snackbar when starting it anyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare needs {count} setups of this bike that differ.'**
+  String testSessionCompareNeedsSetups(int count);
+
   /// Title of the sheet that picks the adjustments of a test session.
   ///
   /// In en, this message translates to:
@@ -10206,6 +10170,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This bike has no adjustments.'**
   String get testSessionNoAdjustments;
+
+  /// Shown in the adjustment picker of a Fine-tune or Explore session when the bike only has adjustments the method can't move, such as multi-select options. {free} is the name of the free method.
+  ///
+  /// In en, this message translates to:
+  /// **'None of this bike’s adjustments can be suggested. Pick “{free}” to set them by hand.'**
+  String testSessionNoSuggestedAdjustments(String free);
 
   /// Warning when many adjustments are picked.
   ///
@@ -10242,12 +10212,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'ADJUSTMENT NOT FOUND'**
   String get testSessionAdjustmentNotFoundCaps;
-
-  /// Shown when a session has no goal.
-  ///
-  /// In en, this message translates to:
-  /// **'No goal'**
-  String get testSessionNoGoal;
 
   /// Validation error of the adjustments of a session.
   ///
@@ -10339,18 +10303,6 @@ abstract class AppLocalizations {
   /// **'The adjustments you want to test, in the order to try them. Every other value stays as it is. Fewer is better: 1–3 tell you most.'**
   String get testSessionSectionAdjustmentsInfo;
 
-  /// Section title of the goal of a test session.
-  ///
-  /// In en, this message translates to:
-  /// **'Goal (optional)'**
-  String get testSessionSectionGoal;
-
-  /// Explanation under the goal section title.
-  ///
-  /// In en, this message translates to:
-  /// **'What should get better? Each run asks if it did.'**
-  String get testSessionGoalPrompt;
-
   /// Label of the name field of a test session.
   ///
   /// In en, this message translates to:
@@ -10369,11 +10321,17 @@ abstract class AppLocalizations {
   /// **'Ended'**
   String get testSessionEnded;
 
-  /// Hint below the adjustments title of a running session.
+  /// Hint below the adjustments title of a running session. {run} is the latest run, whose value a new lock holds.
   ///
   /// In en, this message translates to:
-  /// **'Tap an adjustment to lock it at its value in the latest run, so the next runs keep it and you can tell what made the difference.'**
-  String get testSessionLockInfo;
+  /// **'Tap an adjustment to lock it at its value in {run}, the latest run. The next runs keep it, so you can tell what made the difference.'**
+  String testSessionLockInfo(String run);
+
+  /// Hint below the adjustments title of a running Explore session while its pattern is still being ridden: the lock chips are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Every adjustment moves during the pattern, so they can be locked once it is ridden.'**
+  String get testSessionLockAfterPattern;
 
   /// Section title of the runs of a test session.
   ///
@@ -10386,12 +10344,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Run overview'**
   String get testSessionRunTableTitle;
-
-  /// Column of the run table: the problems flagged in the feedbacks on a run.
-  ///
-  /// In en, this message translates to:
-  /// **'Issues'**
-  String get testSessionRunTableIssues;
 
   /// Column of the run table: how the feedbacks on a run compare it with other setups, e.g. 'Better than Run 1'.
   ///
@@ -10420,8 +10372,50 @@ abstract class AppLocalizations {
   /// Tooltip of an unlocked adjustment chip.
   ///
   /// In en, this message translates to:
-  /// **'Tap to lock it at its value in the latest run.'**
-  String get testSessionLockTooltip;
+  /// **'Tap to lock it at its value in {run}.'**
+  String testSessionLockTooltip(String run);
+
+  /// Item between the runs of a test session: the rider locked an adjustment at a value.
+  ///
+  /// In en, this message translates to:
+  /// **'{adjustment} locked at {value}'**
+  String testSessionLockEventLocked(String adjustment, String value);
+
+  /// Item between the runs of a test session: the rider released the lock of an adjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'{adjustment} unlocked'**
+  String testSessionLockEventReleased(String adjustment);
+
+  /// Below the locks listed at the top of the form of a run being edited: these adjustments were locked while the run was ridden.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked while this run was ridden. A different value records that it was ridden differently.'**
+  String get testSessionRunLockedHint;
+
+  /// Title of the dialog after correcting a locked adjustment on the run the lock was taken from.
+  ///
+  /// In en, this message translates to:
+  /// **'Move the lock too?'**
+  String get testSessionLockCorrectTitle;
+
+  /// Body of the dialog after correcting a locked adjustment on the run the lock was taken from.
+  ///
+  /// In en, this message translates to:
+  /// **'{adjustment} was locked at {locked} after this run. Lock it at the corrected {corrected}?'**
+  String testSessionLockCorrectBody(String adjustment, String locked, String corrected);
+
+  /// Button keeping the lock at its value.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep {value}'**
+  String testSessionLockCorrectKeep(String value);
+
+  /// Button moving the lock to the corrected value.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock at {value}'**
+  String testSessionLockCorrectApply(String value);
 
   /// Shown when a test session has no run.
   ///
@@ -10459,11 +10453,35 @@ abstract class AppLocalizations {
   /// **'{name} is rated. Ready for the next run.'**
   String testSessionStepRated(String name);
 
+  /// Next step text of a running test session whose adjustments are all locked, once its latest run has feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is rated. With every adjustment locked, this is your setup: end the session, or unlock an adjustment to keep testing.'**
+  String testSessionStepSettled(String name);
+
+  /// Next step text of a running test session whose method found its result. {best} is the best run, or for Compare the best setup.
+  ///
+  /// In en, this message translates to:
+  /// **'{best} is the best.'**
+  String testSessionStepConverged(String best);
+
   /// Next step text when the latest run waits for feedback.
   ///
   /// In en, this message translates to:
   /// **'Ride {name}, then tell how it went.'**
   String testSessionStepRide(String name);
+
+  /// Ghost feedback item below the latest run of a test session while it waits for feedback.
+  ///
+  /// In en, this message translates to:
+  /// **'How did {name} ride?'**
+  String testSessionFeedbackPreviewTitle(String name);
+
+  /// Subtitle of the ghost feedback item: the run the feedback compares the latest run with.
+  ///
+  /// In en, this message translates to:
+  /// **'Better or worse than {reference}?'**
+  String testSessionFeedbackPreviewReference(String reference);
 
   /// Button that records the next run of a session.
   ///
@@ -10471,11 +10489,65 @@ abstract class AppLocalizations {
   /// **'Next run'**
   String get testSessionNextRun;
 
+  /// Home button while test sessions run on several bikes in view: picks one, then takes its next step.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue session'**
+  String get testSessionContinue;
+
+  /// Title of the sheet that picks one of the test sessions running on the bikes in view.
+  ///
+  /// In en, this message translates to:
+  /// **'Which session?'**
+  String get testSessionPickSession;
+
+  /// Tooltip of the home button that takes a test session's next step while several bikes are in view. {step} is the step, such as Next run; {bike} the bike the session runs on.
+  ///
+  /// In en, this message translates to:
+  /// **'{step} · {bike}'**
+  String testSessionStepOnBike(String step, String bike);
+
   /// Button that ends a test session.
   ///
   /// In en, this message translates to:
   /// **'End session'**
   String get testSessionEndSession;
+
+  /// Button of a test session whose method found its best run, with the bike on it: records one more run, starting from the best run, with a value the rider picks by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Try another value'**
+  String get testSessionTryAnotherValue;
+
+  /// Button of a Compare test session that found its best setup, with the bike on it: records one more run on a setup the rider picks.
+  ///
+  /// In en, this message translates to:
+  /// **'Ride another setup'**
+  String get testSessionRideAnotherSetup;
+
+  /// Title of the dialog after saving a run (tried by hand after the test session found its result) whose values equal the bike's current setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Same values again?'**
+  String get testSessionSameValuesTitle;
+
+  /// Body of the dialog after saving a run whose values equal the bike's current setup. {name} is that setup, usually the latest run.
+  ///
+  /// In en, this message translates to:
+  /// **'This run has the same values as {name}, the setup on your bike now. A run only tells something new when a value changes.'**
+  String testSessionSameValuesBody(String name);
+
+  /// Dialog button: reopens the run form to change its values instead of recording the same setup again.
+  ///
+  /// In en, this message translates to:
+  /// **'Change values'**
+  String get testSessionChangeValues;
+
+  /// Dialog button: records the run although its values equal the bike's current setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Record anyway'**
+  String get testSessionRecordAnyway;
 
   /// Label under the progress bar of a running test session: the exact number of runs the method still needs.
   ///
@@ -10519,6 +10591,12 @@ abstract class AppLocalizations {
   /// **'Done — end the session'**
   String get testSessionProgressDone;
 
+  /// Label under the full progress bar of a running test session whose adjustments are all locked: the rider settled on the setup, the method found no best run.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing left to tune — end the session'**
+  String get testSessionProgressSettled;
+
   /// Tooltip of the menu button of a test session.
   ///
   /// In en, this message translates to:
@@ -10546,14 +10624,20 @@ abstract class AppLocalizations {
   /// Snackbar when locking an adjustment that has no value.
   ///
   /// In en, this message translates to:
-  /// **'The latest run has no value to lock for this adjustment.'**
-  String get testSessionNoValueToLock;
+  /// **'{run} has no value to lock for this adjustment.'**
+  String testSessionNoValueToLock(String run);
 
   /// Snackbar after ending a test session.
   ///
   /// In en, this message translates to:
   /// **'Test session \'{name}\' ended.'**
   String testSessionEndedSnack(String name);
+
+  /// Button on the result of a test session and in the snackbar after ending it: records a copy of the best run (or Compare candidate) as a normal setup, dated now. Shown only when the bike's current setup differs from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply best setup'**
+  String get testSessionApplyBest;
 
   /// Menu option that lets an ended test session run again.
   ///
@@ -10584,6 +10668,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End the session first?'**
   String get testSessionEndFirstTitle;
+
+  /// Title of the dialog when leaving the form of a test session's first run: the session is only stored once that run is saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this test session?'**
+  String get testSessionDiscardTitle;
+
+  /// Body of the dialog when leaving the form of a test session's first run.
+  ///
+  /// In en, this message translates to:
+  /// **'The session starts once its first run is saved. Leaving now discards its method, adjustments and goal.'**
+  String get testSessionDiscardBody;
+
+  /// Button of the dialog that discards a test session whose first run isn't saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard session'**
+  String get testSessionDiscardConfirm;
 
   /// Body of the dialog shown when recording a setup during a running session.
   ///
@@ -12397,6 +12499,282 @@ abstract class AppLocalizations {
   /// **'Confirm Selection ({selected} / {total})'**
   String dataSelectConfirm(int selected, int total);
 
+  /// Hint above the disabled confirm button while no item is selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select at least one item'**
+  String get dataSelectEmptyHint;
+
+  /// Warning above the item list: how many selected items reference an item that isn't selected (and, on import, isn't on this device).
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 selected item needs items that aren\'t selected} other{{count} selected items need items that aren\'t selected}}'**
+  String dataSelectIssueBanner(int count);
+
+  /// Banner action that selects every referenced item that isn't selected.
+  ///
+  /// In en, this message translates to:
+  /// **'Select missing'**
+  String get dataSelectSelectMissing;
+
+  /// Banner action that expands the groups with the affected items.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get dataSelectShowIssues;
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Rider \'{name}\' not selected'**
+  String dataSelectMissingPerson(String name);
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Bike \'{name}\' not selected'**
+  String dataSelectMissingBike(String name);
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Component \'{name}\' not selected'**
+  String dataSelectMissingComponent(String name);
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Setup \'{name}\' not selected'**
+  String dataSelectMissingSetup(String name);
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Task \'{name}\' not selected'**
+  String dataSelectMissingTaskRule(String name);
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Task entry \'{name}\' not selected'**
+  String dataSelectMissingTaskEntry(String name);
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback \'{name}\' not selected'**
+  String dataSelectMissingFeedback(String name);
+
+  /// Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).
+  ///
+  /// In en, this message translates to:
+  /// **'Test session \'{name}\' not selected'**
+  String dataSelectMissingTestSession(String name);
+
+  /// Import summary step: shown while the data on this device is read for the comparison.
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing with the data on this device…'**
+  String get importSummaryLoading;
+
+  /// Import summary step: the data on this device could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the data on this device: {error}'**
+  String importSummaryLoadError(String error);
+
+  /// Import summary step: column header for the item in the imported file or backup.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, backup{Backup} other{File}}'**
+  String importSummarySource(String source);
+
+  /// Import summary step: column header for the item on this device before the import.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get importSummaryDevice;
+
+  /// Import summary step, group subtitle: items the import adds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new} other{{count} new}}'**
+  String importSummaryAdded(int count);
+
+  /// Import summary step, group subtitle: device items the import will overwrite with the file version.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 to overwrite} other{{count} to overwrite}}'**
+  String importSummaryUpdated(int count);
+
+  /// Import summary step, group subtitle: items the import leaves as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 unchanged} other{{count} unchanged}}'**
+  String importSummaryUnchanged(int count);
+
+  /// Import summary step, group subtitle: device items the import will move to the trash.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 to trash} other{{count} to trash}}'**
+  String importSummaryTrashed(int count);
+
+  /// Import summary step: the import changes nothing on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this device changes'**
+  String get importSummaryEmpty;
+
+  /// Import summary step: button that runs the import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get importSummaryConfirm;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Riders'**
+  String get importSummaryRiders;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Bikes'**
+  String get importSummaryBikes;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Components'**
+  String get importSummaryComponents;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Setups'**
+  String get importSummarySetups;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get importSummaryTasks;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Task Entries'**
+  String get importSummaryTaskEntries;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback'**
+  String get importSummaryFeedback;
+
+  /// Import summary step: title of one item type group.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Sessions'**
+  String get importSummaryTestSessions;
+
+  /// Title of the import step that picks overwrite, merge or replace.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Import Method'**
+  String get importMethodTitle;
+
+  /// Title of the import step that shows what the import changes before it runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Import Summary'**
+  String get importSummaryTitle;
+
+  /// Import summary step: one line under the chosen method.
+  ///
+  /// In en, this message translates to:
+  /// **'Check what changes on this device before you import.'**
+  String get importSummaryIntro;
+
+  /// Import summary badge on the file card: the import adds this item.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get importSummaryBadgeNew;
+
+  /// Import summary badge on the file card: the import brings back an item that is in the trash on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be restored'**
+  String get importSummaryBadgeRestored;
+
+  /// Import summary badge on the device card: the file version replaces it.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be overwritten'**
+  String get importSummaryBadgeOverwritten;
+
+  /// Import summary badge on the file card: the item is the same on this device, nothing changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Identical'**
+  String get importSummaryBadgeIdentical;
+
+  /// Import summary badge on the file card: Merge keeps the newer version on this device and skips the file version.
+  ///
+  /// In en, this message translates to:
+  /// **'Older, will be skipped'**
+  String get importSummaryBadgeOlder;
+
+  /// Import summary badge on the device card: the import moves this item to the trash.
+  ///
+  /// In en, this message translates to:
+  /// **'Will be moved to trash'**
+  String get importSummaryBadgeTrashed;
+
+  /// Import summary placeholder in the device column: the item does not exist on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Not on this device'**
+  String get importSummaryNotOnDevice;
+
+  /// Import summary placeholder in the file or backup column: the file or backup does not contain the item.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, backup{Not in the backup} other{Not in the file}}'**
+  String importSummaryNotInSource(String source);
+
+  /// Import summary placeholder in the file or backup column: the file or backup marks the item as deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, backup{Deleted in the backup} other{Deleted in the file}}'**
+  String importSummaryDeletedInSource(String source);
+
+  /// Import summary badge on the device card: the item is in the trash on this device (the import will restore it).
+  ///
+  /// In en, this message translates to:
+  /// **'In the trash'**
+  String get importSummaryInTrash;
+
+  /// Import summary step: what Merge does, under the method name.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, backup{For each item, the version edited last wins, whether it\'s in the backup or on this device.} other{For each item, the version edited last wins, whether it\'s in the file or on this device.}}'**
+  String importSummaryExplainMerge(String source);
+
+  /// Import summary step: what Overwrite does, under the method name.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, backup{Items from the backup replace the same items on this device. Everything else on this device stays.} other{Items from the file replace the same items on this device. Everything else on this device stays.}}'**
+  String importSummaryExplainOverwrite(String source);
+
+  /// Import summary step: what Replace does, under the method name.
+  ///
+  /// In en, this message translates to:
+  /// **'{source, select, backup{Items from the backup replace the same items on this device. Everything else on this device moves to the trash.} other{Items from the file replace the same items on this device. Everything else on this device moves to the trash.}}'**
+  String importSummaryExplainReplace(String source);
+
   /// Note next to the Strava gear title with how many gear items are linked to a bike.
   ///
   /// In en, this message translates to:
@@ -12606,12 +12984,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Outcome'**
   String get exportColOutcome;
-
-  /// Spreadsheet export: column header for the flagged problems of a feedback.
-  ///
-  /// In en, this message translates to:
-  /// **'Issues'**
-  String get exportColIssues;
 
   /// Spreadsheet and text export: what a task is linked to. {name} is the component name.
   ///
@@ -12922,7 +13294,7 @@ abstract class AppLocalizations {
   /// Empty state subtitle of a chart when no setup row is selected.
   ///
   /// In en, this message translates to:
-  /// **'Select setups in the table above to visualize the chart'**
+  /// **'Select setups in the table below to visualize the chart'**
   String get chartNoSetupsSelectedSubtitle;
 
   /// Empty state title of a chart when the chosen columns hold no numbers.
@@ -14508,6 +14880,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Every adjustment is locked.'**
   String get suggestionAllLocked;
+
+  /// Why a test session strategy has nothing to propose: the unlocked adjustments are of a kind it can't move, such as multi-select options.
+  ///
+  /// In en, this message translates to:
+  /// **'The method can\'t suggest values for the adjustments that aren\'t locked. Set them by hand.'**
+  String get suggestionNoneMovable;
 
   /// Problem with the data of a test session.
   ///
@@ -16176,6 +16554,264 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your 500 MB of cloud storage is full. New files stay on this device only.'**
   String get accountSyncStorageFull;
+
+  /// Title of the one-time offer to move the Google Drive data into cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to cloud sync'**
+  String get driveMoveOfferTitle;
+
+  /// Text of the offer to move the Google Drive data into cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync now keeps your data on all your devices. Bring in the latest copy from Google Drive once, then Google Drive sync turns off. Nothing is deleted from Google Drive.'**
+  String get driveMoveOfferBody;
+
+  /// Button that starts the move from Google Drive into cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Move now'**
+  String get driveMoveStart;
+
+  /// Button that closes a Google Drive notice without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get driveNotNow;
+
+  /// Shown while the Google Drive data is read and merged into this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving your Google Drive data…'**
+  String get driveMoveRunning;
+
+  /// Title shown when the Google Drive data was moved into cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to cloud sync'**
+  String get driveMoveDoneTitle;
+
+  /// Text shown when the Google Drive data was moved into cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google Drive data is on this device and syncs with your account. Google Drive sync is off.'**
+  String get driveMoveDoneBody;
+
+  /// Title shown when Google Drive had no data to move.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to move'**
+  String get driveMoveNothingTitle;
+
+  /// Text shown when Google Drive had no data to move. Google Drive sync was turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive has no data from this app. Google Drive sync is off, and cloud sync keeps your data from now on.'**
+  String get driveMoveNothingBody;
+
+  /// Title shown when the Google sign-in for the move failed or was canceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t sign in to Google'**
+  String get driveMoveSignInFailedTitle;
+
+  /// Text shown when the Google sign-in for the move failed or was canceled.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to Google to bring in your Drive data. Nothing has changed yet.'**
+  String get driveMoveSignInFailedBody;
+
+  /// Title shown when Google Drive could not be reached for the move.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get driveMoveOfflineTitle;
+
+  /// Text shown when Google Drive could not be reached for the move.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect to the internet and try again. Nothing has changed yet.'**
+  String get driveMoveOfflineBody;
+
+  /// Title shown when the move from Google Drive failed for another reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving didn\'t work'**
+  String get driveMoveFailedTitle;
+
+  /// Text shown when the move from Google Drive failed for another reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive sync stays on. Try again later.'**
+  String get driveMoveFailedBody;
+
+  /// Button that tries the move from Google Drive again.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get driveMoveRetry;
+
+  /// Subtitle of the Google Drive sheet entry that opens the move into cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your Google Drive data into cloud sync once'**
+  String get driveMoveTileSubtitle;
+
+  /// Title of the notice for Google Drive users without a subscription: a later update removes Google Drive sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Google Drive sync is ending'**
+  String get driveEndingTitle;
+
+  /// Text of the notice for Google Drive users without a subscription.
+  ///
+  /// In en, this message translates to:
+  /// **'A coming update removes Google Drive sync. Your data stays on this device. To keep a copy elsewhere, save a backup file, or subscribe to get cloud sync across your devices.'**
+  String get driveEndingBody;
+
+  /// Button that saves all data as a backup file the user picks a place for.
+  ///
+  /// In en, this message translates to:
+  /// **'Save backup file'**
+  String get driveEndingSaveFile;
+
+  /// Button that opens the subscription offer, which includes cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Get cloud sync'**
+  String get driveEndingGetCloudSync;
+
+  /// Subtitle of the Google Drive sheet entry that opens the notice that Google Drive sync is ending.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a backup file or switch to cloud sync'**
+  String get driveEndingTileSubtitle;
+
+  /// Text of the notice that Google Drive sync is ending, for subscribers who haven't turned on cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'A coming update removes Google Drive sync. Your data stays on this device. To keep a copy elsewhere, save a backup file, or turn on cloud sync, which your subscription includes.'**
+  String get driveEndingBodySync;
+
+  /// Button in the notice that Google Drive sync is ending: turns on cloud sync for a subscriber.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on cloud sync'**
+  String get driveEndingTurnOnSync;
+
+  /// Shown after cloud sync was turned on from the notice that Google Drive sync is ending.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync is on.'**
+  String get driveEndingSyncTurnedOn;
+
+  /// Text of the notice that Google Drive sync is ending, for subscribers with cloud sync on but no account on this device yet (it comes with the Strava connection).
+  ///
+  /// In en, this message translates to:
+  /// **'A coming update removes Google Drive sync. Your data stays on this device. To keep a copy elsewhere, save a backup file, or connect Strava to start cloud sync, which your subscription includes.'**
+  String get driveEndingBodyConnect;
+
+  /// Button in the notice that Google Drive sync is ending: opens the Strava sheet to connect Strava, which starts cloud sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect Strava'**
+  String get driveEndingConnectStrava;
+
+  /// Title of the account page row showing how much of the cloud storage quota is used.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud storage'**
+  String get accountStorageTitle;
+
+  /// Cloud storage in use and the quota, both in megabytes, already formatted (e.g. 123, 0.4, 500).
+  ///
+  /// In en, this message translates to:
+  /// **'{used} MB of {total} MB used'**
+  String accountStorageUsed(String used, String total);
+
+  /// Shown when the cloud storage use could not be read. Tapping the row reads it again.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your storage use. Tap to try again.'**
+  String get accountStorageLoadFailed;
+
+  /// Title of the analysis page (setup table and charts) of a bike or component, and of the tile on its details page that opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'Analysis'**
+  String get analysisTitle;
+
+  /// Title of the info sheet on the analysis page that explains its charts and setup table.
+  ///
+  /// In en, this message translates to:
+  /// **'How to read the analysis'**
+  String get analysisInfoTitle;
+
+  /// Heading of the setup table part of the analysis info sheet on the bike analysis page.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup History Table'**
+  String get analysisInfoSetupTableTitle;
+
+  /// Heading of the setup table part of the analysis info sheet on the component analysis page.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjustment History Table'**
+  String get analysisInfoAdjustmentTableTitle;
+
+  /// Subtitle of the Analysis tile on the bike and component details pages. {count} is the number of setups.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 setup} other{{count} setups}}'**
+  String analysisSetupsCount(int count);
+
+  /// Short segment label on the analysis page that shows the line chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Line'**
+  String get chartSegmentLine;
+
+  /// Short segment label on the analysis page that shows the radial chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Radial'**
+  String get chartSegmentRadial;
+
+  /// Short segment label on the analysis page that shows the activity histogram.
+  ///
+  /// In en, this message translates to:
+  /// **'Histogram'**
+  String get chartSegmentHistogram;
+
+  /// Chip on the analysis page that selects the newest {count} setups (by date) for the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {count}'**
+  String setupQuickPickLast(int count);
+
+  /// Chip on the analysis page that selects every setup in the filter for the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get setupQuickPickAll;
+
+  /// Chip on the analysis page that selects the bookmarked setups for the chart.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get setupQuickPickBookmarked;
+
+  /// Chip on the analysis page shown while the chart setups were ticked by hand in the table.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get setupQuickPickCustom;
+
+  /// Quick-pick chip on the analysis page while no setup is selected for the chart; a tap selects the last 3 again.
+  ///
+  /// In en, this message translates to:
+  /// **'None selected'**
+  String get setupQuickPickNone;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

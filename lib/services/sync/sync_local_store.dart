@@ -63,7 +63,6 @@ class SyncLocalStore {
       case final RideFeedback feedback:
         await db.feedbackDao.upsertFeedbackWithChildren(
           feedback: feedback.toCompanion(),
-          observations: feedback.observationCompanions(),
           comparisons: feedback.comparisonCompanions(),
         );
       case final TestSession session:

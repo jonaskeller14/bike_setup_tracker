@@ -8,6 +8,7 @@ import 'package:geocoding/geocoding.dart' as geo;
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../l10n/adjustment_value_text.dart';
 import '../../l10n/entity_names.dart';
 import '../../l10n/enum_labels.dart';
 import '../../l10n/l10n.dart';
@@ -183,15 +184,15 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
   /// the values (and the riding weight) as they are entered.
   final ValueNotifier<int> _adjustmentValuesRevision = ValueNotifier(0);
 
-  /// Bumped when the setup guide writes values, so the bike tab's fields
-  /// re-read them.
-  int _appliedGuideRevision = 0;
+  /// Bumped when values are written from outside the bike tab's fields (the
+  /// setup guide, a reset to the previous values), so they re-read them.
+  int _bikeValuesRevision = 0;
 
   final Map<String, ({AdjustmentValue applied, AdjustmentValue? previous})> _guideUndo = {};
 
-  /// Bumped when the setup guide card writes the riding weight, so the rider
-  /// tab's fields re-read it.
-  int _guideWeightRevision = 0;
+  /// Bumped when values are written from outside the rider tab's fields (the
+  /// setup guide card's riding weight, a reset), so they re-read them.
+  int _personValuesRevision = 0;
 
   /// A riding weight in kg entered on the setup guide card where the rider has
   /// no riding-weight attribute; only used for the recommendations.
@@ -302,22 +303,33 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     return person?.adjustments.any((a) => visible.contains(a.id)) ?? false;
   }
 
-  /// What a next run must be recorded after: the session's last run, or its
-  /// start; null outside a next run and for the first run, which sets the start.
-  DateTime? get _runAfterUtc {
-    final session = widget.session;
-    if (widget.mode != SetupPageMode.nextRun || session == null || _isFirstRun) return null;
-    final previous = context.read<AppRepository>().setupsInSession(session.id).lastOrNull?.datetime;
-    return previous != null && previous.isAfter(session.startedAtUTC) ? previous : session.startedAtUTC;
+  /// The span a run must be recorded in, so the runs and lock events of its
+  /// session keep their order (see [TestSessionService.runWindow]); null
+  /// outside a session and for the first run, which sets the start.
+  ({DateTime after, DateTime? before})? get _runWindow {
+    final appRepository = context.read<AppRepository>();
+    final session = switch (widget.mode) {
+      SetupPageMode.nextRun => widget.session,
+      SetupPageMode.edit => appRepository.testSessions[widget.setup?.testSessionId],
+      SetupPageMode.add || SetupPageMode.restore => null,
+    };
+    if (session == null || _isFirstRun) return null;
+    return TestSessionService.runWindow(
+      session,
+      runs: appRepository.setupsInSession(session.id),
+      runId: widget.mode == SetupPageMode.edit ? widget.setup?.id : null,
+    );
   }
 
-  bool _isBeforeRunStart(DateTime dateTimeUtc) {
-    final after = _runAfterUtc;
-    return after != null && !dateTimeUtc.isAfter(after);
+  bool _isOutsideRunWindow(DateTime dateTimeUtc) {
+    final window = _runWindow;
+    if (window == null) return false;
+    final before = window.before;
+    return !dateTimeUtc.isAfter(window.after) || (before != null && !dateTimeUtc.isBefore(before));
   }
 
-  void _showRunStartError() {
-    ScaffoldMessenger.of(context).showSnackBar(
+  void _showRunOrderError() {
+    ScaffoldMessenger.of(context).showAppSnackBar(
       AppSnackBar.error(context, context.l10n.setupFormRunOrder),
     );
   }
@@ -522,7 +534,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
         LocationStatus.timeout => context.l10n.setupFormLocationTimeout,
         _ => context.l10n.setupFormLocationError,
       };
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         AppSnackBar.error(context, message, duration: const Duration(seconds: 2)),
       );
       return false;
@@ -536,7 +548,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
 
   Future<void> updateAddress() async {
     if (_currentLocation.value == null) {
-      ScaffoldMessenger.of(context).showSnackBar(AppSnackBar.error(context, context.l10n.setupFormAddressNeedsLocation));
+      ScaffoldMessenger.of(context).showAppSnackBar(AppSnackBar.error(context, context.l10n.setupFormAddressNeedsLocation));
       
       return;
     }
@@ -548,7 +560,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
 
     if (!mounted) return;
     if (newAddress == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         AppSnackBar.error(context, context.l10n.setupFormAddressError, duration: const Duration(seconds: 2)),
       );
       return;
@@ -670,7 +682,13 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     );
     if (!result || !mounted) return;
 
-    setState(_setAdjustmentValuesFromPreviousAndInitialAdjustmentValues);
+    setState(() {
+      _setAdjustmentValuesFromPreviousAndInitialAdjustmentValues();
+      // An undo would bring back a value from before the reset.
+      _guideUndo.clear();
+      _bikeValuesRevision++;
+      _personValuesRevision++;
+    });
     _changeListener();
   }
 
@@ -688,8 +706,11 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
         year: pickedDate.year,
       ).isAfter(DateTime.now()),
       initialDate: _selectedDateTimeLocal,
-      firstDate: _runAfterUtc?.toLocal() ?? DateTime(2000),
-      lastDate: DateTime.now(),
+      firstDate: _runWindow?.after.toLocal() ?? DateTime(2000),
+      lastDate: switch (_runWindow?.before?.toLocal()) {
+        final before? when before.isBefore(DateTime.now()) => before,
+        _ => DateTime.now(),
+      },
     );
     if (!mounted || pickedDate == null) return;
 
@@ -699,8 +720,8 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       year: pickedDate.year,
     );
     if (newDateTimeLocal == _selectedDateTimeLocal) return;
-    if (_isBeforeRunStart(newDateTimeLocal.toUtc())) {
-      _showRunStartError();
+    if (_isOutsideRunWindow(newDateTimeLocal.toUtc())) {
+      _showRunOrderError();
       return;
     }
 
@@ -736,11 +757,11 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     final DateTime newDateTimeLocal = _selectedDateTimeLocal.copyWith(hour: pickedTime.hour, minute: pickedTime.minute);
     if (newDateTimeLocal == _selectedDateTimeLocal) return;
     if (newDateTimeLocal.isAfter(DateTime.now())) {
-      ScaffoldMessenger.of(context).showSnackBar(AppSnackBar.error(context, context.l10n.setupFormDateTimeInFuture));
+      ScaffoldMessenger.of(context).showAppSnackBar(AppSnackBar.error(context, context.l10n.setupFormDateTimeInFuture));
       return;
     }
-    if (_isBeforeRunStart(newDateTimeLocal.toUtc())) {
-      _showRunStartError();
+    if (_isOutsideRunWindow(newDateTimeLocal.toUtc())) {
+      _showRunOrderError();
       return;
     }
 
@@ -778,7 +799,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
 
   Future<void> updateWeather() async {
     if (_currentLocation.value == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         AppSnackBar.error(context, context.l10n.setupFormWeatherNeedsLocation, duration: const Duration(seconds: 2)),
       );
       return;
@@ -793,7 +814,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     if (!mounted) return;
     if (currentWeather == null) {
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         AppSnackBar.error(context, context.l10n.setupFormWeatherError, duration: const Duration(seconds: 2)),
       );
       return;
@@ -884,8 +905,8 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       _revealFirstInvalidField();
       return;
     }
-    if (_isBeforeRunStart(_selectedDateTimeUtc)) {
-      _showRunStartError();
+    if (_isOutsideRunWindow(_selectedDateTimeUtc)) {
+      _showRunOrderError();
       return;
     }
     final nameText = _nameController.text.trim();
@@ -989,8 +1010,17 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
 
   void _handlePopInvoked(bool didPop, dynamic result) async {
     if (didPop) return;
-    if (!_formHasChanges) return;
-    final shouldDiscard = await showDiscardChangesDialog(context);
+    // Run 1 starts as an unchanged copy, but leaving it drops the whole session.
+    final shouldDiscard = _isFirstRun
+        ? await showConfirmationDialog(
+            context,
+            title: context.l10n.testSessionDiscardTitle,
+            content: context.l10n.testSessionDiscardBody,
+            trueText: context.l10n.testSessionDiscardConfirm,
+            falseText: context.l10n.cancel,
+            isDestructive: true,
+          )
+        : _formHasChanges && await showDiscardChangesDialog(context);
     if (!mounted) return;
     if (!shouldDiscard) return;
     Navigator.of(context).pop(null);
@@ -1481,6 +1511,53 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     );
   }
 
+  /// While a run is edited, the locks that held when it was ridden. They stay
+  /// editable: a different value records what was really ridden.
+  Widget? _runLocksNote(List<Component> bikeComponents) {
+    final session = _runSession;
+    final run = widget.setup;
+    if (widget.mode != SetupPageMode.edit || session == null || run == null) return null;
+    final locks = TestSessionService.locksDuring(session, run);
+    if (locks.isEmpty) return null;
+
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final color = theme.colorScheme.onSurfaceVariant;
+    final style = theme.textTheme.bodySmall?.copyWith(color: color);
+    final adjustments = {
+      for (final component in bikeComponents)
+        for (final adjustment in component.adjustments) adjustment.id: adjustment,
+    };
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 4,
+        children: [
+          for (final MapEntry(key: id, value: value) in locks.entries)
+            Row(
+              spacing: 8,
+              children: [
+                Icon(Icons.lock, size: 16, color: color),
+                Expanded(
+                  child: Text(
+                    l10n.testSessionLockEventLocked(
+                      adjustments[id]?.name ?? l10n.testSessionAdjustmentNotFoundCaps,
+                      '${value.displayText(l10n)}${adjustments[id]?.unitSuffix() ?? ''}',
+                    ),
+                    style: style,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          Text(l10n.testSessionRunLockedHint, style: style),
+        ],
+      ),
+    );
+  }
+
   Widget? _setupGuide(List<Component> bikeComponents) {
     final appSettings = context.read<AppSettings>();
     if (!appSettings.enableSetupGuides) return null;
@@ -1570,7 +1647,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
         unit: unit,
         hint: context.l10n.setupFormGuideWeightSaved(rider.name),
         onChanged: (weight) {
-          setState(() => _guideWeightRevision++);
+          setState(() => _personValuesRevision++);
           if (weight == null) {
             _removeFromPersonAdjustmentValues(adjustment: attribute);
           } else {
@@ -1603,13 +1680,13 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     if (!mounted) return;
     final weight = _guideFallbackWeight;
     _guideFallbackWeight = null;
-    setState(() => _guideWeightRevision++);
+    setState(() => _personValuesRevision++);
     if (weight == null) {
       _adjustmentValuesRevision.value++;
     } else {
       _onPersonAdjustmentValueChanged(adjustment: adjustment, newValue: NumericalValue(weight));
     }
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context).showAppSnackBar(
       AppSnackBar.success(context, context.l10n.setupFormGuideWeightAdded(person.name)),
     );
   }
@@ -1676,7 +1753,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
   /// Sets or, for a null value, clears the values and makes the bike tab's
   /// fields read them again.
   void _setBikeAdjustmentValues(Map<Adjustment, AdjustmentValue?> values) {
-    setState(() => _appliedGuideRevision++);
+    setState(() => _bikeValuesRevision++);
     for (final MapEntry(key: adjustment, value: value) in values.entries) {
       if (value == null) {
         _removeFromBikeAdjustmentValues(adjustment: adjustment);
@@ -1689,20 +1766,18 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
   /// Replaces any earlier one, so tapping several rows leaves only the latest
   /// undo instead of a queue.
   void _showGuideAppliedSnackBar(String message, {required VoidCallback onUndo}) {
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        AppSnackBar.success(
-          context,
-          message,
-          action: AppSnackBarAction(
-            label: context.l10n.undo,
-            onPressed: () {
-              if (mounted) onUndo();
-            },
-          ),
+    ScaffoldMessenger.of(context).showAppSnackBar(
+      AppSnackBar.success(
+        context,
+        message,
+        action: AppSnackBarAction(
+          label: context.l10n.undo,
+          onPressed: () {
+            if (mounted) onUndo();
+          },
         ),
-      );
+      ),
+    );
   }
 
   Widget _bikeTab(AppRepository appRepository, List<Component> bikeComponents) {
@@ -1714,13 +1789,15 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
             for (final component in bikeComponents)
               if (component.adjustments.any((a) => visible.contains(a.id))) _onlyVisible(component, visible),
           ];
-    final headers = inSession ? const <Widget>[] : [?_setupGuide(bikeComponents), ?_pressureCheck(bikeComponents)];
+    final headers = inSession
+        ? [?_runLocksNote(bikeComponents)]
+        : [?_setupGuide(bikeComponents), ?_pressureCheck(bikeComponents)];
     final tab = SetupBikeTab(
       bike: _bike,
       header: headers.length > 1
           ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: headers)
           : headers.firstOrNull,
-      valuesRevision: _appliedGuideRevision,
+      valuesRevision: _bikeValuesRevision,
       bikeComponents: shownComponents,
       readOnlyIds: {
         for (final component in shownComponents)
@@ -1766,7 +1843,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
       readOnlyIds: {...?person?.adjustments.map((a) => a.id).where(_isReadOnly)},
       personAdjustmentValues: _personAdjustmentValues,
       previousPersonAdjustmentValues: _previousPersonAdjustmentValues,
-      valuesRevision: _guideWeightRevision,
+      valuesRevision: _personValuesRevision,
       initialPersonAdjustmentValues: _initialPersonAdjustmentValues,
       danglingPersonAdjustmentValues: _danglingPersonAdjustmentValues,
       onAdjustmentValueChanged: _onPersonAdjustmentValueChanged,
@@ -1793,7 +1870,7 @@ class _SetupPageState extends State<SetupPage> with SingleTickerProviderStateMix
     ).toList();
 
     return PopScope(
-      canPop: !_formHasChanges,
+      canPop: !_formHasChanges && !_isFirstRun,
       onPopInvokedWithResult: _handlePopInvoked,
       child: Scaffold(
         appBar: AppBar(

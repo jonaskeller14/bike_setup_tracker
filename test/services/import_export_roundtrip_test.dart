@@ -278,7 +278,7 @@ void main() {
       });
     });
 
-    test('preserves feedback with its observations and comparisons', () async {
+    test('imports feedback from before #120 with only its overall comparisons', () async {
       final export = await importThenExport(sampleData());
 
       final feedback = findById(export, 'feedbacks', 'fb1');
@@ -286,20 +286,10 @@ void main() {
       expect(feedback['setupId'], 's1');
       expect(feedback['stravaActivityId'], 123456);
       expect(feedback['notes'], 'Front felt harsh');
-      expect(
-        (feedback['observations'] as List).map(jsonEncode).toSet(),
-        {
-          jsonEncode({'key': 'issue.front.comfort', 'value': 1.0, 'textValue': null}),
-          jsonEncode({'key': 'custom:lap', 'value': 95.0, 'textValue': '0:01:35.000000'}),
-        },
-      );
-      expect(
-        (feedback['comparisons'] as List).map(jsonEncode).toSet(),
-        {
-          jsonEncode({'referenceSetupId': 's0', 'aspect': 'overall', 'outcome': 2}),
-          jsonEncode({'referenceSetupId': 's0', 'aspect': 'front.comfort', 'outcome': -1}),
-        },
-      );
+      expect(feedback.containsKey('observations'), isFalse);
+      expect(feedback['comparisons'], [
+        {'referenceSetupId': 's0', 'outcome': 2},
+      ]);
     });
 
     test('preserves test sessions, decoding locks and proposals by type', () async {
@@ -308,8 +298,11 @@ void main() {
       final session = findById(export, 'testSessions', 'ts1');
       expect(session['method'], {'type': 'patternSearch'});
       expect(session['adjustmentIds'], ['num', 'stp']);
-      expect(session['goal'], ['front.comfort']);
-      expect(session['locks'], {'bln': true});
+      expect(session.containsKey('goal'), isFalse);
+      // A backup from before lock events keeps its lock, held from the start.
+      expect(session['lockEvents'], [
+        {'adjustmentId': 'bln', 'value': true, 'atUTC': session['startedAtUTC'], 'atLocal': session['startedAtLocal']},
+      ]);
       expect(session['endedAtUTC'], isNull);
       expect(session['proposals'], {
         's1': {'num': 90.0, 'stp': 6},

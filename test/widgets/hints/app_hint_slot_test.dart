@@ -51,6 +51,8 @@ void main() {
         personAdjustmentValues: const {},
       ),
     ]);
+    // Let the streams deliver these rows before the hints read them.
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     service = AppHintService(appRepository: repository, appSettings: settings);
     await service.load();

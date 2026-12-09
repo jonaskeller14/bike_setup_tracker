@@ -8,8 +8,6 @@ mixin _$FeedbackDaoMixin on DatabaseAccessor<AppDatabase> {
   $PersonsTable get persons => attachedDatabase.persons;
   $SetupsTable get setups => attachedDatabase.setups;
   $FeedbacksTable get feedbacks => attachedDatabase.feedbacks;
-  $FeedbackObservationsTable get feedbackObservations =>
-      attachedDatabase.feedbackObservations;
   $FeedbackComparisonsTable get feedbackComparisons =>
       attachedDatabase.feedbackComparisons;
   $TestSessionsTable get testSessions => attachedDatabase.testSessions;
@@ -27,11 +25,6 @@ class FeedbackDaoManager {
       $$SetupsTableTableManager(_db.attachedDatabase, _db.setups);
   $$FeedbacksTableTableManager get feedbacks =>
       $$FeedbacksTableTableManager(_db.attachedDatabase, _db.feedbacks);
-  $$FeedbackObservationsTableTableManager get feedbackObservations =>
-      $$FeedbackObservationsTableTableManager(
-        _db.attachedDatabase,
-        _db.feedbackObservations,
-      );
   $$FeedbackComparisonsTableTableManager get feedbackComparisons =>
       $$FeedbackComparisonsTableTableManager(
         _db.attachedDatabase,

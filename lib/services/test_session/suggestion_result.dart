@@ -10,6 +10,7 @@ enum SuggestionNoteKind {
   noValue,
   outOfRange,
   allLocked,
+  noneMovable,
   notCompare,
   setupRemoved,
   patternStep,

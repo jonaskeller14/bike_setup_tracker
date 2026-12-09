@@ -37,6 +37,14 @@ void main() {
   // structural undo — their steps rewrite/recreate the affected tables
   // regardless of the starting column shape.
   Future<void> reshapeToVersion(AppDatabase db, int version) async {
+    if (version >= 26 && version < 30) {
+      // v30 dropped the feedback observations, the comparison aspect and the
+      // session goal; the v26 tables had them.
+      await db.customStatement(_v29FeedbackObservations);
+      await db.customStatement('DROP TABLE feedback_comparisons');
+      await db.customStatement(_v29FeedbackComparisons);
+      await db.customStatement("ALTER TABLE test_sessions ADD COLUMN goal TEXT NOT NULL DEFAULT '[]'");
+    }
     if (version < 29) {
       // v29 added the setups set-now marks.
       await db.customStatement('ALTER TABLE setups DROP COLUMN set_now_adjustment_ids');
@@ -246,7 +254,7 @@ void main() {
   group('onUpgrade from every prior version to the current schema', () {
     // Covers the full range of jump sizes: the v12 case is a single step, the
     // v1 case crosses every TableMigration in the strategy.
-    for (final startVersion in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]) {
+    for (final startVersion in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29]) {
       test('v$startVersion -> current completes and preserves seed rows', () async {
         final db = await migrateFrom(startVersion);
         addTearDown(db.close);
@@ -375,6 +383,10 @@ void main() {
         for (final table in _feedbackTables) {
           expect(await columnNames(db, table), isNotEmpty, reason: '$table missing after v$startVersion upgrade');
         }
+        // Every path ends in the v30 feedback shape.
+        expect(await columnNames(db, 'feedback_observations'), isEmpty);
+        expect(await columnNames(db, 'feedback_comparisons'), isNot(contains('aspect')));
+        expect(await columnNames(db, 'test_sessions'), isNot(contains('goal')));
 
         // Every path ends with exactly one v29 set-now column, whether the
         // v4/v20 recreation or the v29 step added it, and old setups have no marks.
@@ -434,10 +446,18 @@ const _ratingV2Tables = [
 
 const _feedbackTables = [
   'feedbacks',
-  'feedback_observations',
   'feedback_comparisons',
   'test_sessions',
 ];
+
+/// The v26 to v29 shape of the tables that v30 dropped or rebuilt.
+const _v29FeedbackObservations =
+    'CREATE TABLE feedback_observations (feedback_id TEXT NOT NULL REFERENCES feedbacks (id) ON DELETE CASCADE, '
+    'key TEXT NOT NULL, value REAL NULL, text_value TEXT NULL, PRIMARY KEY (feedback_id, key))';
+const _v29FeedbackComparisons =
+    'CREATE TABLE feedback_comparisons (feedback_id TEXT NOT NULL REFERENCES feedbacks (id) ON DELETE CASCADE, '
+    'reference_setup_id TEXT NOT NULL REFERENCES setups (id), aspect TEXT NOT NULL, outcome INTEGER NOT NULL, '
+    'PRIMARY KEY (feedback_id, reference_setup_id, aspect))';
 
 const _syncTables = [
   'sync_outbox',

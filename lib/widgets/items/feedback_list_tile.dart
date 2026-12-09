@@ -8,11 +8,9 @@ import '../../l10n/feedback_text.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/bike.dart';
-import '../../models/feedback/feedback_summary.dart';
 import '../../models/feedback/ride_feedback.dart';
 import '../../repositories/app_repository.dart';
 import '../../utils/feedback_actions.dart';
-import '../feedback/open_issues_chips.dart';
 import '../notes_text.dart';
 import '../sheets/feedback_details.dart';
 import 'tile_meta_row.dart';
@@ -47,10 +45,8 @@ class FeedbackListTile extends StatelessWidget {
         : appRepository.stravaActivities[feedback.stravaActivityId];
     final resolved = appRepository.resolvedSetupFor(feedback);
     final hasDrift = appRepository.hasSetupDrift(feedback);
-    final issues = feedback.orderedIssues;
-    final showIssues = feedback.nothingStoodOut || issues.isNotEmpty;
     final hasNotes = feedback.notes?.isNotEmpty ?? false;
-    final hasBottomBlock = hasDrift || showIssues || hasNotes;
+    final hasBottomBlock = hasDrift || hasNotes;
 
     final dateText = DateFormat(appSettings.dateFormat, context.l10n.localeName).format(feedback.dateTimeLocal);
     final timeText = DateFormat(appSettings.timeFormat, context.l10n.localeName).format(feedback.dateTimeLocal);
@@ -135,7 +131,6 @@ class FeedbackListTile extends StatelessWidget {
                           ),
                           isError: true,
                         ),
-                      if (showIssues) OpenIssuesChips(issues: issues),
                       if (hasNotes)
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,

@@ -10,6 +10,11 @@ appId: ${APP_ID}
     id: garage.component.e47480ee-0f71-453e-bb97-61d2041d05f5
 - waitForAnimationToEnd:
     timeout: 5000
+# The table and charts live on the component's analysis page.
+- tapOn:
+    id: componentDetails.analysis
+- waitForAnimationToEnd:
+    timeout: 5000
 - scrollUntilVisible:
     element:
       id: setupTable.selectAll

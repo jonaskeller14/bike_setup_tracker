@@ -8509,326 +8509,6 @@ class FeedbacksCompanion extends UpdateCompanion<FeedbackDb> {
   }
 }
 
-class $FeedbackObservationsTable extends FeedbackObservations
-    with TableInfo<$FeedbackObservationsTable, FeedbackObservationDb> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $FeedbackObservationsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _feedbackIdMeta = const VerificationMeta(
-    'feedbackId',
-  );
-  @override
-  late final GeneratedColumn<String> feedbackId = GeneratedColumn<String>(
-    'feedback_id',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-    defaultConstraints: GeneratedColumn.constraintIsAlways(
-      'REFERENCES feedbacks (id) ON DELETE CASCADE',
-    ),
-  );
-  static const VerificationMeta _keyMeta = const VerificationMeta('key');
-  @override
-  late final GeneratedColumn<String> key = GeneratedColumn<String>(
-    'key',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
-  static const VerificationMeta _valueMeta = const VerificationMeta('value');
-  @override
-  late final GeneratedColumn<double> value = GeneratedColumn<double>(
-    'value',
-    aliasedName,
-    true,
-    type: DriftSqlType.double,
-    requiredDuringInsert: false,
-  );
-  static const VerificationMeta _textValueMeta = const VerificationMeta(
-    'textValue',
-  );
-  @override
-  late final GeneratedColumn<String> textValue = GeneratedColumn<String>(
-    'text_value',
-    aliasedName,
-    true,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-  );
-  @override
-  List<GeneratedColumn> get $columns => [feedbackId, key, value, textValue];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'feedback_observations';
-  @override
-  VerificationContext validateIntegrity(
-    Insertable<FeedbackObservationDb> instance, {
-    bool isInserting = false,
-  }) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('feedback_id')) {
-      context.handle(
-        _feedbackIdMeta,
-        feedbackId.isAcceptableOrUnknown(data['feedback_id']!, _feedbackIdMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_feedbackIdMeta);
-    }
-    if (data.containsKey('key')) {
-      context.handle(
-        _keyMeta,
-        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_keyMeta);
-    }
-    if (data.containsKey('value')) {
-      context.handle(
-        _valueMeta,
-        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
-      );
-    }
-    if (data.containsKey('text_value')) {
-      context.handle(
-        _textValueMeta,
-        textValue.isAcceptableOrUnknown(data['text_value']!, _textValueMeta),
-      );
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {feedbackId, key};
-  @override
-  FeedbackObservationDb map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return FeedbackObservationDb(
-      feedbackId: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}feedback_id'],
-      )!,
-      key: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}key'],
-      )!,
-      value: attachedDatabase.typeMapping.read(
-        DriftSqlType.double,
-        data['${effectivePrefix}value'],
-      ),
-      textValue: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}text_value'],
-      ),
-    );
-  }
-
-  @override
-  $FeedbackObservationsTable createAlias(String alias) {
-    return $FeedbackObservationsTable(attachedDatabase, alias);
-  }
-}
-
-class FeedbackObservationDb extends DataClass
-    implements Insertable<FeedbackObservationDb> {
-  final String feedbackId;
-  final String key;
-  final double? value;
-  final String? textValue;
-  const FeedbackObservationDb({
-    required this.feedbackId,
-    required this.key,
-    this.value,
-    this.textValue,
-  });
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['feedback_id'] = Variable<String>(feedbackId);
-    map['key'] = Variable<String>(key);
-    if (!nullToAbsent || value != null) {
-      map['value'] = Variable<double>(value);
-    }
-    if (!nullToAbsent || textValue != null) {
-      map['text_value'] = Variable<String>(textValue);
-    }
-    return map;
-  }
-
-  FeedbackObservationsCompanion toCompanion(bool nullToAbsent) {
-    return FeedbackObservationsCompanion(
-      feedbackId: Value(feedbackId),
-      key: Value(key),
-      value: value == null && nullToAbsent
-          ? const Value.absent()
-          : Value(value),
-      textValue: textValue == null && nullToAbsent
-          ? const Value.absent()
-          : Value(textValue),
-    );
-  }
-
-  factory FeedbackObservationDb.fromJson(
-    Map<String, dynamic> json, {
-    ValueSerializer? serializer,
-  }) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return FeedbackObservationDb(
-      feedbackId: serializer.fromJson<String>(json['feedbackId']),
-      key: serializer.fromJson<String>(json['key']),
-      value: serializer.fromJson<double?>(json['value']),
-      textValue: serializer.fromJson<String?>(json['textValue']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'feedbackId': serializer.toJson<String>(feedbackId),
-      'key': serializer.toJson<String>(key),
-      'value': serializer.toJson<double?>(value),
-      'textValue': serializer.toJson<String?>(textValue),
-    };
-  }
-
-  FeedbackObservationDb copyWith({
-    String? feedbackId,
-    String? key,
-    Value<double?> value = const Value.absent(),
-    Value<String?> textValue = const Value.absent(),
-  }) => FeedbackObservationDb(
-    feedbackId: feedbackId ?? this.feedbackId,
-    key: key ?? this.key,
-    value: value.present ? value.value : this.value,
-    textValue: textValue.present ? textValue.value : this.textValue,
-  );
-  FeedbackObservationDb copyWithCompanion(FeedbackObservationsCompanion data) {
-    return FeedbackObservationDb(
-      feedbackId: data.feedbackId.present
-          ? data.feedbackId.value
-          : this.feedbackId,
-      key: data.key.present ? data.key.value : this.key,
-      value: data.value.present ? data.value.value : this.value,
-      textValue: data.textValue.present ? data.textValue.value : this.textValue,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('FeedbackObservationDb(')
-          ..write('feedbackId: $feedbackId, ')
-          ..write('key: $key, ')
-          ..write('value: $value, ')
-          ..write('textValue: $textValue')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(feedbackId, key, value, textValue);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is FeedbackObservationDb &&
-          other.feedbackId == this.feedbackId &&
-          other.key == this.key &&
-          other.value == this.value &&
-          other.textValue == this.textValue);
-}
-
-class FeedbackObservationsCompanion
-    extends UpdateCompanion<FeedbackObservationDb> {
-  final Value<String> feedbackId;
-  final Value<String> key;
-  final Value<double?> value;
-  final Value<String?> textValue;
-  final Value<int> rowid;
-  const FeedbackObservationsCompanion({
-    this.feedbackId = const Value.absent(),
-    this.key = const Value.absent(),
-    this.value = const Value.absent(),
-    this.textValue = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  FeedbackObservationsCompanion.insert({
-    required String feedbackId,
-    required String key,
-    this.value = const Value.absent(),
-    this.textValue = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : feedbackId = Value(feedbackId),
-       key = Value(key);
-  static Insertable<FeedbackObservationDb> custom({
-    Expression<String>? feedbackId,
-    Expression<String>? key,
-    Expression<double>? value,
-    Expression<String>? textValue,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (feedbackId != null) 'feedback_id': feedbackId,
-      if (key != null) 'key': key,
-      if (value != null) 'value': value,
-      if (textValue != null) 'text_value': textValue,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  FeedbackObservationsCompanion copyWith({
-    Value<String>? feedbackId,
-    Value<String>? key,
-    Value<double?>? value,
-    Value<String?>? textValue,
-    Value<int>? rowid,
-  }) {
-    return FeedbackObservationsCompanion(
-      feedbackId: feedbackId ?? this.feedbackId,
-      key: key ?? this.key,
-      value: value ?? this.value,
-      textValue: textValue ?? this.textValue,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (feedbackId.present) {
-      map['feedback_id'] = Variable<String>(feedbackId.value);
-    }
-    if (key.present) {
-      map['key'] = Variable<String>(key.value);
-    }
-    if (value.present) {
-      map['value'] = Variable<double>(value.value);
-    }
-    if (textValue.present) {
-      map['text_value'] = Variable<String>(textValue.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('FeedbackObservationsCompanion(')
-          ..write('feedbackId: $feedbackId, ')
-          ..write('key: $key, ')
-          ..write('value: $value, ')
-          ..write('textValue: $textValue, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $FeedbackComparisonsTable extends FeedbackComparisons
     with TableInfo<$FeedbackComparisonsTable, FeedbackComparisonDb> {
   @override
@@ -8863,15 +8543,6 @@ class $FeedbackComparisonsTable extends FeedbackComparisons
       'REFERENCES setups (id)',
     ),
   );
-  static const VerificationMeta _aspectMeta = const VerificationMeta('aspect');
-  @override
-  late final GeneratedColumn<String> aspect = GeneratedColumn<String>(
-    'aspect',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: true,
-  );
   static const VerificationMeta _outcomeMeta = const VerificationMeta(
     'outcome',
   );
@@ -8884,12 +8555,7 @@ class $FeedbackComparisonsTable extends FeedbackComparisons
     requiredDuringInsert: true,
   );
   @override
-  List<GeneratedColumn> get $columns => [
-    feedbackId,
-    referenceSetupId,
-    aspect,
-    outcome,
-  ];
+  List<GeneratedColumn> get $columns => [feedbackId, referenceSetupId, outcome];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -8921,14 +8587,6 @@ class $FeedbackComparisonsTable extends FeedbackComparisons
     } else if (isInserting) {
       context.missing(_referenceSetupIdMeta);
     }
-    if (data.containsKey('aspect')) {
-      context.handle(
-        _aspectMeta,
-        aspect.isAcceptableOrUnknown(data['aspect']!, _aspectMeta),
-      );
-    } else if (isInserting) {
-      context.missing(_aspectMeta);
-    }
     if (data.containsKey('outcome')) {
       context.handle(
         _outcomeMeta,
@@ -8941,11 +8599,7 @@ class $FeedbackComparisonsTable extends FeedbackComparisons
   }
 
   @override
-  Set<GeneratedColumn> get $primaryKey => {
-    feedbackId,
-    referenceSetupId,
-    aspect,
-  };
+  Set<GeneratedColumn> get $primaryKey => {feedbackId, referenceSetupId};
   @override
   FeedbackComparisonDb map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
@@ -8957,10 +8611,6 @@ class $FeedbackComparisonsTable extends FeedbackComparisons
       referenceSetupId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}reference_setup_id'],
-      )!,
-      aspect: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}aspect'],
       )!,
       outcome: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
@@ -8979,12 +8629,10 @@ class FeedbackComparisonDb extends DataClass
     implements Insertable<FeedbackComparisonDb> {
   final String feedbackId;
   final String referenceSetupId;
-  final String aspect;
   final int outcome;
   const FeedbackComparisonDb({
     required this.feedbackId,
     required this.referenceSetupId,
-    required this.aspect,
     required this.outcome,
   });
   @override
@@ -8992,7 +8640,6 @@ class FeedbackComparisonDb extends DataClass
     final map = <String, Expression>{};
     map['feedback_id'] = Variable<String>(feedbackId);
     map['reference_setup_id'] = Variable<String>(referenceSetupId);
-    map['aspect'] = Variable<String>(aspect);
     map['outcome'] = Variable<int>(outcome);
     return map;
   }
@@ -9001,7 +8648,6 @@ class FeedbackComparisonDb extends DataClass
     return FeedbackComparisonsCompanion(
       feedbackId: Value(feedbackId),
       referenceSetupId: Value(referenceSetupId),
-      aspect: Value(aspect),
       outcome: Value(outcome),
     );
   }
@@ -9014,7 +8660,6 @@ class FeedbackComparisonDb extends DataClass
     return FeedbackComparisonDb(
       feedbackId: serializer.fromJson<String>(json['feedbackId']),
       referenceSetupId: serializer.fromJson<String>(json['referenceSetupId']),
-      aspect: serializer.fromJson<String>(json['aspect']),
       outcome: serializer.fromJson<int>(json['outcome']),
     );
   }
@@ -9024,7 +8669,6 @@ class FeedbackComparisonDb extends DataClass
     return <String, dynamic>{
       'feedbackId': serializer.toJson<String>(feedbackId),
       'referenceSetupId': serializer.toJson<String>(referenceSetupId),
-      'aspect': serializer.toJson<String>(aspect),
       'outcome': serializer.toJson<int>(outcome),
     };
   }
@@ -9032,12 +8676,10 @@ class FeedbackComparisonDb extends DataClass
   FeedbackComparisonDb copyWith({
     String? feedbackId,
     String? referenceSetupId,
-    String? aspect,
     int? outcome,
   }) => FeedbackComparisonDb(
     feedbackId: feedbackId ?? this.feedbackId,
     referenceSetupId: referenceSetupId ?? this.referenceSetupId,
-    aspect: aspect ?? this.aspect,
     outcome: outcome ?? this.outcome,
   );
   FeedbackComparisonDb copyWithCompanion(FeedbackComparisonsCompanion data) {
@@ -9048,7 +8690,6 @@ class FeedbackComparisonDb extends DataClass
       referenceSetupId: data.referenceSetupId.present
           ? data.referenceSetupId.value
           : this.referenceSetupId,
-      aspect: data.aspect.present ? data.aspect.value : this.aspect,
       outcome: data.outcome.present ? data.outcome.value : this.outcome,
     );
   }
@@ -9058,22 +8699,19 @@ class FeedbackComparisonDb extends DataClass
     return (StringBuffer('FeedbackComparisonDb(')
           ..write('feedbackId: $feedbackId, ')
           ..write('referenceSetupId: $referenceSetupId, ')
-          ..write('aspect: $aspect, ')
           ..write('outcome: $outcome')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(feedbackId, referenceSetupId, aspect, outcome);
+  int get hashCode => Object.hash(feedbackId, referenceSetupId, outcome);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is FeedbackComparisonDb &&
           other.feedbackId == this.feedbackId &&
           other.referenceSetupId == this.referenceSetupId &&
-          other.aspect == this.aspect &&
           other.outcome == this.outcome);
 }
 
@@ -9081,37 +8719,31 @@ class FeedbackComparisonsCompanion
     extends UpdateCompanion<FeedbackComparisonDb> {
   final Value<String> feedbackId;
   final Value<String> referenceSetupId;
-  final Value<String> aspect;
   final Value<int> outcome;
   final Value<int> rowid;
   const FeedbackComparisonsCompanion({
     this.feedbackId = const Value.absent(),
     this.referenceSetupId = const Value.absent(),
-    this.aspect = const Value.absent(),
     this.outcome = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FeedbackComparisonsCompanion.insert({
     required String feedbackId,
     required String referenceSetupId,
-    required String aspect,
     required int outcome,
     this.rowid = const Value.absent(),
   }) : feedbackId = Value(feedbackId),
        referenceSetupId = Value(referenceSetupId),
-       aspect = Value(aspect),
        outcome = Value(outcome);
   static Insertable<FeedbackComparisonDb> custom({
     Expression<String>? feedbackId,
     Expression<String>? referenceSetupId,
-    Expression<String>? aspect,
     Expression<int>? outcome,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (feedbackId != null) 'feedback_id': feedbackId,
       if (referenceSetupId != null) 'reference_setup_id': referenceSetupId,
-      if (aspect != null) 'aspect': aspect,
       if (outcome != null) 'outcome': outcome,
       if (rowid != null) 'rowid': rowid,
     });
@@ -9120,14 +8752,12 @@ class FeedbackComparisonsCompanion
   FeedbackComparisonsCompanion copyWith({
     Value<String>? feedbackId,
     Value<String>? referenceSetupId,
-    Value<String>? aspect,
     Value<int>? outcome,
     Value<int>? rowid,
   }) {
     return FeedbackComparisonsCompanion(
       feedbackId: feedbackId ?? this.feedbackId,
       referenceSetupId: referenceSetupId ?? this.referenceSetupId,
-      aspect: aspect ?? this.aspect,
       outcome: outcome ?? this.outcome,
       rowid: rowid ?? this.rowid,
     );
@@ -9141,9 +8771,6 @@ class FeedbackComparisonsCompanion
     }
     if (referenceSetupId.present) {
       map['reference_setup_id'] = Variable<String>(referenceSetupId.value);
-    }
-    if (aspect.present) {
-      map['aspect'] = Variable<String>(aspect.value);
     }
     if (outcome.present) {
       map['outcome'] = Variable<int>(outcome.value);
@@ -9159,7 +8786,6 @@ class FeedbackComparisonsCompanion
     return (StringBuffer('FeedbackComparisonsCompanion(')
           ..write('feedbackId: $feedbackId, ')
           ..write('referenceSetupId: $referenceSetupId, ')
-          ..write('aspect: $aspect, ')
           ..write('outcome: $outcome, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -9242,16 +8868,6 @@ class $TestSessionsTable extends TestSessions
   @override
   late final GeneratedColumn<String> adjustmentIds = GeneratedColumn<String>(
     'adjustment_ids',
-    aliasedName,
-    false,
-    type: DriftSqlType.string,
-    requiredDuringInsert: false,
-    defaultValue: const Constant('[]'),
-  );
-  static const VerificationMeta _goalMeta = const VerificationMeta('goal');
-  @override
-  late final GeneratedColumn<String> goal = GeneratedColumn<String>(
-    'goal',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -9343,7 +8959,6 @@ class $TestSessionsTable extends TestSessions
     name,
     method,
     adjustmentIds,
-    goal,
     locks,
     proposals,
     startedAtUTC,
@@ -9405,12 +9020,6 @@ class $TestSessionsTable extends TestSessions
         ),
       );
     }
-    if (data.containsKey('goal')) {
-      context.handle(
-        _goalMeta,
-        goal.isAcceptableOrUnknown(data['goal']!, _goalMeta),
-      );
-    }
     if (data.containsKey('locks')) {
       context.handle(
         _locksMeta,
@@ -9467,10 +9076,6 @@ class $TestSessionsTable extends TestSessions
       adjustmentIds: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}adjustment_ids'],
-      )!,
-      goal: attachedDatabase.typeMapping.read(
-        DriftSqlType.string,
-        data['${effectivePrefix}goal'],
       )!,
       locks: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -9550,7 +9155,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
   final String? name;
   final String? method;
   final String adjustmentIds;
-  final String goal;
   final String locks;
   final String proposals;
   final DateTime startedAtUTC;
@@ -9567,7 +9171,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
     this.name,
     this.method,
     required this.adjustmentIds,
-    required this.goal,
     required this.locks,
     required this.proposals,
     required this.startedAtUTC,
@@ -9595,7 +9198,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
       map['method'] = Variable<String>(method);
     }
     map['adjustment_ids'] = Variable<String>(adjustmentIds);
-    map['goal'] = Variable<String>(goal);
     map['locks'] = Variable<String>(locks);
     map['proposals'] = Variable<String>(proposals);
     {
@@ -9640,7 +9242,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
           ? const Value.absent()
           : Value(method),
       adjustmentIds: Value(adjustmentIds),
-      goal: Value(goal),
       locks: Value(locks),
       proposals: Value(proposals),
       startedAtUTC: Value(startedAtUTC),
@@ -9673,7 +9274,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
       name: serializer.fromJson<String?>(json['name']),
       method: serializer.fromJson<String?>(json['method']),
       adjustmentIds: serializer.fromJson<String>(json['adjustmentIds']),
-      goal: serializer.fromJson<String>(json['goal']),
       locks: serializer.fromJson<String>(json['locks']),
       proposals: serializer.fromJson<String>(json['proposals']),
       startedAtUTC: serializer.fromJson<DateTime>(json['startedAtUTC']),
@@ -9695,7 +9295,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
       'name': serializer.toJson<String?>(name),
       'method': serializer.toJson<String?>(method),
       'adjustmentIds': serializer.toJson<String>(adjustmentIds),
-      'goal': serializer.toJson<String>(goal),
       'locks': serializer.toJson<String>(locks),
       'proposals': serializer.toJson<String>(proposals),
       'startedAtUTC': serializer.toJson<DateTime>(startedAtUTC),
@@ -9715,7 +9314,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
     Value<String?> name = const Value.absent(),
     Value<String?> method = const Value.absent(),
     String? adjustmentIds,
-    String? goal,
     String? locks,
     String? proposals,
     DateTime? startedAtUTC,
@@ -9732,7 +9330,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
     name: name.present ? name.value : this.name,
     method: method.present ? method.value : this.method,
     adjustmentIds: adjustmentIds ?? this.adjustmentIds,
-    goal: goal ?? this.goal,
     locks: locks ?? this.locks,
     proposals: proposals ?? this.proposals,
     startedAtUTC: startedAtUTC ?? this.startedAtUTC,
@@ -9755,7 +9352,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
       adjustmentIds: data.adjustmentIds.present
           ? data.adjustmentIds.value
           : this.adjustmentIds,
-      goal: data.goal.present ? data.goal.value : this.goal,
       locks: data.locks.present ? data.locks.value : this.locks,
       proposals: data.proposals.present ? data.proposals.value : this.proposals,
       startedAtUTC: data.startedAtUTC.present
@@ -9785,7 +9381,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
           ..write('name: $name, ')
           ..write('method: $method, ')
           ..write('adjustmentIds: $adjustmentIds, ')
-          ..write('goal: $goal, ')
           ..write('locks: $locks, ')
           ..write('proposals: $proposals, ')
           ..write('startedAtUTC: $startedAtUTC, ')
@@ -9807,7 +9402,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
     name,
     method,
     adjustmentIds,
-    goal,
     locks,
     proposals,
     startedAtUTC,
@@ -9828,7 +9422,6 @@ class TestSessionDb extends DataClass implements Insertable<TestSessionDb> {
           other.name == this.name &&
           other.method == this.method &&
           other.adjustmentIds == this.adjustmentIds &&
-          other.goal == this.goal &&
           other.locks == this.locks &&
           other.proposals == this.proposals &&
           other.startedAtUTC == this.startedAtUTC &&
@@ -9847,7 +9440,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
   final Value<String?> name;
   final Value<String?> method;
   final Value<String> adjustmentIds;
-  final Value<String> goal;
   final Value<String> locks;
   final Value<String> proposals;
   final Value<DateTime> startedAtUTC;
@@ -9865,7 +9457,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
     this.name = const Value.absent(),
     this.method = const Value.absent(),
     this.adjustmentIds = const Value.absent(),
-    this.goal = const Value.absent(),
     this.locks = const Value.absent(),
     this.proposals = const Value.absent(),
     this.startedAtUTC = const Value.absent(),
@@ -9884,7 +9475,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
     this.name = const Value.absent(),
     this.method = const Value.absent(),
     this.adjustmentIds = const Value.absent(),
-    this.goal = const Value.absent(),
     this.locks = const Value.absent(),
     this.proposals = const Value.absent(),
     required DateTime startedAtUTC,
@@ -9907,7 +9497,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
     Expression<String>? name,
     Expression<String>? method,
     Expression<String>? adjustmentIds,
-    Expression<String>? goal,
     Expression<String>? locks,
     Expression<String>? proposals,
     Expression<DateTime>? startedAtUTC,
@@ -9926,7 +9515,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
       if (name != null) 'name': name,
       if (method != null) 'method': method,
       if (adjustmentIds != null) 'adjustment_ids': adjustmentIds,
-      if (goal != null) 'goal': goal,
       if (locks != null) 'locks': locks,
       if (proposals != null) 'proposals': proposals,
       if (startedAtUTC != null) 'started_at_u_t_c': startedAtUTC,
@@ -9947,7 +9535,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
     Value<String?>? name,
     Value<String?>? method,
     Value<String>? adjustmentIds,
-    Value<String>? goal,
     Value<String>? locks,
     Value<String>? proposals,
     Value<DateTime>? startedAtUTC,
@@ -9966,7 +9553,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
       name: name ?? this.name,
       method: method ?? this.method,
       adjustmentIds: adjustmentIds ?? this.adjustmentIds,
-      goal: goal ?? this.goal,
       locks: locks ?? this.locks,
       proposals: proposals ?? this.proposals,
       startedAtUTC: startedAtUTC ?? this.startedAtUTC,
@@ -10004,9 +9590,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
     }
     if (adjustmentIds.present) {
       map['adjustment_ids'] = Variable<String>(adjustmentIds.value);
-    }
-    if (goal.present) {
-      map['goal'] = Variable<String>(goal.value);
     }
     if (locks.present) {
       map['locks'] = Variable<String>(locks.value);
@@ -10058,7 +9641,6 @@ class TestSessionsCompanion extends UpdateCompanion<TestSessionDb> {
           ..write('name: $name, ')
           ..write('method: $method, ')
           ..write('adjustmentIds: $adjustmentIds, ')
-          ..write('goal: $goal, ')
           ..write('locks: $locks, ')
           ..write('proposals: $proposals, ')
           ..write('startedAtUTC: $startedAtUTC, ')
@@ -10946,8 +10528,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $StravaAthletesTable stravaAthletes = $StravaAthletesTable(this);
   late final $StravaGearsTable stravaGears = $StravaGearsTable(this);
   late final $FeedbacksTable feedbacks = $FeedbacksTable(this);
-  late final $FeedbackObservationsTable feedbackObservations =
-      $FeedbackObservationsTable(this);
   late final $FeedbackComparisonsTable feedbackComparisons =
       $FeedbackComparisonsTable(this);
   late final $TestSessionsTable testSessions = $TestSessionsTable(this);
@@ -10992,7 +10572,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stravaAthletes,
     stravaGears,
     feedbacks,
-    feedbackObservations,
     feedbackComparisons,
     testSessions,
     syncOutbox,
@@ -11066,13 +10645,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.delete,
       ),
       result: [TableUpdate('feedbacks', kind: UpdateKind.delete)],
-    ),
-    WritePropagation(
-      on: TableUpdateQuery.onTableName(
-        'feedbacks',
-        limitUpdateKind: UpdateKind.delete,
-      ),
-      result: [TableUpdate('feedback_observations', kind: UpdateKind.delete)],
     ),
     WritePropagation(
       on: TableUpdateQuery.onTableName(
@@ -17787,31 +17359,6 @@ final class $$FeedbacksTableReferences
   }
 
   static MultiTypedResultKey<
-    $FeedbackObservationsTable,
-    List<FeedbackObservationDb>
-  >
-  _feedbackObservationsRefsTable(_$AppDatabase db) =>
-      MultiTypedResultKey.fromTable(
-        db.feedbackObservations,
-        aliasName: 'feedbacks__id__feedback_observations__feedback_id',
-      );
-
-  $$FeedbackObservationsTableProcessedTableManager
-  get feedbackObservationsRefs {
-    final manager = $$FeedbackObservationsTableTableManager(
-      $_db,
-      $_db.feedbackObservations,
-    ).filter((f) => f.feedbackId.id.sqlEquals($_itemColumn<String>('id')!));
-
-    final cache = $_typedResult.readTableOrNull(
-      _feedbackObservationsRefsTable($_db),
-    );
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: cache),
-    );
-  }
-
-  static MultiTypedResultKey<
     $FeedbackComparisonsTable,
     List<FeedbackComparisonDb>
   >
@@ -17945,31 +17492,6 @@ class $$FeedbacksTableFilterComposer
           ),
     );
     return composer;
-  }
-
-  Expression<bool> feedbackObservationsRefs(
-    Expression<bool> Function($$FeedbackObservationsTableFilterComposer f) f,
-  ) {
-    final $$FeedbackObservationsTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.id,
-      referencedTable: $db.feedbackObservations,
-      getReferencedColumn: (t) => t.feedbackId,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FeedbackObservationsTableFilterComposer(
-            $db: $db,
-            $table: $db.feedbackObservations,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return f(composer);
   }
 
   Expression<bool> feedbackComparisonsRefs(
@@ -18200,32 +17722,6 @@ class $$FeedbacksTableAnnotationComposer
     return composer;
   }
 
-  Expression<T> feedbackObservationsRefs<T extends Object>(
-    Expression<T> Function($$FeedbackObservationsTableAnnotationComposer a) f,
-  ) {
-    final $$FeedbackObservationsTableAnnotationComposer composer =
-        $composerBuilder(
-          composer: this,
-          getCurrentColumn: (t) => t.id,
-          referencedTable: $db.feedbackObservations,
-          getReferencedColumn: (t) => t.feedbackId,
-          builder:
-              (
-                joinBuilder, {
-                $addJoinBuilderToRootComposer,
-                $removeJoinBuilderFromRootComposer,
-              }) => $$FeedbackObservationsTableAnnotationComposer(
-                $db: $db,
-                $table: $db.feedbackObservations,
-                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-                joinBuilder: joinBuilder,
-                $removeJoinBuilderFromRootComposer:
-                    $removeJoinBuilderFromRootComposer,
-              ),
-        );
-    return f(composer);
-  }
-
   Expression<T> feedbackComparisonsRefs<T extends Object>(
     Expression<T> Function($$FeedbackComparisonsTableAnnotationComposer a) f,
   ) {
@@ -18269,7 +17765,6 @@ class $$FeedbacksTableTableManager
           PrefetchHooks Function({
             bool bikeId,
             bool setupId,
-            bool feedbackObservationsRefs,
             bool feedbackComparisonsRefs,
           })
         > {
@@ -18356,13 +17851,11 @@ class $$FeedbacksTableTableManager
               ({
                 bikeId = false,
                 setupId = false,
-                feedbackObservationsRefs = false,
                 feedbackComparisonsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
-                    if (feedbackObservationsRefs) db.feedbackObservations,
                     if (feedbackComparisonsRefs) db.feedbackComparisons,
                   ],
                   addJoins:
@@ -18408,26 +17901,6 @@ class $$FeedbacksTableTableManager
                       },
                   getPrefetchedDataCallback: (items) async {
                     return [
-                      if (feedbackObservationsRefs)
-                        await $_getPrefetchedDataByColumns<
-                          FeedbackDb,
-                          $FeedbacksTable,
-                          FeedbackObservationDb,
-                          $FeedbackObservationsTable
-                        >(
-                          currentTable: table,
-                          referencedTable: $$FeedbacksTableReferences
-                              ._feedbackObservationsRefsTable(db),
-                          managerFromTypedResult: (p0) =>
-                              $$FeedbacksTableReferences(
-                                db,
-                                table,
-                                p0,
-                              ).feedbackObservationsRefs,
-                          currentColumn: 'id',
-                          referencedColumn: 'feedback_id',
-                          typedResults: items,
-                        ),
                       if (feedbackComparisonsRefs)
                         await $_getPrefetchedDataByColumns<
                           FeedbackDb,
@@ -18471,331 +17944,13 @@ typedef $$FeedbacksTableProcessedTableManager =
       PrefetchHooks Function({
         bool bikeId,
         bool setupId,
-        bool feedbackObservationsRefs,
         bool feedbackComparisonsRefs,
       })
-    >;
-typedef $$FeedbackObservationsTableCreateCompanionBuilder =
-    FeedbackObservationsCompanion Function({
-      required String feedbackId,
-      required String key,
-      Value<double?> value,
-      Value<String?> textValue,
-      Value<int> rowid,
-    });
-typedef $$FeedbackObservationsTableUpdateCompanionBuilder =
-    FeedbackObservationsCompanion Function({
-      Value<String> feedbackId,
-      Value<String> key,
-      Value<double?> value,
-      Value<String?> textValue,
-      Value<int> rowid,
-    });
-
-final class $$FeedbackObservationsTableReferences
-    extends
-        BaseReferences<
-          _$AppDatabase,
-          $FeedbackObservationsTable,
-          FeedbackObservationDb
-        > {
-  $$FeedbackObservationsTableReferences(
-    super.$_db,
-    super.$_table,
-    super.$_typedResult,
-  );
-
-  static $FeedbacksTable _feedbackIdTable(_$AppDatabase db) => db.feedbacks
-      .createAlias('feedback_observations__feedback_id__feedbacks__id');
-
-  $$FeedbacksTableProcessedTableManager get feedbackId {
-    final $_column = $_itemColumn<String>('feedback_id')!;
-
-    final manager = $$FeedbacksTableTableManager(
-      $_db,
-      $_db.feedbacks,
-    ).filter((f) => f.id.sqlEquals($_column));
-    final item = $_typedResult.readTableOrNull(_feedbackIdTable($_db));
-    if (item == null) return manager;
-    return ProcessedTableManager(
-      manager.$state.copyWith(prefetchedData: [item]),
-    );
-  }
-}
-
-class $$FeedbackObservationsTableFilterComposer
-    extends Composer<_$AppDatabase, $FeedbackObservationsTable> {
-  $$FeedbackObservationsTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<double> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get textValue => $composableBuilder(
-    column: $table.textValue,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  $$FeedbacksTableFilterComposer get feedbackId {
-    final $$FeedbacksTableFilterComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.feedbackId,
-      referencedTable: $db.feedbacks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FeedbacksTableFilterComposer(
-            $db: $db,
-            $table: $db.feedbacks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$FeedbackObservationsTableOrderingComposer
-    extends Composer<_$AppDatabase, $FeedbackObservationsTable> {
-  $$FeedbackObservationsTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get key => $composableBuilder(
-    column: $table.key,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<double> get value => $composableBuilder(
-    column: $table.value,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  ColumnOrderings<String> get textValue => $composableBuilder(
-    column: $table.textValue,
-    builder: (column) => ColumnOrderings(column),
-  );
-
-  $$FeedbacksTableOrderingComposer get feedbackId {
-    final $$FeedbacksTableOrderingComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.feedbackId,
-      referencedTable: $db.feedbacks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FeedbacksTableOrderingComposer(
-            $db: $db,
-            $table: $db.feedbacks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$FeedbackObservationsTableAnnotationComposer
-    extends Composer<_$AppDatabase, $FeedbackObservationsTable> {
-  $$FeedbackObservationsTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get key =>
-      $composableBuilder(column: $table.key, builder: (column) => column);
-
-  GeneratedColumn<double> get value =>
-      $composableBuilder(column: $table.value, builder: (column) => column);
-
-  GeneratedColumn<String> get textValue =>
-      $composableBuilder(column: $table.textValue, builder: (column) => column);
-
-  $$FeedbacksTableAnnotationComposer get feedbackId {
-    final $$FeedbacksTableAnnotationComposer composer = $composerBuilder(
-      composer: this,
-      getCurrentColumn: (t) => t.feedbackId,
-      referencedTable: $db.feedbacks,
-      getReferencedColumn: (t) => t.id,
-      builder:
-          (
-            joinBuilder, {
-            $addJoinBuilderToRootComposer,
-            $removeJoinBuilderFromRootComposer,
-          }) => $$FeedbacksTableAnnotationComposer(
-            $db: $db,
-            $table: $db.feedbacks,
-            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
-            joinBuilder: joinBuilder,
-            $removeJoinBuilderFromRootComposer:
-                $removeJoinBuilderFromRootComposer,
-          ),
-    );
-    return composer;
-  }
-}
-
-class $$FeedbackObservationsTableTableManager
-    extends
-        RootTableManager<
-          _$AppDatabase,
-          $FeedbackObservationsTable,
-          FeedbackObservationDb,
-          $$FeedbackObservationsTableFilterComposer,
-          $$FeedbackObservationsTableOrderingComposer,
-          $$FeedbackObservationsTableAnnotationComposer,
-          $$FeedbackObservationsTableCreateCompanionBuilder,
-          $$FeedbackObservationsTableUpdateCompanionBuilder,
-          (FeedbackObservationDb, $$FeedbackObservationsTableReferences),
-          FeedbackObservationDb,
-          PrefetchHooks Function({bool feedbackId})
-        > {
-  $$FeedbackObservationsTableTableManager(
-    _$AppDatabase db,
-    $FeedbackObservationsTable table,
-  ) : super(
-        TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$FeedbackObservationsTableFilterComposer($db: db, $table: table),
-          createOrderingComposer: () =>
-              $$FeedbackObservationsTableOrderingComposer(
-                $db: db,
-                $table: table,
-              ),
-          createComputedFieldComposer: () =>
-              $$FeedbackObservationsTableAnnotationComposer(
-                $db: db,
-                $table: table,
-              ),
-          updateCompanionCallback:
-              ({
-                Value<String> feedbackId = const Value.absent(),
-                Value<String> key = const Value.absent(),
-                Value<double?> value = const Value.absent(),
-                Value<String?> textValue = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => FeedbackObservationsCompanion(
-                feedbackId: feedbackId,
-                key: key,
-                value: value,
-                textValue: textValue,
-                rowid: rowid,
-              ),
-          createCompanionCallback:
-              ({
-                required String feedbackId,
-                required String key,
-                Value<double?> value = const Value.absent(),
-                Value<String?> textValue = const Value.absent(),
-                Value<int> rowid = const Value.absent(),
-              }) => FeedbackObservationsCompanion.insert(
-                feedbackId: feedbackId,
-                key: key,
-                value: value,
-                textValue: textValue,
-                rowid: rowid,
-              ),
-          withReferenceMapper: (p0) => p0
-              .map(
-                (e) => (
-                  e.readTable<
-                    $FeedbackObservationsTable,
-                    FeedbackObservationDb
-                  >(table),
-                  $$FeedbackObservationsTableReferences(db, table, e),
-                ),
-              )
-              .toList(),
-          prefetchHooksCallback: ({feedbackId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (feedbackId) {
-                      state = state.withJoin(
-                        currentTable: table,
-                        currentColumn: table.feedbackId,
-                        referencedTable: $$FeedbackObservationsTableReferences
-                            ._feedbackIdTable(db),
-                        referencedColumn: $$FeedbackObservationsTableReferences
-                            ._feedbackIdTable(db)
-                            .id,
-                      ) as T;
-                    }
-
-                    return state;
-                  },
-              getPrefetchedDataCallback: (items) async {
-                return [];
-              },
-            );
-          },
-        ),
-      );
-}
-
-typedef $$FeedbackObservationsTableProcessedTableManager =
-    ProcessedTableManager<
-      _$AppDatabase,
-      $FeedbackObservationsTable,
-      FeedbackObservationDb,
-      $$FeedbackObservationsTableFilterComposer,
-      $$FeedbackObservationsTableOrderingComposer,
-      $$FeedbackObservationsTableAnnotationComposer,
-      $$FeedbackObservationsTableCreateCompanionBuilder,
-      $$FeedbackObservationsTableUpdateCompanionBuilder,
-      (FeedbackObservationDb, $$FeedbackObservationsTableReferences),
-      FeedbackObservationDb,
-      PrefetchHooks Function({bool feedbackId})
     >;
 typedef $$FeedbackComparisonsTableCreateCompanionBuilder =
     FeedbackComparisonsCompanion Function({
       required String feedbackId,
       required String referenceSetupId,
-      required String aspect,
       required int outcome,
       Value<int> rowid,
     });
@@ -18803,7 +17958,6 @@ typedef $$FeedbackComparisonsTableUpdateCompanionBuilder =
     FeedbackComparisonsCompanion Function({
       Value<String> feedbackId,
       Value<String> referenceSetupId,
-      Value<String> aspect,
       Value<int> outcome,
       Value<int> rowid,
     });
@@ -18865,11 +18019,6 @@ class $$FeedbackComparisonsTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnFilters<String> get aspect => $composableBuilder(
-    column: $table.aspect,
-    builder: (column) => ColumnFilters(column),
-  );
-
   ColumnFilters<int> get outcome => $composableBuilder(
     column: $table.outcome,
     builder: (column) => ColumnFilters(column),
@@ -18931,11 +18080,6 @@ class $$FeedbackComparisonsTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  ColumnOrderings<String> get aspect => $composableBuilder(
-    column: $table.aspect,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<int> get outcome => $composableBuilder(
     column: $table.outcome,
     builder: (column) => ColumnOrderings(column),
@@ -18997,9 +18141,6 @@ class $$FeedbackComparisonsTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
-  GeneratedColumn<String> get aspect =>
-      $composableBuilder(column: $table.aspect, builder: (column) => column);
-
   GeneratedColumn<int> get outcome =>
       $composableBuilder(column: $table.outcome, builder: (column) => column);
 
@@ -19088,13 +18229,11 @@ class $$FeedbackComparisonsTableTableManager
               ({
                 Value<String> feedbackId = const Value.absent(),
                 Value<String> referenceSetupId = const Value.absent(),
-                Value<String> aspect = const Value.absent(),
                 Value<int> outcome = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedbackComparisonsCompanion(
                 feedbackId: feedbackId,
                 referenceSetupId: referenceSetupId,
-                aspect: aspect,
                 outcome: outcome,
                 rowid: rowid,
               ),
@@ -19102,13 +18241,11 @@ class $$FeedbackComparisonsTableTableManager
               ({
                 required String feedbackId,
                 required String referenceSetupId,
-                required String aspect,
                 required int outcome,
                 Value<int> rowid = const Value.absent(),
               }) => FeedbackComparisonsCompanion.insert(
                 feedbackId: feedbackId,
                 referenceSetupId: referenceSetupId,
-                aspect: aspect,
                 outcome: outcome,
                 rowid: rowid,
               ),
@@ -19204,7 +18341,6 @@ typedef $$TestSessionsTableCreateCompanionBuilder =
       Value<String?> name,
       Value<String?> method,
       Value<String> adjustmentIds,
-      Value<String> goal,
       Value<String> locks,
       Value<String> proposals,
       required DateTime startedAtUTC,
@@ -19224,7 +18360,6 @@ typedef $$TestSessionsTableUpdateCompanionBuilder =
       Value<String?> name,
       Value<String?> method,
       Value<String> adjustmentIds,
-      Value<String> goal,
       Value<String> locks,
       Value<String> proposals,
       Value<DateTime> startedAtUTC,
@@ -19295,11 +18430,6 @@ class $$TestSessionsTableFilterComposer
 
   ColumnFilters<String> get adjustmentIds => $composableBuilder(
     column: $table.adjustmentIds,
-    builder: (column) => ColumnFilters(column),
-  );
-
-  ColumnFilters<String> get goal => $composableBuilder(
-    column: $table.goal,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19411,11 +18541,6 @@ class $$TestSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
-  ColumnOrderings<String> get goal => $composableBuilder(
-    column: $table.goal,
-    builder: (column) => ColumnOrderings(column),
-  );
-
   ColumnOrderings<String> get locks => $composableBuilder(
     column: $table.locks,
     builder: (column) => ColumnOrderings(column),
@@ -19512,9 +18637,6 @@ class $$TestSessionsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<String> get goal =>
-      $composableBuilder(column: $table.goal, builder: (column) => column);
-
   GeneratedColumn<String> get locks =>
       $composableBuilder(column: $table.locks, builder: (column) => column);
 
@@ -19610,7 +18732,6 @@ class $$TestSessionsTableTableManager
                 Value<String?> name = const Value.absent(),
                 Value<String?> method = const Value.absent(),
                 Value<String> adjustmentIds = const Value.absent(),
-                Value<String> goal = const Value.absent(),
                 Value<String> locks = const Value.absent(),
                 Value<String> proposals = const Value.absent(),
                 Value<DateTime> startedAtUTC = const Value.absent(),
@@ -19628,7 +18749,6 @@ class $$TestSessionsTableTableManager
                 name: name,
                 method: method,
                 adjustmentIds: adjustmentIds,
-                goal: goal,
                 locks: locks,
                 proposals: proposals,
                 startedAtUTC: startedAtUTC,
@@ -19648,7 +18768,6 @@ class $$TestSessionsTableTableManager
                 Value<String?> name = const Value.absent(),
                 Value<String?> method = const Value.absent(),
                 Value<String> adjustmentIds = const Value.absent(),
-                Value<String> goal = const Value.absent(),
                 Value<String> locks = const Value.absent(),
                 Value<String> proposals = const Value.absent(),
                 required DateTime startedAtUTC,
@@ -19666,7 +18785,6 @@ class $$TestSessionsTableTableManager
                 name: name,
                 method: method,
                 adjustmentIds: adjustmentIds,
-                goal: goal,
                 locks: locks,
                 proposals: proposals,
                 startedAtUTC: startedAtUTC,
@@ -20304,8 +19422,6 @@ class $AppDatabaseManager {
       $$StravaGearsTableTableManager(_db, _db.stravaGears);
   $$FeedbacksTableTableManager get feedbacks =>
       $$FeedbacksTableTableManager(_db, _db.feedbacks);
-  $$FeedbackObservationsTableTableManager get feedbackObservations =>
-      $$FeedbackObservationsTableTableManager(_db, _db.feedbackObservations);
   $$FeedbackComparisonsTableTableManager get feedbackComparisons =>
       $$FeedbackComparisonsTableTableManager(_db, _db.feedbackComparisons);
   $$TestSessionsTableTableManager get testSessions =>

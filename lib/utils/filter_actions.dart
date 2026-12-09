@@ -2,13 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/enum_labels.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
+import '../models/context/context_weather.dart';
 import '../models/filters/activity_filter.dart';
 import '../models/filters/layer_filter.dart';
 import '../models/filters/local_date_range.dart';
 import '../models/filters/numeric_range.dart';
 import '../models/filters/setup_filter.dart';
+import '../models/filters/weather_filter.dart';
 import '../models/task/task_rule.dart';
 import '../repositories/app_repository.dart';
 import '../widgets/sheets/filter.dart';
@@ -30,6 +33,7 @@ class FilterActions {
       FilterSection.taskPriority => appSettings.enableTaskPriority,
       FilterSection.taskTags => appSettings.enableTaskTags,
       FilterSection.activity => appSettings.enableAdvancedFilters && stravaActive,
+      FilterSection.weather => appSettings.enableAdvancedFilters,
       // Layer toggles are only offered when a layer other than setups can be shown at all.
       FilterSection.mapLayers => appSettings.enableRating || stravaActive,
       FilterSection.timelineLayers =>
@@ -100,14 +104,28 @@ class FilterActions {
       activity.distance,
       l10n,
       unit: appSettings.distanceUnit,
-      fromMeters: AppSettings.convertDistanceFromMeters,
+      fromBase: AppSettings.convertDistanceFromMeters,
     );
     final elevationGainLabel = rangeLabel(
       activity.elevationGain,
       l10n,
       unit: appSettings.altitudeUnit,
-      fromMeters: AppSettings.convertElevationFromMeters,
+      fromBase: AppSettings.convertElevationFromMeters,
     );
+    final weather = enabled.contains(FilterSection.weather) ? filters.weather : const WeatherFilter();
+    final temperatureLabel = rangeLabel(
+      weather.temperature,
+      l10n,
+      unit: appSettings.temperatureUnit,
+      fromBase: ContextWeather.convertTemperatureFromCelsius,
+    );
+    final precipitationLabel = rangeLabel(
+      weather.precipitation,
+      l10n,
+      unit: appSettings.precipitationUnit,
+      fromBase: ContextWeather.convertPrecipitationFromMm,
+    );
+    final shownConditions = Condition.values.where(weather.shows).toList();
     final layers = availableLayers(sections, appSettings: appSettings, stravaActive: stravaActive);
 
     return [
@@ -121,21 +139,29 @@ class FilterActions {
         l10n.filterCountPriorities(priorityCount),
       ?distanceLabel,
       ?elevationGainLabel,
+      ?temperatureLabel,
+      if (shownConditions.length == 1)
+        shownConditions.single.label(l10n)
+      else if (weather.hiddenConditions.isNotEmpty)
+        l10n.filterCountConditions(shownConditions.length),
+      if (weather.hiddenTypes.isNotEmpty)
+        l10n.filterCountWeatherTypes(WeatherType.values.where(weather.showsType).length),
+      ?precipitationLabel,
       if (filters.layers.isActiveFor(layers)) l10n.filterLayersActive,
     ];
   }
 
-  /// [range] (in metres) in the user's [unit]: "10–50 km", "≥ 10 km" or
-  /// "≤ 50 km". `null` while the range is open at both ends.
+  /// [range] (in a base unit such as metres) in the user's [unit]: "10–50 km",
+  /// "≥ 10 km" or "≤ 50 km". `null` while the range is open at both ends.
   static String? rangeLabel(
     NumericRange range,
     AppLocalizations l10n, {
     required String unit,
-    required double? Function(double? meters, String unit) fromMeters,
+    required double? Function(double? value, String unit) fromBase,
   }) {
     final format = NumberFormat.decimalPattern(l10n.localeName)..maximumFractionDigits = 1;
-    final min = range.min == null ? null : format.format(fromMeters(range.min, unit));
-    final max = range.max == null ? null : format.format(fromMeters(range.max, unit));
+    final min = range.min == null ? null : format.format(fromBase(range.min, unit));
+    final max = range.max == null ? null : format.format(fromBase(range.max, unit));
 
     if (min != null && max != null) return "$min–$max $unit";
     if (min != null) return "≥ $min $unit";
@@ -166,6 +192,7 @@ class FilterActions {
         tags: sections.contains(FilterSection.taskTags) ? const {} : null,
       );
       if (sections.contains(FilterSection.activity)) filters.activity = const ActivityFilter();
+      if (sections.contains(FilterSection.weather)) filters.weather = const WeatherFilter();
       filters.layers = filters.layers.copyWith(hidden: filters.layers.hidden.difference(_layersOf(sections)));
     });
   }

@@ -19,6 +19,9 @@ import '../../utils/localized_number.dart';
 import '../../utils/table_column.dart';
 import '../empty_state_placeholder.dart';
 
+// More would make the tooltip taller than the chart, so it couldn't stay inside.
+const _maxTooltipValues = 5;
+
 class SetupLineChart extends StatefulWidget {
   final List<TableColumn> activeColumns;
   final List<Setup> setups;
@@ -70,21 +73,21 @@ class _SetupLineChartState extends State<SetupLineChart> {
 
     if (activeChartColumns.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoAdjustmentsTitle,
         subtitle: context.l10n.chartTrendNoColumnsSubtitle,
       );
     }
     if (widget.setups.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoDataTitle,
         subtitle: context.l10n.chartNoDataSubtitle,
       );
     }
     if (widget.selectedSetups.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoSetupsSelectedTitle,
         subtitle: context.l10n.chartNoSetupsSelectedSubtitle,
       );
@@ -96,7 +99,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
 
     if (validColumns.isEmpty) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartNoNumericalTitle,
         subtitle: context.l10n.chartNoNumericalSubtitle,
       );
@@ -106,13 +109,16 @@ class _SetupLineChartState extends State<SetupLineChart> {
 
     if (chartSetups.length < 2) {
       return EmptyStatePlaceholder(
-        icon: Icons.insights_rounded,
+        icon: Icons.show_chart,
         title: context.l10n.chartLineNotEnoughTitle,
         subtitle: context.l10n.chartLineNotEnoughSubtitle,
       );
     }
 
     final lineChartColors = chartColors(Theme.of(context).colorScheme.primary, validColumns.length);
+    final effectiveSelectedColumn = validColumns.contains(widget.selectedLineChartColumn)
+        ? widget.selectedLineChartColumn
+        : null;
 
     return Column(
       children: [
@@ -123,9 +129,6 @@ class _SetupLineChartState extends State<SetupLineChart> {
           child: LineChart(
             LineChartData(
               lineBarsData: validColumns.mapIndexed((index, column) {
-                final effectiveSelectedColumn = validColumns.contains(widget.selectedLineChartColumn)
-                    ? widget.selectedLineChartColumn
-                    : null;
                 final isSelected = effectiveSelectedColumn == null || effectiveSelectedColumn == column;
                 final color = lineChartColors[index];
                 return LineChartBarData(
@@ -238,9 +241,17 @@ class _SetupLineChartState extends State<SetupLineChart> {
                 },
                 touchTooltipData: LineTouchTooltipData(
                   fitInsideHorizontally: true,
+                  fitInsideVertically: true,
                   getTooltipColor: (touchedSpot) => Theme.of(context).colorScheme.surfaceContainerHighest,
                   getTooltipItems: (touchedSpots) {
+                    // fl_chart sorts touchedSpots by distance to the touch, so bar 0 isn't necessarily first.
+                    final shownSpots = effectiveSelectedColumn == null
+                        ? touchedSpots.take(_maxTooltipValues).toList()
+                        : touchedSpots.where((spot) => validColumns[spot.barIndex] == effectiveSelectedColumn).toList();
+                    final hiddenCount = effectiveSelectedColumn == null ? touchedSpots.length - shownSpots.length : 0;
                     return touchedSpots.map((barSpot) {
+                      final shownIndex = shownSpots.indexOf(barSpot);
+                      if (shownIndex == -1) return null;
                       final column = validColumns[barSpot.barIndex];
                       final adjustment = widget.adjustmentFor(column);
                       final columnName = widget.columnLabel(column);
@@ -251,8 +262,18 @@ class _SetupLineChartState extends State<SetupLineChart> {
                         color: barSpot.bar.color ?? Theme.of(context).colorScheme.onSurface,
                         fontWeight: FontWeight.bold,
                       );
+                      final more = [
+                        if (shownIndex == shownSpots.length - 1 && hiddenCount > 0)
+                          TextSpan(
+                            text: '\n${context.l10n.plusMore(hiddenCount)}',
+                            style: tooltipStyle.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.normal,
+                            ),
+                          ),
+                      ];
 
-                      if (barSpot.barIndex == 0) {
+                      if (shownIndex == 0) {
                         final setup = chartSetups[barSpot.x.toInt()];
                         final dateStr = DateFormat(appSettings.dateFormat, context.l10n.localeName).format(setup.datetimeLocal);
                         return LineTooltipItem(
@@ -271,6 +292,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
                               text: '$columnName: $formattedY${unit.isNotEmpty ? " $unit" : ""}',
                               style: tooltipStyle,
                             ),
+                            ...more,
                           ],
                         );
                       }
@@ -278,6 +300,7 @@ class _SetupLineChartState extends State<SetupLineChart> {
                       return LineTooltipItem(
                         '$columnName: $formattedY${unit.isNotEmpty ? " $unit" : ""}',
                         tooltipStyle,
+                        children: more,
                       );
                     }).toList();
                   },
@@ -294,9 +317,6 @@ class _SetupLineChartState extends State<SetupLineChart> {
             runSpacing: 8,
             alignment: WrapAlignment.center,
             children: validColumns.mapIndexed((index, column) {
-              final effectiveSelectedColumn = validColumns.contains(widget.selectedLineChartColumn)
-                  ? widget.selectedLineChartColumn
-                  : null;
               final isSelected = effectiveSelectedColumn == column;
               final isDimmed = effectiveSelectedColumn != null && !isSelected;
               final color = lineChartColors[index];

@@ -1,46 +1,33 @@
-import 'dart:async';
-
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../../l10n/enum_labels.dart';
 import '../../l10n/l10n.dart';
-import '../../models/adjustment/adjustment.dart';
 import '../../models/app_settings.dart';
 import '../../models/bike.dart';
 import '../../models/component/component.dart';
+import '../../models/component/component_ancestor.dart';
 import '../../models/component/installation.dart';
-import '../../models/feedback/test_session.dart';
-import '../../models/setup.dart';
+import '../../models/task/task_entry.dart';
 import '../../repositories/app_repository.dart';
-import '../../services/component_slot.dart';
-import '../../services/dangling_adjustment_service.dart';
-import '../../services/setup_activity_analysis_service.dart';
 import '../../services/subscription_service.dart';
 import '../../utils/automation_ids.dart';
 import '../../utils/component_actions.dart';
 import '../../utils/installation_timeline_validation.dart';
-import '../../utils/table_column.dart';
-import '../../utils/table_column_comparator.dart';
 import '../../widgets/attachment_row.dart';
-import '../../widgets/chips/filter_sheet_chip.dart';
+import '../../widgets/component_ancestor_display.dart';
+import '../../widgets/details_info_card.dart';
+import '../../widgets/details_tile_grid.dart';
 import '../../widgets/display_data/component_stats_card.dart';
-import '../../widgets/display_data/setup_histogram_chart.dart';
-import '../../widgets/display_data/setup_line_chart.dart';
-import '../../widgets/display_data/setup_radial_chart.dart';
-import '../../widgets/display_data/setup_table.dart';
-import '../../widgets/display_installation_timeline.dart';
 import '../../widgets/empty_state_placeholder.dart';
-import '../../widgets/empty_state_placeholder2.dart';
-import '../../widgets/initial_changed_value_legend.dart';
-import '../../widgets/items/component_list_card.dart';
 import '../../widgets/notes_text.dart';
 import '../../widgets/open_tasks_tile.dart';
-import '../../widgets/sheets/column_filter.dart';
 import '../../widgets/sheets/set_initial_stats.dart';
-import '../../widgets/sheets/strava.dart';
-import '../../widgets/text/section_title.dart';
+import 'bike_details_page.dart';
+import 'component_analysis_page.dart';
+import 'component_history_page.dart';
+import 'mounted_components_page.dart';
 
 class ComponentDetailsPage extends StatefulWidget {
   final String componentId;
@@ -52,95 +39,12 @@ class ComponentDetailsPage extends StatefulWidget {
 }
 
 class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
-  static const int _defaultSelectedSetupCount = 3;
-
-  bool _sortAscending = true;
-  TableColumn? _sortColumn;
-  TableColumn? _selectedLineChartColumn;
-  TableColumn? _selectedHistogramColumn;
-  Set<String>? _selectedSetupIds;
-
-  // Confident setup ranks only, as on the setup tiles.
-  Map<String, int> _ranks = {};
-
-  // Setup columns are rendered by the table itself; only data-driven columns resolve to a value here.
-  AdjustmentValue? _rawValue(Setup setup, TableColumn column) => switch (column) {
-    ComponentAdjustmentColumn(:final adjustmentId) => setup.bikeAdjustmentValues[adjustmentId],
-    PersonAttributeColumn(:final adjustmentId) => setup.personAdjustmentValues[adjustmentId],
-    SetupRankColumn() => switch (_ranks[setup.id]) {
-      final rank? => StepValue(rank),
-      null => null,
-    },
-    SetupTableColumn() || BikeAdjustmentColumn() => null,
-  };
-
-  String _columnLabel(
-    TableColumn column,
-    Iterable<Adjustment> componentAdjustments,
-    Iterable<Adjustment> personAdjustments,
-  ) {
-    return switch (column) {
-      SetupTableColumn(column: final setupColumn) => setupColumn.label(context.l10n),
-      ComponentAdjustmentColumn(:final adjustmentId) =>
-        componentAdjustments.firstWhereOrNull((a) => a.id == adjustmentId)?.name ?? adjustmentId,
-      PersonAttributeColumn(:final adjustmentId) =>
-        personAdjustments.firstWhereOrNull((a) => a.id == adjustmentId)?.name ?? adjustmentId,
-      BikeAdjustmentColumn(:final key) => key.adjustment.name,
-      SetupRankColumn() => context.l10n.setupColumnRank,
-    };
-  }
-
-  Set<TableColumn> _columns = {};
-
-  List<Setup> sortSetupsByColumn({
-    required List<Setup> setups,
-    required Iterable<Adjustment> componentAdjustments,
-    required Iterable<Adjustment> personAdjustments,
-    required Map<String, Bike> bikes,
-    required Map<String, TestSession> testSessions,
-    required Map<String, int> setupActivityCounts,
-  }) {
-    final sortColumn = _sortColumn;
-    if (sortColumn == null) return setups;
-
-    final comparator = tableColumnComparator(
-      sortColumn,
-      context.l10n,
-      valueFor: _rawValue,
-      componentAdjustments: componentAdjustments,
-      personAdjustments: personAdjustments,
-      bikes: bikes,
-      testSessions: testSessions,
-      setupActivityCounts: setupActivityCounts,
-    );
-    if (comparator == null) return setups;
-
-    setups.sort(_sortAscending ? comparator : (a, b) => comparator(b, a));
-    return setups;
-  }
-
   @override
   Widget build(BuildContext context) {
     final appSettings = context.watch<AppSettings>();
     final appRepository = context.watch<AppRepository>();
     final subscriptionService = context.watch<SubscriptionService>();
     final l10n = context.l10n;
-    final hasAnyActivity = context.select<SetupActivityAnalysisService, bool>(
-      (service) => service.hasAnyActivity,
-    );
-    final setupActivityCounts = context.select<SetupActivityAnalysisService, Map<String, int>>(
-      (service) => service.setupActivityCounts,
-    );
-    final setupActivityCountsLoaded = context.select<SetupActivityAnalysisService, bool>(
-      (service) => service.setupActivityCountsLoaded,
-    );
-    final setupActivityCountsFailed = context.select<SetupActivityAnalysisService, bool>(
-      (service) => service.setupActivityCountsFailed,
-    );
-    if (hasAnyActivity) {
-      unawaited(context.read<SetupActivityAnalysisService>().getSetupActivityCounts());
-    }
-
     final component = appRepository.components[widget.componentId];
     if (component == null) {
       return Scaffold(
@@ -153,93 +57,42 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
         ),
       );
     }
-    final componentAdjustments = component.adjustments;
     final descendants = appRepository.affectedDescendants(component.id);
     final initialStats = initialStatsSummary(component.initialStats, appSettings, l10n);
     final attachments = component.attachments;
+    final showStrava = appSettings.enableStrava && subscriptionService.hasStravaEntitlement;
 
     final bikes = appRepository.bikes;
-    final bike = bikes[appRepository.componentHierarchy.currentBike(component.id)];
-
-    final persons = appRepository.persons;
-    final person = persons[bike?.person];
-    final personAdjustments = person?.adjustments ?? [];
-
-    bool isDangling(Setup setup, TableColumn column) => switch (column) {
-      ComponentAdjustmentColumn() => !DanglingAdjustmentService.isInstalledAtSetup(
-        appRepository.componentHierarchy,
-        component,
-        setup,
-      ),
-      PersonAttributeColumn() => setup.person != person?.id,
-      _ => false,
-    };
-
-    final setupsUnsorted = appRepository.view.setups.values
+    final analysisSetupCount = appRepository.view.setups.values
         .where((s) => component.adjustments.any((adj) => s.bikeAdjustmentValues.containsKey(adj.id)))
-        .toList()
-        .reversed
+        .length;
+    final taskEntries = appRepository.taskEntries.values
+        .where((te) => te.association.componentId == widget.componentId)
         .toList();
+    final showHistory = shouldUseInstallationTimeline(
+          featureEnabled: appSettings.enableInstallationTimeline,
+          installations: component.installations,
+        ) ||
+        taskEntries.isNotEmpty;
 
-    _ranks = {
-      if (appSettings.enableRating)
-        for (final s in setupsUnsorted)
-          if (appRepository.rankFor(s.id) case final rank? when rank.isConfident) s.id: rank.rank,
-    };
-
-    // Built-in columns available under the current feature flags.
-    final availableSetupColumns = SetupColumn.values.where(
-      (column) => switch (column) {
-        SetupColumn.tags => appSettings.enableSetupTags,
-        SetupColumn.bookmarked => appSettings.enableSetupBookmark,
-        SetupColumn.activities => hasAnyActivity,
-        SetupColumn.testSession => appSettings.enableRating,
-        _ => true,
-      },
-    );
-
-    // Rebuilt every frame so columns always appear in canonical order; lookup()
-    // carries over the 'active' state of the columns that already existed.
-    final previousColumns = _columns;
-    T retained<T extends TableColumn>(T column) => previousColumns.lookup(column) as T? ?? column;
-
-    _columns = {
-      for (final column in availableSetupColumns.where((c) => c.section != TableColumnSection.feedback))
-        retained(SetupTableColumn(column, active: column.defaultActive)),
-      for (final adjustment in componentAdjustments) retained(ComponentAdjustmentColumn(adjustment.id, active: true)),
-      if (appSettings.enablePerson && person != null)
-        for (final adjustment in personAdjustments) retained(PersonAttributeColumn(adjustment.id, active: false)),
-      for (final column in availableSetupColumns.where((c) => c.section == TableColumnSection.feedback))
-        retained(SetupTableColumn(column, active: column.defaultActive)),
-      if (appSettings.enableRating) retained(SetupRankColumn(active: false)),
-    };
-
-    final orderedColumns = _columns.toList();
-    final activeColumns = orderedColumns.where((c) => c.active).toList();
-    if (!activeColumns.contains(_sortColumn)) _sortColumn = null;
-
-    final sortColumn = _sortColumn;
-    final showDateAxisLabels =
-        sortColumn == null || (sortColumn is SetupTableColumn && sortColumn.column == SetupColumn.date);
-
-    final setups = sortSetupsByColumn(
-      setups: setupsUnsorted,
-      componentAdjustments: componentAdjustments,
-      personAdjustments: personAdjustments,
-      bikes: bikes,
-      testSessions: appRepository.testSessions,
-      setupActivityCounts: setupActivityCounts,
-    );
-
-    _selectedSetupIds ??= (setups.toList()..sort((a, b) => b.datetime.compareTo(a.datetime)))
-        .take(_defaultSelectedSetupCount)
-        .map((s) => s.id)
-        .toSet();
-    _selectedSetupIds!.removeWhere((id) => !setups.any((s) => s.id == id));
-    final selectedSetups = setups.where((s) => _selectedSetupIds!.contains(s.id)).toList();
-    final hasDanglingValues = activeColumns.any(
-      (column) => setups.any((setup) => _rawValue(setup, column) != null && isDangling(setup, column)),
-    );
+    final infoRows = [
+      for (final ancestor in appRepository.componentHierarchy.currentAncestors(component.id))
+        _ancestorTile(context, ancestor, bikes),
+      if (component.notes != null)
+        ListTile(
+          leading: const Icon(Icons.notes),
+          titleAlignment: ListTileTitleAlignment.titleHeight,
+          title: NotesText(component.notes!, maxLines: 10),
+          dense: true,
+        ),
+      if (initialStats != null)
+        ListTile(
+          leading: const Icon(Icons.start),
+          title: Text(l10n.initialStatsChip(initialStats)),
+          dense: true,
+        ),
+      if (attachments.isNotEmpty) AttachmentRow(attachments: attachments),
+    ];
 
     return Scaffold(
       appBar: AppBar(
@@ -268,370 +121,84 @@ class _ComponentDetailsPageState extends State<ComponentDetailsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (appSettings.enableStrava && subscriptionService.hasStravaEntitlement) ...[
-                ComponentStatsCard(componentStats: appRepository.componentStatsOf(component.id)),
-                const Divider(height: 1),
-              ],
-
-              if (component.notes != null)
-                ListTile(
-                  leading: const Icon(Icons.notes),
-                  titleAlignment: ListTileTitleAlignment.titleHeight,
-                  title: NotesText(component.notes!, maxLines: 10),
-                  dense: true,
-                ),
-
-              if (initialStats != null)
-                ListTile(
-                  leading: const Icon(Icons.start),
-                  title: Text(l10n.initialStatsChip(initialStats)),
-                  dense: true,
-                ),
-
-              if (attachments.isNotEmpty) AttachmentRow(attachments: attachments),
-
-              if (component.notes != null || initialStats != null || attachments.isNotEmpty) const Divider(height: 1),
-
-              if (shouldUseInstallationTimeline(
-                featureEnabled: appSettings.enableInstallationTimeline,
-                installations: component.installations,
-              ) || appRepository.taskEntries.values.any((te) => te.association.componentId == widget.componentId)) ...[
-                ExpansionTile(
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  title: Text(
-                    l10n.componentDetailsHistory,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  leading: const Icon(Icons.history),
-                  childrenPadding: const EdgeInsets.only(left: 20, right: 16),
+              if (showStrava) ComponentStatsCard(componentStats: appRepository.componentStatsOf(component.id)),
+              Padding(
+                padding: EdgeInsets.fromLTRB(16, showStrava ? 0 : 16, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 16,
                   children: [
-                    DisplayInstallationTimeline(
-                      component: component,
-                      bikes: bikes,
-                      components: appRepository.components,
-                      hierarchy: appRepository.componentHierarchy,
-                      taskEntries: appRepository.taskEntries.values.where(
-                        (entry) => entry.association.componentId == component.id,
-                      ),
+                    if (infoRows.isNotEmpty) DetailsInfoCard(rows: infoRows),
+                    DetailsTileGrid(
+                      tiles: [
+                        if (appSettings.enableTask) OpenTasksTile.component(componentId: widget.componentId),
+                        if (appSettings.enableInstallOnComponent &&
+                            (descendants.isNotEmpty || component.latestInstallation is! ComponentInstallation))
+                          DetailsTile(
+                            icon: const Icon(Component.iconData),
+                            title: l10n.detailsSubcomponentsTitle,
+                            subtitle: l10n.detailsInstalledCount(descendants.length),
+                            pageBuilder: (_) => MountedComponentsPage.component(componentId: widget.componentId),
+                          ),
+                        DetailsTile(
+                          automationId: AutomationIds.componentDetailsAnalysis,
+                          icon: const Icon(Icons.insights_rounded),
+                          title: l10n.analysisTitle,
+                          subtitle: l10n.analysisSetupsCount(analysisSetupCount),
+                          pageBuilder: (_) => ComponentAnalysisPage(componentId: widget.componentId),
+                        ),
+                        if (showHistory)
+                          DetailsTile(
+                            icon: const Icon(Icons.history),
+                            title: l10n.componentDetailsHistory,
+                            subtitle: _historySummary(l10n, appRepository, appSettings, component, taskEntries),
+                            pageBuilder: (_) => ComponentHistoryPage(componentId: widget.componentId),
+                          ),
+                      ],
                     ),
                   ],
                 ),
-                const Divider(height: 1),
-              ],
-
-              if (appSettings.enableTask) ...[
-                OpenTasksTile.component(componentId: widget.componentId),
-                const Divider(height: 1),
-              ],
-
-              if (appSettings.enableInstallOnComponent && (descendants.isNotEmpty || component.latestInstallation is! ComponentInstallation)) ...[
-                ExpansionTile(
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  leading: const Icon(Component.iconData),
-                  title: Text(
-                    l10n.componentDetailsSubcomponentsTitle(descendants.length),
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  childrenPadding: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
-                  children: [
-                    if (descendants.isEmpty) ...[
-                      EmptyStatePlaceholder2(
-                        iconData: Component.iconData,
-                        title: l10n.noComponentsTitle,
-                        subtitle: l10n.componentDetailsNoSubcomponentsSubtitle,
-                        onTap: () => ComponentActions.addComponent(
-                            context,
-                            initialInstallations: [Installation.componentSinceBeginning(parentComponentId: component.id)],
-                          ),
-                      ),
-                      const SizedBox(height: 8),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: () => ComponentActions.addComponent(
-                            context,
-                            initialInstallations: [Installation.componentSinceBeginning(parentComponentId: component.id)],
-                          ),
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.addComponent),
-                        ),
-                      ),
-                    ] else ...[
-                      ...descendants.map(
-                        (descendant) => ComponentListCard(
-                          component: descendant,
-                          showCurrentAdjustmentValues: false,
-                        ),
-                      ),
-                      Center(
-                        child: TextButton.icon(
-                          onPressed: () => ComponentActions.addComponent(
-                            context,
-                            initialInstallations: [Installation.componentSinceBeginning(parentComponentId: component.id)],
-                          ),
-                          icon: const Icon(Icons.add),
-                          label: Text(l10n.addComponent),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                const Divider(height: 1),
-              ],
-
-              Semantics(
-                container: true,
-                identifier: AutomationIds.componentDetailsAdjustmentHistory,
-                child: SectionTitle(
-                  title: l10n.componentDetailsAdjustmentHistoryTitle,
-                  infoText: l10n.componentDetailsAdjustmentHistoryInfo,
-                ),
               ),
-
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  spacing: 6,
-                  children: [
-                    Semantics(
-                      container: true,
-                      identifier: AutomationIds.componentDetailsColumns,
-                      child: FilterChip(
-                        avatar: const Icon(Icons.view_column_outlined),
-                        showCheckmark: false,
-                        label: Text(l10n.columnsLabel),
-                        selected: _columns.any((c) => c.active),
-                        onSelected: (bool newValue) async {
-                          await showColumnFilterSheet(
-                            context: context,
-                            columns: orderedColumns,
-                            columnLabel: (TableColumn c) => _columnLabel(c, componentAdjustments, personAdjustments),
-                            onColumnStatusChanged: () => setState(() {}), // TableColumn.active is changed
-                          );
-                        },
-                      ),
-                    ),
-                    FilterSheetChip.componentDetailsPage,
-                  ],
-                ),
-              ),
-              if (setups.isNotEmpty && activeColumns.isNotEmpty)
-                SetupTable(
-                  activeColumns: activeColumns,
-                  setups: setups,
-                  selectedSetupIds: _selectedSetupIds!,
-                  sortAscending: _sortAscending,
-                  sortColumn: _sortColumn,
-                  bikes: bikes,
-                  testSessions: appRepository.testSessions,
-                  setupHistory: appRepository.setupHistory,
-                  setupActivityCounts: setupActivityCounts,
-                  valueFor: _rawValue,
-                  isDangling: isDangling,
-                  columnLabel: (column) => _columnLabel(
-                    column,
-                    componentAdjustments,
-                    personAdjustments,
-                  ),
-                  onSort: (column, ascending) {
-                    setState(() {
-                      _sortAscending = ascending;
-                      _sortColumn = column;
-                    });
-                  },
-                  onColumnRemoved: (column) {
-                    setState(() {
-                      column.active = false;
-                      if (_selectedLineChartColumn == column) {
-                        _selectedLineChartColumn = null;
-                      }
-                      if (_selectedHistogramColumn == column) {
-                        _selectedHistogramColumn = null;
-                      }
-                    });
-                  },
-                  onSelectAll: (selected) {
-                    setState(() {
-                      if (selected == true) {
-                        _selectedSetupIds!.addAll(setups.map((setup) => setup.id));
-                      } else {
-                        _selectedSetupIds!.clear();
-                      }
-                    });
-                  },
-                  onSetupSelected: (setup, selected) {
-                    setState(() {
-                      if (selected == true) {
-                        _selectedSetupIds!.add(setup.id);
-                      } else {
-                        _selectedSetupIds!.remove(setup.id);
-                      }
-                    });
-                  },
-                ),
-              if (setups.isNotEmpty && activeColumns.isEmpty)
-                EmptyStatePlaceholder(
-                  icon: Icons.view_column_outlined,
-                  title: l10n.tableNoColumnsTitle,
-                  subtitle: l10n.tableNoColumnsSubtitle,
-                ),
-              if (setups.isEmpty)
-                EmptyStatePlaceholder(
-                  icon: Icons.history_rounded,
-                  title: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsTitle : l10n.noSetupsTitle,
-                  subtitle: component.adjustments.isEmpty ? l10n.componentDetailsNoAdjustmentsSubtitle : null,
-                ),
-              if (activeColumns.isNotEmpty && setups.isNotEmpty) InitialChangedValueLegend(showDangling: hasDanglingValues),
-              const SizedBox(height: 16),
-
-              const Divider(height: 1),
-              Semantics(
-                container: true,
-                identifier: AutomationIds.componentDetailsLineChart,
-                child: SectionTitle(
-                  title: l10n.chartLineTitle,
-                  infoText: l10n.componentDetailsLineChartInfo,
-                ),
-              ),
-              SetupLineChart(
-                activeColumns: activeColumns,
-                setups: setups,
-                selectedSetups: selectedSetups,
-                showDateAxisLabels: showDateAxisLabels,
-                selectedLineChartColumn: _selectedLineChartColumn,
-                valueFor: _rawValue,
-                adjustmentFor: (column) => adjustmentForColumn(
-                  column,
-                  componentAdjustments,
-                  personAdjustments,
-                ),
-                columnLabel: (column) => _columnLabel(
-                  column,
-                  componentAdjustments,
-                  personAdjustments,
-                ),
-                onSelectedColumnChanged: (column) {
-                  setState(() => _selectedLineChartColumn = column);
-                },
-                onColumnRemoved: (column) {
-                  setState(() {
-                    column.active = false;
-                    if (_selectedLineChartColumn == column) {
-                      _selectedLineChartColumn = null;
-                    }
-                  });
-                },
-              ),
-
-              const Divider(height: 1),
-              Semantics(
-                container: true,
-                identifier: AutomationIds.componentDetailsRadialChart,
-                child: SectionTitle(
-                  title: l10n.chartRadialTitle,
-                  infoText: l10n.chartRadialInfo,
-                ),
-              ),
-              SetupRadialChart(
-                activeColumns: activeColumns,
-                setups: setups,
-                selectedSetups: selectedSetups,
-                valueFor: _rawValue,
-                adjustmentFor: (column) => adjustmentForColumn(
-                  column,
-                  componentAdjustments,
-                  personAdjustments,
-                ),
-                columnLabel: (column) => _columnLabel(
-                  column,
-                  componentAdjustments,
-                  personAdjustments,
-                ),
-                onSetupRemoved: (setupId) {
-                  setState(() => _selectedSetupIds!.remove(setupId));
-                },
-              ),
-
-              if (appSettings.enableStrava) ...[
-                const Divider(height: 1),
-                Semantics(
-                  container: true,
-                  identifier: AutomationIds.componentDetailsHistogram,
-                  child: SectionTitle(
-                    title: l10n.chartHistogramTitle,
-                    infoText: l10n.componentDetailsHistogramInfo,
-                  ),
-                ),
-                if (!subscriptionService.hasStravaEntitlement)
-                  EmptyStatePlaceholder(
-                    icon: Icons.lock_outline,
-                    title: l10n.chartHistogramLockedTitle,
-                    subtitle: l10n.chartHistogramLockedSubtitle,
-                    actionLabel: l10n.viewPlans,
-                    actionIcon: Icons.auto_awesome,
-                    onAction: () => showStravaSheet(context: context),
-                  )
-                else
-                  SetupHistogramChart(
-                    activeColumns: activeColumns,
-                    setups: setups,
-                    setupActivityCounts: setupActivityCounts,
-                    hasAnyActivity: hasAnyActivity,
-                    activityCountsLoaded: setupActivityCountsLoaded,
-                    activityCountsFailed: setupActivityCountsFailed,
-                    selectedHistogramColumn: _selectedHistogramColumn,
-                    valueFor: _rawValue,
-                    currentValueFor: (column) => switch (column) {
-                      // Not mounted (uninstalled, archived, deleted): no current value to show.
-                      ComponentAdjustmentColumn(:final adjustmentId) =>
-                        appRepository.componentHierarchy.currentBike(component.id) == null
-                            ? null
-                            : appRepository.currentAdjustmentValues[adjustmentId],
-                      PersonAttributeColumn(:final adjustmentId) => appRepository.currentAdjustmentValues[adjustmentId],
-                      _ => null,
-                    },
-                    adjustmentFor: (column) => adjustmentForColumn(
-                      column,
-                      componentAdjustments,
-                      personAdjustments,
-                    ),
-                    slotFor: (setup, column) => column is ComponentAdjustmentColumn
-                        ? slotOnBikeAt(
-                            appRepository.componentHierarchy,
-                            component,
-                            bikeId: setup.bike,
-                            atUTC: setup.datetimeLocal.toUtc(),
-                          )
-                        : null,
-                    columnLabel: (column) => _columnLabel(
-                      column,
-                      componentAdjustments,
-                      personAdjustments,
-                    ),
-                    onSelectedColumnChanged: (column) {
-                      setState(() => _selectedHistogramColumn = column);
-                    },
-                    onColumnRemoved: (column) {
-                      setState(() {
-                        column.active = false;
-                        if (_selectedHistogramColumn == column) {
-                          _selectedHistogramColumn = null;
-                        }
-                      });
-                    },
-                  ),
-              ],
             ],
           ),
         ),
       ),
+    );
+  }
+
+  /// The date of the newest entry on [ComponentHistoryPage].
+  String _historySummary(
+    AppLocalizations l10n,
+    AppRepository appRepository,
+    AppSettings appSettings,
+    Component component,
+    List<TaskEntry> taskEntries,
+  ) {
+    final latest = [
+      for (final i in component.installations) (utc: i.dateTimeUTC, local: i.dateTimeLocal),
+      for (final change in appRepository.componentHierarchy.inheritedRootChanges(component.id))
+        (utc: change.cause.dateTimeUTC, local: change.cause.dateTimeLocal),
+      for (final entry in taskEntries) (utc: entry.dateTimeUTC, local: entry.dateTimeLocal),
+    ].sortedBy((date) => date.utc).lastOrNull;
+    if (latest == null) return l10n.detailsNoHistory;
+    if (latest.utc.millisecondsSinceEpoch == 0) return l10n.timelineFromBeginning;
+    return l10n.detailsHistoryLastEntry(DateFormat(appSettings.dateFormat, l10n.localeName).format(latest.local));
+  }
+
+  Widget _ancestorTile(BuildContext context, ComponentAncestor ancestor, Map<String, Bike> bikes) {
+    final missing = ancestor.isMissing(bikes);
+    final color = missing ? Theme.of(context).colorScheme.error : null;
+    final WidgetBuilder? page = switch (ancestor) {
+      BikeAncestor(:final bikeId) when !missing => (_) => BikeDetailsPage(bikeId: bikeId),
+      ParentComponentAncestor(:final component) => (_) => ComponentDetailsPage(componentId: component.id),
+      _ => null,
+    };
+    return ListTile(
+      leading: Icon(ancestor.iconData, color: color),
+      title: Text(ancestor.label(bikes, context.l10n), style: TextStyle(color: color)),
+      trailing: page == null ? null : const Icon(Icons.chevron_right),
+      onTap: page == null ? null : () => Navigator.push(context, MaterialPageRoute<void>(builder: page)),
+      dense: true,
     );
   }
 }

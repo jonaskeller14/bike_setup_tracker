@@ -28,6 +28,16 @@ void main() {
       expect(settings.themeMode, ThemeMode.system);
     });
 
+    test('Google Drive, cloud sync and accounts are off until turned on', () async {
+      SharedPreferences.setMockInitialValues({});
+      final settings = AppSettings();
+      await settings.loadAppSettings();
+
+      expect(settings.enableGoogleDrive, isFalse);
+      expect(settings.enableCloudSync, isFalse);
+      expect(settings.enableAccounts, isFalse);
+    });
+
     test('a stored per-key value overrides the default', () async {
       SharedPreferences.setMockInitialValues({
         '${_kPrefix}enableCalendar': true,
@@ -294,29 +304,6 @@ void main() {
       expect(settings.distanceUnit, 'km');
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.containsKey('${_kPrefix}distanceUnit'), isFalse);
-    });
-  });
-
-  group('AppSettings — enableTestSessionGoal', () {
-    test('persists, loads and resets', () async {
-      SharedPreferences.setMockInitialValues({});
-      final settings = AppSettings();
-      await settings.loadAppSettings();
-      expect(settings.enableTestSessionGoal, isFalse);
-
-      settings.enableTestSessionGoal = true;
-      await flushWrites();
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getBool('${_kPrefix}enableTestSessionGoal'), isTrue);
-      expect(settings.hasDefaultValues, isFalse);
-
-      final reloaded = AppSettings();
-      await reloaded.loadAppSettings();
-      expect(reloaded.enableTestSessionGoal, isTrue);
-
-      await reloaded.resetToDefaults();
-      expect(reloaded.enableTestSessionGoal, isFalse);
-      expect(prefs.getBool('${_kPrefix}enableTestSessionGoal'), isNull);
     });
   });
 

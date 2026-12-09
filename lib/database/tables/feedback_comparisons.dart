@@ -10,11 +10,8 @@ class FeedbackComparisons extends Table {
   // May dangle once the setup is purged.
   TextColumn get referenceSetupId => text().references(Setups, #id)();
 
-  // `overall` or `<end>.<attribute>`.
-  TextColumn get aspect => text()();
-
   IntColumn get outcome => integer()();
 
   @override
-  Set<Column> get primaryKey => {feedbackId, referenceSetupId, aspect};
+  Set<Column> get primaryKey => {feedbackId, referenceSetupId};
 }

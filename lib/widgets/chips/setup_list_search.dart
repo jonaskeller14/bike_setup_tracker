@@ -5,12 +5,9 @@ import 'package:provider/provider.dart';
 
 import '../../l10n/entity_names.dart';
 import '../../l10n/enum_labels.dart';
-import '../../l10n/feedback_text.dart';
 import '../../l10n/l10n.dart';
-import '../../l10n/test_session_text.dart';
 import '../../models/app_settings.dart';
 import '../../models/context/context_place.dart';
-import '../../models/feedback/feedback_summary.dart';
 import '../../models/filters/layer_filter.dart';
 import '../../models/timeline_entry.dart';
 import '../../pages/details/setup_details_page.dart';
@@ -138,7 +135,6 @@ class SetupListSearch extends StatelessWidget {
                 .where(
                   (f) => searchFieldsMatch([
                     f.notes,
-                    ...f.orderedIssues.map((issue) => issue.labelText(context.l10n)),
                     ...ContextPlace.searchableFields(f.place),
                   ], searchTokens),
                 )
@@ -147,7 +143,7 @@ class SetupListSearch extends StatelessWidget {
         }
 
         // A session shows as one item, with all its runs and their feedbacks,
-        // when its name, a goal, a run name or anything inside it matches.
+        // when its name, a run name or anything inside it matches.
         if (appSettings.enableRating && layers.shows(TimelineLayer.setups)) {
           final sessions = appRepository.view.testSessions;
           String? sessionIdOf(TimelineEntry entry) => switch (entry) {
@@ -158,10 +154,7 @@ class SetupListSearch extends StatelessWidget {
           };
           final matchedIds = <String>{
             for (final session in sessions.values)
-              if (searchFieldsMatch([
-                session.name,
-                ...session.goal.map((aspect) => testSessionGoalLabel(aspect, appRepository.customIssues.labelOf, context.l10n)),
-              ], searchTokens))
+              if (searchFieldsMatch([session.name], searchTokens))
                 session.id,
             for (final entry in matchingEntries)
               if (sessionIdOf(entry) case final id? when sessions.containsKey(id)) id,

@@ -16,6 +16,7 @@ class FilterSheetChip extends StatelessWidget {
     FilterSection.dateRange,
     FilterSection.setups,
     FilterSection.activity,
+    FilterSection.weather,
     FilterSection.timelineLayers,
   });
   static const personList = FilterSheetChip._({FilterSection.bike});
@@ -25,6 +26,7 @@ class FilterSheetChip extends StatelessWidget {
     FilterSection.dateRange,
     FilterSection.setups,
     FilterSection.activity,
+    FilterSection.weather,
     FilterSection.mapLayers,
   });
   static const calendar = FilterSheetChip._({
@@ -32,14 +34,16 @@ class FilterSheetChip extends StatelessWidget {
     FilterSection.dateRange,
     FilterSection.setups,
     FilterSection.activity,
+    FilterSection.weather,
     FilterSection.timelineLayers,
   });
   static const componentDetailsPage = FilterSheetChip._({
     FilterSection.bike,
     FilterSection.dateRange,
     FilterSection.setups,
+    FilterSection.weather,
   });
-  static const bikeDetailsPage = FilterSheetChip._({FilterSection.setups});
+  static const bikeDetailsPage = FilterSheetChip._({FilterSection.setups, FilterSection.weather});
 
   final Set<FilterSection> sections;
 

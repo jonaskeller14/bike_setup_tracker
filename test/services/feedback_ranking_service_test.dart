@@ -1,6 +1,4 @@
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/services/feedback_ranking_service.dart';
@@ -27,7 +25,7 @@ void main() {
   }
 
   FeedbackComparison overall(String referenceSetupId, int outcome) =>
-      FeedbackComparison(referenceSetupId: referenceSetupId, aspect: const OverallAspect(), outcome: outcome);
+      FeedbackComparison(referenceSetupId: referenceSetupId, outcome: outcome);
 
   RideFeedback feedback(Set<FeedbackComparison> comparisons, {String bike = bikeA}) {
     final at = DateTime.utc(2026, 2, 1);
@@ -121,25 +119,6 @@ void main() {
       expect(gap(1), greaterThan(1));
       expect(gap(2), greaterThan(gap(1)));
       expect(gap(-2), lessThan(1));
-    });
-
-    test('aspect rows are ignored', () {
-      final ranks = FeedbackRankingService.rank(
-        setups: setupsOf([setup('a'), setup('b')]),
-        feedbacksBySetup: {
-          'b': [
-            feedback({
-              const FeedbackComparison(
-                referenceSetupId: 'a',
-                aspect: EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort),
-                outcome: 1,
-              ),
-            }),
-          ],
-        },
-      );
-
-      expect(ranks, isEmpty);
     });
 
     test('repeated comparisons of the same pair add evidence', () {

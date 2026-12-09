@@ -9,11 +9,9 @@ import 'package:bike_setup_tracker/models/component/component_preset.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/context/context_position.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -601,7 +599,7 @@ void main() {
       expect(row.toModel(), setup);
     });
 
-    test('a feedback with observations and comparisons survives a database round trip', () async {
+    test('a feedback with comparisons survives a database round trip', () async {
       final feedback = RideFeedback(
         id: 'f1',
         lastModified: DateTime.utc(2026, 10, 1),
@@ -612,32 +610,19 @@ void main() {
         dateTimeLocal: DateTime(2026, 10, 1, 12),
         notes: 'Wet roots',
         position: const ContextPosition(latitude: 47.1, longitude: 8.2),
-        observations: {
-          const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort)),
-          const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.calm)),
-          const FeedbackObservation(key: UnknownFeedbackKey('future:m1'), value: 102.5, textValue: '102500000'),
-          const FeedbackObservation(key: UnknownFeedbackKey('future.key'), value: 3),
-        },
         comparisons: {
-          const FeedbackComparison(referenceSetupId: 's1', aspect: OverallAspect(), outcome: 2),
-          const FeedbackComparison(
-            referenceSetupId: 's1',
-            aspect: EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort),
-            outcome: -1,
-          ),
-          const FeedbackComparison(referenceSetupId: 's0', aspect: OverallAspect(), outcome: 0),
+          const FeedbackComparison(referenceSetupId: 's1', outcome: 2),
+          const FeedbackComparison(referenceSetupId: 's0', outcome: 0),
         },
       );
       await database.feedbackDao.insertFeedbackWithChildren(
         feedback: feedback.toCompanion(),
-        observations: feedback.observationCompanions(),
         comparisons: feedback.comparisonCompanions(),
       );
 
       final rows = await database.feedbackDao.watchAllFeedbacksWithChildren().first;
       expect(rows, hasLength(1));
-      expect(rows.single.observations, hasLength(4));
-      expect(rows.single.comparisons, hasLength(3));
+      expect(rows.single.comparisons, hasLength(2));
       final restored = rows.single.toModel();
       expect(restored, feedback);
       expect(restored.dateTimeLocal.isUtc, isFalse);
@@ -651,11 +636,20 @@ void main() {
         name: 'Fork rebound',
         method: method,
         adjustmentIds: const ['pressure', 'lsr'],
-        goal: const [
-          EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
-          UnknownAspect('future.aspect'),
+        lockEvents: [
+          TestSessionLockEvent(
+            adjustmentId: 'lsr',
+            value: const StepValue(8),
+            atUTC: DateTime.utc(2026, 10, 1, 10),
+            atLocal: DateTime(2026, 10, 1, 12),
+          ),
+          TestSessionLockEvent(
+            adjustmentId: 'pressure',
+            value: null,
+            atUTC: DateTime.utc(2026, 10, 1, 11),
+            atLocal: DateTime(2026, 10, 1, 13),
+          ),
         ],
-        locks: const {'lsr': StepValue(8)},
         startedAtUTC: DateTime.utc(2026, 10, 1, 9),
         startedAtLocal: DateTime(2026, 10, 1, 11),
         endedAtUTC: DateTime.utc(2026, 10, 1, 12),

@@ -7,6 +7,7 @@ import '../tables/setup_adjustment_values.dart';
 import '../tables/setups.dart';
 import 'deleted_record_value.dart';
 import 'soft_delete_dao_mixin.dart';
+import 'watch_reads.dart';
 
 part 'setups_dao.g.dart';
 
@@ -29,27 +30,10 @@ class SetupsDao extends DatabaseAccessor<AppDatabase> with _$SetupsDaoMixin, Sof
   Stream<List<SetupDb>> watchAllSetups() => watchAllActive();
   Stream<List<SetupDb>> watchDeletedSetups() => watchAllDeleted();
 
-  Stream<List<SetupWithValues>> watchAllSetupsWithValues() {
-    final query = (select(setups)..where((t) => isDeletedColumn.equals(false))).join([
-      leftOuterJoin(setupAdjustmentValues, setupAdjustmentValues.setupId.equalsExp(setups.id)),
-      leftOuterJoin(adjustments, adjustments.id.equalsExp(setupAdjustmentValues.adjustmentId)),
-    ]);
-
-    return query.watch().map((rows) {
-      final Map<String, SetupWithValues> grouped = {};
-      for (final row in rows) {
-        final setup = row.readTable(setups);
-        final value = row.readTableOrNull(setupAdjustmentValues);
-        final adjustment = row.readTableOrNull(adjustments);
-        
-        final entry = grouped.putIfAbsent(setup.id, () => SetupWithValues(setup: setup, values: []));
-        if (value != null) {
-          entry.values.add(TypedSetupValue(value: value, adjustment: adjustment));
-        }
-      }
-      return grouped.values.toList();
-    });
-  }
+  /// Three queries grouped in Dart rather than one join: the join repeats
+  /// every setup and adjustment column on each value row.
+  Stream<List<SetupWithValues>> watchAllSetupsWithValues() =>
+      watchReads([setups, setupAdjustmentValues, adjustments], () => _readSetupsWithValues(includeDeleted: false));
 
   Future<SetupDb?> getSetup(String id) {
     return (select(setups)..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -176,23 +160,20 @@ class SetupsDao extends DatabaseAccessor<AppDatabase> with _$SetupsDaoMixin, Sof
     }
   }
 
-  Future<List<SetupWithValues>> getAllSetupsWithValuesBypass() async {
-    final query = select(setups).join([
-      leftOuterJoin(setupAdjustmentValues, setupAdjustmentValues.setupId.equalsExp(setups.id)),
-      leftOuterJoin(adjustments, adjustments.id.equalsExp(setupAdjustmentValues.adjustmentId)),
-    ]);
+  Future<List<SetupWithValues>> getAllSetupsWithValuesBypass() => _readSetupsWithValues(includeDeleted: true);
 
-    final rows = await query.get();
-    final Map<String, SetupWithValues> grouped = {};
-    for (final row in rows) {
-      final setup = row.readTable(setups);
-      final value = row.readTableOrNull(setupAdjustmentValues);
-      final adjustment = row.readTableOrNull(adjustments);
-      
-      final entry = grouped.putIfAbsent(setup.id, () => SetupWithValues(setup: setup, values: []));
-      if (value != null) {
-        entry.values.add(TypedSetupValue(value: value, adjustment: adjustment));
-      }
+  Future<List<SetupWithValues>> _readSetupsWithValues({required bool includeDeleted}) async {
+    final setupQuery = select(setups);
+    if (!includeDeleted) setupQuery.where((t) => isDeletedColumn.equals(false));
+    // In primary-key order, as the join read them.
+    final valueQuery = select(setupAdjustmentValues)
+      ..orderBy([(t) => OrderingTerm(expression: t.setupId), (t) => OrderingTerm(expression: t.adjustmentId)]);
+    final (setupRows, adjustmentRows, valueRows) = await (setupQuery.get(), select(adjustments).get(), valueQuery.get()).wait;
+
+    final grouped = {for (final setup in setupRows) setup.id: SetupWithValues(setup: setup, values: [])};
+    final adjustmentsById = {for (final adjustment in adjustmentRows) adjustment.id: adjustment};
+    for (final value in valueRows) {
+      grouped[value.setupId]?.values.add(TypedSetupValue(value: value, adjustment: adjustmentsById[value.adjustmentId]));
     }
     return grouped.values.toList();
   }

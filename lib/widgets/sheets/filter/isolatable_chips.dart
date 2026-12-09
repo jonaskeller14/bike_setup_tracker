@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class IsolatableChipOption {
   const IsolatableChipOption({
@@ -31,6 +34,7 @@ class IsolatableChips extends StatelessWidget {
           onLongPress: options.length < 2
               ? null
               : () {
+                  unawaited(HapticFeedback.selectionClick());
                   final isIsolated = option.selected && options.where((o) => o.selected).length == 1;
                   for (var i = 0; i < options.length; i++) {
                     options[i].onChanged(isIsolated ? true : i == index);

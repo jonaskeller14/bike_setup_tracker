@@ -7,9 +7,6 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -53,7 +50,6 @@ RideFeedback _feedback(
   String setupId,
   int hour, {
   String? notes,
-  Set<FeedbackObservation> observations = const {},
   Map<String, int> comparisons = const {},
 }) => RideFeedback(
   bike: 'bike',
@@ -61,15 +57,11 @@ RideFeedback _feedback(
   dateTimeUTC: DateTime(2026, 5, 2, hour, 30).toUtc(),
   dateTimeLocal: DateTime(2026, 5, 2, hour, 30),
   notes: notes,
-  observations: observations,
   comparisons: {
     for (final MapEntry(key: reference, value: outcome) in comparisons.entries)
-      FeedbackComparison(referenceSetupId: reference, aspect: const OverallAspect(), outcome: outcome),
+      FeedbackComparison(referenceSetupId: reference, outcome: outcome),
   },
 );
-
-FeedbackObservation _issue(FeedbackEnd end, FeedbackAttribute attribute) =>
-    FeedbackObservation.flag(IssueKey(end, attribute));
 
 void main() {
   const pathProviderChannel = MethodChannel('plugins.flutter.io/path_provider');
@@ -176,7 +168,7 @@ void main() {
     final labels = columnLabels(tester);
     expect(labels.first, 'Name');
     expect(labels[1], startsWith('Rebound'));
-    expect(labels.sublist(2), ['Issues', 'Evaluation', 'Feedback notes']);
+    expect(labels.sublist(2), ['Evaluation', 'Feedback notes']);
   });
 
   testWidgets('a Compare session preselects what its candidates differ in', (tester) async {
@@ -195,17 +187,12 @@ void main() {
           'run2',
           11,
           notes: 'Too harsh',
-          observations: {
-            _issue(FeedbackEnd.front, FeedbackAttribute.comfort),
-            _issue(FeedbackEnd.rear, FeedbackAttribute.grip),
-          },
           comparisons: {'run1': 2},
         ),
         _feedback(
           'run2',
           12,
           notes: 'Better on roots\nStill loud',
-          observations: {const FeedbackObservation.flag(NoIssueKey())},
           comparisons: {'run1': 1},
         ),
       ],
@@ -213,11 +200,10 @@ void main() {
     await pump(tester, session());
 
     expect(tester.widget<DataTable>(find.byType(DataTable)).rows, hasLength(2));
-    expect(find.text('Front: Harsh, Rear: Low grip\nNo issues'), findsOneWidget);
     expect(find.text('Better than run1\nSlightly better than run1'), findsOneWidget);
     // run1 has no feedback.
     expect(find.text('Too harsh\nBetter on roots\nStill loud'), findsOneWidget);
-    expect(find.text('-'), findsNWidgets(3));
+    expect(find.text('-'), findsNWidgets(2));
     expect(tester.takeException(), isNull);
   });
 
@@ -321,10 +307,7 @@ void main() {
           _feedback(
             'run2',
             11,
-            observations: {
-              _issue(FeedbackEnd.front, FeedbackAttribute.comfort),
-              _issue(FeedbackEnd.rear, FeedbackAttribute.grip),
-            },
+            notes: 'Harsh up front, rear washes out in wet turns',
             comparisons: {'run1': 2},
           ),
         ],

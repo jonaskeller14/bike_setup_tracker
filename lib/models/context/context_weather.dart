@@ -25,6 +25,40 @@ enum Condition {
   };
 }
 
+/// The weather codes grouped as [ContextWeather.getStaticIconData] groups
+/// their icons.
+enum WeatherType {
+  clear,
+  cloudy,
+  fog,
+  drizzle,
+  rain,
+  snow,
+  thunderstorm;
+
+  static WeatherType? fromCode(int? code) => switch (code) {
+    0 || 1 => clear,
+    2 || 3 => cloudy,
+    45 || 48 => fog,
+    51 || 53 || 55 || 56 || 57 => drizzle,
+    61 || 63 || 65 || 66 || 67 || 80 || 81 || 82 => rain,
+    71 || 73 || 75 || 77 || 85 || 86 => snow,
+    95 || 96 || 99 => thunderstorm,
+    _ => null,
+  };
+
+  /// The icon of one representative code of the group.
+  IconData get iconData => ContextWeather.getStaticIconData(switch (this) {
+    clear => 0,
+    cloudy => 3,
+    fog => 45,
+    drizzle => 53,
+    rain => 63,
+    snow => 73,
+    thunderstorm => 95,
+  });
+}
+
 @immutable
 class ContextWeather {
   final DateTime currentDateTime;

@@ -29,7 +29,7 @@ void main() {
     required Map<String, AdjustmentValue> previousValues,
     required Map<String, AdjustmentValue> values,
     required Key formKey,
-    bool prefillFromInitial = false,
+    bool optional = true,
   }) {
     return localizedTestApp(
       theme: materialAppTheme,
@@ -40,7 +40,7 @@ void main() {
             adjustments: adjustments,
             initialAdjustmentValues: previousValues,
             adjustmentValues: values,
-            prefillFromInitial: prefillFromInitial,
+            optional: optional,
             onAdjustmentValueChanged: ({required Adjustment adjustment, required AdjustmentValue newValue}) =>
                 values[adjustment.id] = newValue,
             removeFromAdjustmentValues: ({required Adjustment adjustment}) => values.remove(adjustment.id),
@@ -147,17 +147,17 @@ void main() {
     });
   });
 
-  group("AdjustmentSetList with pre-fill", () {
-    testWidgets("pre-fills the previous value and requires it", (WidgetTester tester) async {
+  group("AdjustmentSetList with required values", () {
+    testWidgets("shows the pre-filled value and requires it", (WidgetTester tester) async {
       final adjustment = numerical();
       final formKey = GlobalKey<FormState>();
       await tester.pumpWidget(
         buildList(
           adjustments: [adjustment],
           previousValues: {adjustment.id: const NumericalValue(65.0)},
-          values: {},
+          values: {adjustment.id: const NumericalValue(65.0)},
           formKey: formKey,
-          prefillFromInitial: true,
+          optional: false,
         ),
       );
 
@@ -167,6 +167,25 @@ void main() {
       expect(formKey.currentState!.validate(), isFalse);
       await tester.pump();
       expect(find.text('Please enter a value'), findsOneWidget);
+    });
+
+    testWidgets("leaves a value it is not given empty instead of the previous one", (WidgetTester tester) async {
+      final adjustment = numerical();
+      final values = <String, AdjustmentValue>{};
+      final formKey = GlobalKey<FormState>();
+      await tester.pumpWidget(
+        buildList(
+          adjustments: [adjustment],
+          previousValues: {adjustment.id: const NumericalValue(65.0)},
+          values: values,
+          formKey: formKey,
+          optional: false,
+        ),
+      );
+
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, isEmpty);
+      expect(values, isEmpty);
+      expect(formKey.currentState!.validate(), isFalse);
     });
   });
 
@@ -183,7 +202,7 @@ void main() {
           previousValues: {adjustment.id: const NumericalValue(65.0)},
           values: {adjustment.id: const NumericalValue(70.5)},
           formKey: GlobalKey<FormState>(),
-          prefillFromInitial: true,
+          optional: false,
         ),
       );
 
@@ -197,9 +216,9 @@ void main() {
         buildList(
           adjustments: [adjustment],
           previousValues: {adjustment.id: const NumericalValue(65.0)},
-          values: {},
+          values: {adjustment.id: const NumericalValue(65.0)},
           formKey: GlobalKey<FormState>(),
-          prefillFromInitial: true,
+          optional: false,
         ),
       );
 
@@ -212,9 +231,9 @@ void main() {
         buildList(
           adjustments: [adjustment],
           previousValues: {adjustment.id: const NumericalValue(65.0)},
-          values: {},
+          values: {adjustment.id: const NumericalValue(65.0)},
           formKey: GlobalKey<FormState>(),
-          prefillFromInitial: true,
+          optional: false,
         ),
       );
 
@@ -235,7 +254,7 @@ void main() {
           previousValues: {adjustment.id: const BooleanValue(false)},
           values: {adjustment.id: const BooleanValue(true)},
           formKey: GlobalKey<FormState>(),
-          prefillFromInitial: true,
+          optional: false,
         ),
       );
 

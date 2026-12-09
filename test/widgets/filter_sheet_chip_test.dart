@@ -1,8 +1,12 @@
 import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
+import 'package:bike_setup_tracker/models/context/context_weather.dart';
+import 'package:bike_setup_tracker/models/context/weather_bounds.dart';
 import 'package:bike_setup_tracker/models/filters/layer_filter.dart';
 import 'package:bike_setup_tracker/models/filters/local_date_range.dart';
+import 'package:bike_setup_tracker/models/filters/numeric_range.dart';
 import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
+import 'package:bike_setup_tracker/models/filters/weather_filter.dart';
 import 'package:bike_setup_tracker/models/strava/activity_bounds.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/repositories/filter_controller.dart';
@@ -39,6 +43,7 @@ void main() {
     when(() => mockRepository.filters).thenReturn(filters);
     when(() => mockRepository.bikes).thenReturn({'b1': bike1});
     when(() => mockRepository.activityBounds).thenReturn(ActivityBounds.empty);
+    when(() => mockRepository.weatherBounds).thenReturn(WeatherBounds.empty);
     when(() => mockSubscription.hasStravaEntitlement).thenReturn(false);
   });
 
@@ -246,6 +251,34 @@ void main() {
     });
   });
 
+  group('FilterSheetChip label — weather filter', () {
+    setUp(() => appSettings.enableAdvancedFilters = true);
+
+    testWidgets('shows one label per weather criterion and resets them', (tester) async {
+      selectBike();
+      filters.weather = const WeatherFilter(
+        hiddenConditions: {Condition.dry, Condition.moist},
+        temperature: NumericRange(min: 5, max: 20),
+      );
+      await tester.pumpWidget(createWidgetUnderTest(FilterSheetChip.calendar));
+
+      expect(find.text('Bike 1 + 5–20 °C + 2 Conditions'), findsOneWidget);
+
+      tester.widget<FilterChip>(find.byType(FilterChip)).onDeleted!();
+      await tester.pumpAndSettle();
+      expect(filters.weather, const WeatherFilter());
+    });
+
+    testWidgets('ignores the weather criteria while advanced filters are off', (tester) async {
+      appSettings.enableAdvancedFilters = false;
+      appSettings.enableSetupTags = true;
+      filters.weather = const WeatherFilter(hiddenConditions: {Condition.dry});
+      await tester.pumpWidget(createWidgetUnderTest(FilterSheetChip.bikeDetailsPage));
+
+      expect(find.text('Filter'), findsOneWidget);
+    });
+  });
+
   group('FilterSheetChip — map filter delegation', () {
     const mapChip = FilterSheetChip.map;
 
@@ -442,6 +475,39 @@ void main() {
       expect(find.text('Visibility'), findsOneWidget);
       expect(find.text('Distance'), findsNothing);
       expect(find.text('Elevation Gain'), findsNothing);
+    });
+
+    testWidgets('offers the weather criteria on every page that shows setups or feedbacks', (tester) async {
+      appSettings.enableAdvancedFilters = true;
+      for (final chip in [
+        FilterSheetChip.setupList,
+        FilterSheetChip.map,
+        FilterSheetChip.calendar,
+        FilterSheetChip.componentDetailsPage,
+        FilterSheetChip.bikeDetailsPage,
+      ]) {
+        await openSheet(tester, chip);
+        expect(find.text('Weather'), findsOneWidget);
+        expect(find.text('Temperature'), findsOneWidget);
+        expect(find.text('Precipitation'), findsOneWidget);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
+    });
+
+    testWidgets('hides the weather criteria while advanced filters are off and on the other pages', (tester) async {
+      appSettings.enableSetupTags = true;
+      await openSheet(tester, FilterSheetChip.setupList);
+      expect(find.text('Weather'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+
+      appSettings.enableAdvancedFilters = true;
+      for (final chip in [FilterSheetChip.garageList, FilterSheetChip.taskList, FilterSheetChip.personList]) {
+        await openSheet(tester, chip);
+        expect(find.text('Weather'), findsNothing);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+      }
     });
 
     testWidgets('a long-press isolates a layer', (tester) async {

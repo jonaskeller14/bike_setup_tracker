@@ -31,7 +31,7 @@ class SetupActions {
     final appRepository = context.read<AppRepository>();
 
     if (appRepository.bikes.values.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         AppSnackBar.error(
           context,
           context.l10n.setupActionBikeRequired,
@@ -44,7 +44,7 @@ class SetupActions {
       return;
     }
     if (appRepository.components.values.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(context).showAppSnackBar(
         AppSnackBar.error(
           context,
           context.l10n.setupActionComponentRequired,
@@ -87,6 +87,8 @@ class SetupActions {
 
     await appRepository.editSetups([editedSetup]);
     await AttachmentActions.deleteUnsaved(setup.attachments, saved: editedSetup.attachments);
+    if (!context.mounted) return;
+    await TestSessionActions.offerLockCorrection(context, edited: editedSetup);
   }
 
   static Future<Setup?> duplicateSetup(BuildContext context, {required Setup setup}) async {
@@ -98,7 +100,13 @@ class SetupActions {
       return TestSessionActions.addRun(context, session: session, source: setup);
     }
     if (!await TestSessionActions.ensureNoRunningSession(context, bikeId: setup.bike) || !context.mounted) return null;
+    return restoreCopy(context, setup: setup);
+  }
 
+  /// The form of a copy of [setup] stamped now, which records it as a normal
+  /// setup. The caller makes sure no session runs on the bike.
+  static Future<Setup?> restoreCopy(BuildContext context, {required Setup setup}) async {
+    final appRepository = context.read<AppRepository>();
     final carryOver = await CarryOverActions.confirm(context, setup: setup);
     if (!context.mounted) return null;
 
@@ -149,7 +157,7 @@ class SetupActions {
     await appRepository.editSetups(originals.map((setup) => setup.copyWith(isBookmarked: bookmark)));
 
     if (!context.mounted) return;
-    messenger.showSnackBar(
+    messenger.showAppSnackBar(
       AppSnackBar.success(
         context,
         bookmark
@@ -194,7 +202,7 @@ class SetupActions {
     await appRepository.editSetups(updated);
 
     if (!context.mounted) return true;
-    messenger.showSnackBar(
+    messenger.showAppSnackBar(
       AppSnackBar.success(
         context,
         context.l10n.setupTagsUpdated(updated.length),
@@ -216,7 +224,7 @@ class SetupActions {
     await appRepository.removeSetups([setup]);
 
     if (!context.mounted) return;
-    messenger.showSnackBar(
+    messenger.showAppSnackBar(
       AppSnackBar.info(
         context,
         context.l10n.setupMovedToTrash(setup.label(context.l10n)),
@@ -236,7 +244,7 @@ class SetupActions {
     await appRepository.restoreSetups([setup]);
 
     if (!context.mounted) return;
-    messenger.showSnackBar(
+    messenger.showAppSnackBar(
       AppSnackBar.info(
         context,
         context.l10n.setupRestoredFromTrash(setup.label(context.l10n)),

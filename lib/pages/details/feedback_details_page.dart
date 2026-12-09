@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -10,19 +9,14 @@ import '../../l10n/feedback_text.dart';
 import '../../l10n/l10n.dart';
 import '../../models/app_settings.dart';
 import '../../models/bike.dart';
-import '../../models/feedback/custom_issue.dart';
-import '../../models/feedback/feedback_comparison.dart';
-import '../../models/feedback/feedback_key.dart';
 import '../../models/feedback/feedback_summary.dart';
 import '../../models/feedback/ride_feedback.dart';
 import '../../models/setup.dart';
 import '../../repositories/app_repository.dart';
-import '../../services/custom_issue_service.dart';
 import '../../theme.dart';
 import '../../utils/feedback_actions.dart';
 import '../../utils/map_actions.dart';
 import '../../widgets/empty_state_placeholder.dart';
-import '../../widgets/feedback/open_issues_chips.dart';
 import '../../widgets/items/context_location_weather_card.dart';
 import '../../widgets/items/context_meta_card.dart';
 import '../../widgets/map_pins.dart';
@@ -73,7 +67,6 @@ class FeedbackDetailsContent extends StatelessWidget {
               children: [
                 _setupCard(context, feedback: feedback),
                 ..._comparisonCards(context, feedback: feedback),
-                _issuesCard(context, feedback: feedback),
                 ContextMetaCard(notes: feedback.notes, tags: const {}, attachments: const []),
                 ContextLocationWeatherCard(
                   position: feedback.position,
@@ -205,79 +198,27 @@ class FeedbackDetailsContent extends StatelessWidget {
     );
   }
 
-  /// One card per reference, newest reference first: the overall answer in the
-  /// header, the follow-ups below. Comparisons this version can't read are left out.
+  /// One card per reference, newest reference first, the answer on the right.
   List<Widget> _comparisonCards(BuildContext context, {required RideFeedback feedback}) {
-    final appRepository = context.watch<AppRepository>();
-    final setups = appRepository.setups;
-    final customIssues = appRepository.customIssues;
-    final byReference = groupBy(
-      feedback.comparisons.where((c) => c.isValid && c.aspect is! UnknownAspect),
-      (FeedbackComparison c) => c.referenceSetupId,
-    );
-    final references = byReference.keys
-        .sortedBy<DateTime>(
-          (id) => setups[id]?.datetime ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-        )
-        .reversed;
+    final setups = context.watch<AppRepository>().setups;
 
     return [
-      for (final referenceId in references)
+      for (final comparison in feedback.overallComparisons(setups))
         _compactCard(
           context,
           icon: Icons.compare_arrows,
           overline: context.l10n.feedbackFormComparedTo,
-          title: setups[referenceId]?.label(context.l10n) ?? context.l10n.feedbackDeletedSetupTitle,
-          trailing: switch (byReference[referenceId]!.firstWhereOrNull((c) => c.aspect is OverallAspect)) {
-            final overall? => _outcomePill(
-              context,
-              FeedbackOutcomeLabels.overall(context.l10n)[overall.outcome]!,
-              overall.outcome,
-              large: true,
-            ),
-            null => null,
-          },
-          children: [
-            for (final comparison in byReference[referenceId]!.sorted(
-              (a, b) => _compareAspects(a.aspect, b.aspect, customIssues, context.l10n),
-            ))
-              if (_issueLabel(comparison.aspect, customIssues, context.l10n) case final label?)
-                _row(
-                  context,
-                  label: label,
-                  value: _outcomePill(
-                    context,
-                    FeedbackOutcomeLabels.aspect(context.l10n)[comparison.outcome]!,
-                    comparison.outcome,
-                  ),
-                ),
-          ],
+          title: setups[comparison.referenceSetupId]?.label(context.l10n) ?? context.l10n.feedbackDeletedSetupTitle,
+          trailing: _outcomePill(
+            context,
+            FeedbackOutcomeLabels.overall(context.l10n)[comparison.outcome]!,
+            comparison.outcome,
+          ),
         ),
     ];
   }
 
-  /// The label of an issue aspect, null for the others.
-  static String? _issueLabel(FeedbackAspect aspect, CustomIssueIndex customIssues, AppLocalizations l10n) => switch (aspect) {
-    final EndAspect aspect => FeedbackIssue.end(aspect).labelText(l10n),
-    CustomAspect(:final slug) => customIssues.labelOf(slug),
-    _ => null,
-  };
-
-  /// Built-in issues in vocabulary order, then custom ones by label.
-  static int _compareAspects(FeedbackAspect a, FeedbackAspect b, CustomIssueIndex customIssues, AppLocalizations l10n) {
-    int order(FeedbackAspect aspect) => switch (aspect) {
-      OverallAspect() => -1,
-      final EndAspect aspect => EndAspect.values.indexOf(aspect),
-      CustomAspect() => EndAspect.values.length,
-      UnknownAspect() => EndAspect.values.length + 1,
-    };
-    final byOrder = order(a).compareTo(order(b));
-    if (byOrder != 0) return byOrder;
-    return (_issueLabel(a, customIssues, l10n) ?? '').toLowerCase().compareTo((_issueLabel(b, customIssues, l10n) ?? '').toLowerCase());
-  }
-
-  /// [large] for the overall answer, so it stands out from the follow-ups.
-  Widget _outcomePill(BuildContext context, String label, int outcome, {bool large = false}) {
+  Widget _outcomePill(BuildContext context, String label, int outcome) {
     final colors = Theme.of(context).extension<FeedbackOutcomeColors>()!;
     final color = switch (outcome.sign) {
       1 => colors.better,
@@ -289,44 +230,21 @@ class FeedbackDetailsContent extends StatelessWidget {
         color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
-      padding: large
-          ? const EdgeInsets.symmetric(horizontal: 12, vertical: 5)
-          : const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       child: Text(
         label,
-        style: TextStyle(
-          color: color,
-          fontWeight: large ? FontWeight.bold : FontWeight.w600,
-          fontSize: large ? 15 : 12,
-        ),
+        style: TextStyle(color: color, fontWeight: FontWeight.bold, fontSize: 15),
       ),
     );
   }
 
-  /// An answer row, indented under its card's title.
-  Widget _row(BuildContext context, {required String label, required Widget value}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        spacing: 8,
-        children: [
-          Expanded(
-            child: Text(label, style: Theme.of(context).textTheme.bodyMedium, overflow: TextOverflow.ellipsis),
-          ),
-          value,
-        ],
-      ),
-    );
-  }
-
-  /// Icon, title and an optional trailing answer, with [children] below the title.
+  /// Icon, title and an optional trailing answer.
   Widget _compactCard(
     BuildContext context, {
     required IconData icon,
     required String title,
     String? overline,
     Widget? trailing,
-    List<Widget> children = const [],
   }) {
     final theme = Theme.of(context);
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -368,32 +286,12 @@ class FeedbackDetailsContent extends StatelessWidget {
                       ?trailing,
                     ],
                   ),
-                  if (children.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
-                    ),
                 ],
               ),
             ),
           ],
         ),
       ),
-    );
-  }
-
-  Widget _issuesCard(BuildContext context, {required RideFeedback feedback}) {
-    final issues = feedback.orderedIssues;
-    final answered = feedback.nothingStoodOut || issues.isNotEmpty;
-
-    return _compactCard(
-      context,
-      icon: Icons.warning_amber_rounded,
-      title: context.l10n.feedbackFormAnythingTitle,
-      trailing: answered
-          ? null
-          : Text(context.l10n.feedbackDetailsNotAnswered, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
-      children: [if (answered) OpenIssuesChips(issues: issues)],
     );
   }
 }

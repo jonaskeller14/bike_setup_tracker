@@ -19,6 +19,52 @@ void main() {
     });
   });
 
+  group("NumericRange.contains", () {
+    test("includes both bounds", () {
+      const range = NumericRange(min: 10, max: 50);
+      expect(range.contains(10), true);
+      expect(range.contains(30), true);
+      expect(range.contains(50), true);
+      expect(range.contains(9.9), false);
+      expect(range.contains(50.1), false);
+    });
+
+    test("a null bound leaves that side open", () {
+      expect(const NumericRange(min: 10).contains(1e9), true);
+      expect(const NumericRange(min: 10).contains(9), false);
+      expect(const NumericRange(max: 50).contains(-1e9), true);
+      expect(const NumericRange(max: 50).contains(51), false);
+      expect(const NumericRange().contains(-273), true);
+    });
+
+    test("works with negative bounds", () {
+      const range = NumericRange(min: -10, max: -2);
+      expect(range.contains(-10), true);
+      expect(range.contains(-5), true);
+      expect(range.contains(-2), true);
+      expect(range.contains(-11), false);
+      expect(range.contains(0), false);
+    });
+  });
+
+  group("NumericRange.fromJson", () {
+    test("round-trips open, one-sided and closed ranges", () {
+      for (final range in const [
+        NumericRange(),
+        NumericRange(min: -5),
+        NumericRange(max: 3),
+        NumericRange(min: -5, max: 3),
+        NumericRange(min: 2, max: 2),
+      ]) {
+        expect(NumericRange.fromJson(range.toJson()), range);
+      }
+    });
+
+    test("an inverted range comes back open", () {
+      expect(NumericRange.fromJson(const {'min': 20, 'max': 5}), const NumericRange());
+    });
+  });
+
   group("NumericRange value semantics", () {
     test("equality compares both bounds", () {
       // Built at runtime: const instances would be identical anyway.

@@ -16,10 +16,11 @@ import 'filter/layer_filter_section.dart';
 import 'filter/setup_filter_section.dart';
 import 'filter/task_priority_filter_section.dart';
 import 'filter/task_tags_filter_section.dart';
+import 'filter/weather_filter_section.dart';
 import 'sheet.dart';
 import 'sheet_header.dart';
 
-enum FilterSection { bike, dateRange, setups, taskPriority, taskTags, activity, mapLayers, timelineLayers }
+enum FilterSection { bike, dateRange, setups, taskPriority, taskTags, activity, weather, mapLayers, timelineLayers }
 
 Widget _sectionWidget(FilterSection section) => switch (section) {
   FilterSection.bike => const BikeFilterSection(),
@@ -28,6 +29,7 @@ Widget _sectionWidget(FilterSection section) => switch (section) {
   FilterSection.taskPriority => const TaskPriorityFilterSection(),
   FilterSection.taskTags => const TaskTagsFilterSection(),
   FilterSection.activity => const ActivityFilterSection(),
+  FilterSection.weather => const WeatherFilterSection(),
   FilterSection.mapLayers || FilterSection.timelineLayers => LayerFilterSection(section: section),
 };
 

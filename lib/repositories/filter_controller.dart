@@ -6,6 +6,7 @@ import '../models/filters/layer_filter.dart';
 import '../models/filters/local_date_range.dart';
 import '../models/filters/setup_filter.dart';
 import '../models/filters/task_rule_filter.dart';
+import '../models/filters/weather_filter.dart';
 import '../models/strava/strava_activity_query.dart';
 
 /// Owns the filter criteria: the selected bike, the date range and one
@@ -25,6 +26,7 @@ class FilterController {
   TaskRuleFilter _taskRule = TaskRuleFilter();
   LayerFilter _layers = const LayerFilter();
   ActivityFilter _activity = const ActivityFilter();
+  WeatherFilter _weather = const WeatherFilter();
 
   int _batchDepth = 0;
   bool _changedInBatch = false;
@@ -37,6 +39,7 @@ class FilterController {
   TaskRuleFilter get taskRule => _taskRule;
   LayerFilter get layers => _layers;
   ActivityFilter get activity => _activity;
+  WeatherFilter get weather => _weather;
 
   /// Selects [bikeId], or clears the selection when it is `null` or already selected.
   void toggleBike(String? bikeId) {
@@ -76,6 +79,12 @@ class FilterController {
     _changed();
   }
 
+  set weather(WeatherFilter value) {
+    if (value == _weather) return;
+    _weather = value;
+    _changed();
+  }
+
   /// Runs [update] and fires [onChanged] once afterwards if any criterion
   /// changed, so several setters cost one refilter instead of one each.
   void batch(void Function() update) {
@@ -104,6 +113,7 @@ class FilterController {
     'taskRule': _taskRule.toJson(),
     'layers': _layers.toJson(),
     'activity': _activity.toJson(),
+    'weather': _weather.toJson(),
   };
 
   /// Applies criteria saved by [toJson] and fires [onChanged] once. Malformed
@@ -117,11 +127,13 @@ class FilterController {
       final taskRule = TaskRuleFilter.fromJson(section('taskRule'));
       final layers = LayerFilter.fromJson(section('layers'));
       final activity = ActivityFilter.fromJson(section('activity'));
+      final weather = WeatherFilter.fromJson(section('weather'));
       _bikeId = bikeId;
       _setup = setup;
       _taskRule = taskRule;
       _layers = layers;
       _activity = activity;
+      _weather = weather;
     } catch (e) {
       debugPrint("Ignoring malformed saved filters: $e");
       return;

@@ -8,12 +8,17 @@ class DashedBorderPainter extends CustomPainter {
   final double dashSpace;
   final double borderRadius;
 
+  /// Leaves out the top edge and its corners, for a box that continues the
+  /// one above it.
+  final bool openTop;
+
   DashedBorderPainter({
     required this.color,
     this.strokeWidth = 1.0,
     this.dashWidth = 5.0,
     this.dashSpace = 3.0,
     this.borderRadius = 0.0,
+    this.openTop = false,
   });
 
   @override
@@ -23,12 +28,26 @@ class DashedBorderPainter extends CustomPainter {
       ..strokeWidth = strokeWidth
       ..style = PaintingStyle.stroke;
 
-    final RRect rrect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(0, 0, size.width, size.height),
-      Radius.circular(borderRadius),
-    );
-
-    final Path path = Path()..addRRect(rrect);
+    final Path path;
+    if (openTop) {
+      // Inset by half the stroke, so the sides line up with the border above.
+      final inset = strokeWidth / 2;
+      final rect = Rect.fromLTRB(inset, 0, size.width - inset, size.height - inset);
+      final radius = Radius.circular(borderRadius);
+      path = Path()
+        ..moveTo(rect.left, rect.top)
+        ..lineTo(rect.left, rect.bottom - borderRadius)
+        ..arcToPoint(Offset(rect.left + borderRadius, rect.bottom), radius: radius, clockwise: false)
+        ..lineTo(rect.right - borderRadius, rect.bottom)
+        ..arcToPoint(Offset(rect.right, rect.bottom - borderRadius), radius: radius, clockwise: false)
+        ..lineTo(rect.right, rect.top);
+    } else {
+      final RRect rrect = RRect.fromRectAndRadius(
+        Rect.fromLTWH(0, 0, size.width, size.height),
+        Radius.circular(borderRadius),
+      );
+      path = Path()..addRRect(rrect);
+    }
     final Path dashedPath = Path();
 
     for (final PathMetric metric in path.computeMetrics()) {
@@ -51,5 +70,6 @@ class DashedBorderPainter extends CustomPainter {
       oldDelegate.strokeWidth != strokeWidth ||
       oldDelegate.dashWidth != dashWidth ||
       oldDelegate.dashSpace != dashSpace ||
-      oldDelegate.borderRadius != borderRadius;
+      oldDelegate.borderRadius != borderRadius ||
+      oldDelegate.openTop != openTop;
 }

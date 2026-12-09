@@ -1,6 +1,6 @@
 // Renders every state of the slot-stacked activity histograms to PNGs in
 // build/gallery/slot_stacked_histogram/ (git-ignored): SetupHistogramChart as
-// on ComponentDetailsPage, and AdjustmentActivityHistogramChart framed like the
+// on ComponentAnalysisPage, and AdjustmentActivityHistogramChart framed like the
 // adjustment tooltip. Skipped by default (see dart_test.yaml); run it on demand
 // with:
 //
@@ -12,7 +12,7 @@
 // Names that start with "my" are user data (adjustment names and options).
 // Slot labels ("Tire (Rear Wheel)", "Not installed"), axis labels and counts
 // come from the UI. Slots are resolved from real installation timelines, the
-// way ComponentDetailsPage and SetupActivityAnalysisService do it.
+// way ComponentAnalysisPage and SetupActivityAnalysisService do it.
 //
 // Besides the pictures, the second test checks that no state traps the user:
 // the column legend still switches and removes columns, the slot legend does
@@ -546,7 +546,7 @@ Widget _pageChart(
       _ => null,
     },
     adjustmentFor: (column) => _adjustments[_adjustmentIdOf(column)],
-    // Same rule as ComponentDetailsPage: only the component's own adjustments stack.
+    // Same rule as ComponentAnalysisPage: only the component's own adjustments stack.
     slotFor: (setup, column) => column is ComponentAdjustmentColumn ? c.slotOf(setup) : null,
     columnLabel: (column) => _adjustments[_adjustmentIdOf(column)]!.name,
     onSelectedColumnChanged: onSelected ?? (_) {},

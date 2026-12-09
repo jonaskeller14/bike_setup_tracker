@@ -2,8 +2,6 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../models/adjustment/adjustment.dart';
-import '../../models/feedback/feedback_comparison.dart';
-import '../../models/feedback/feedback_key.dart';
 import '../../models/feedback/ride_feedback.dart';
 import '../../models/feedback/test_session.dart';
 import '../../models/feedback/test_session_method.dart';
@@ -24,20 +22,6 @@ class RunComparison {
   final int score;
 
   const RunComparison({required this.ratedId, required this.referenceId, required this.score});
-
-  /// The decision per step: the overall answer; on "same" (or without one) the
-  /// sum of the goal-aspect answers, as one step; otherwise equal. Null when
-  /// [comparisons] (all against one reference) answer neither.
-  static int? scoreOf(Iterable<FeedbackComparison> comparisons, List<FeedbackAspect> goal) {
-    final overall = comparisons.firstWhereOrNull((c) => c.aspect is OverallAspect && c.isValid)?.outcome;
-    if (overall != null && overall != 0) return overall;
-    final goalAnswers = [
-      for (final comparison in comparisons)
-        if (goal.contains(comparison.aspect) && comparison.isValid) comparison.outcome,
-    ];
-    if (goalAnswers.isNotEmpty) return goalAnswers.sum.sign;
-    return overall;
-  }
 
   @override
   bool operator ==(Object other) =>
@@ -111,13 +95,11 @@ class TestSessionHistory {
     for (final run in allRuns) {
       final feedbacks = feedbacksForSetup(run.id);
       if (feedbacks.isNotEmpty) rated.add(run.id);
-      final goal = sessionsById[run.testSessionId]!.goal;
       for (final feedback in feedbacks) {
-        final byReference = feedback.comparisons.groupListsBy((c) => c.referenceSetupId);
-        for (final MapEntry(key: referenceId, value: answers) in byReference.entries) {
-          if (referenceId == run.id || !runIds.contains(referenceId)) continue;
-          final score = RunComparison.scoreOf(answers, goal);
-          if (score != null) comparisons.add(RunComparison(ratedId: run.id, referenceId: referenceId, score: score));
+        for (final comparison in feedback.comparisons) {
+          final referenceId = comparison.referenceSetupId;
+          if (referenceId == run.id || !runIds.contains(referenceId) || !comparison.isValid) continue;
+          comparisons.add(RunComparison(ratedId: run.id, referenceId: referenceId, score: comparison.outcome));
         }
       }
     }
@@ -186,6 +168,39 @@ class TestSessionHistory {
   }
 }
 
+/// The knobs of a session as a strategy sees them. A locked knob stays a
+/// coordinate of every run's position, so locking one never changes how the
+/// earlier runs read; the strategy just doesn't move it.
+@immutable
+class SessionKnobs {
+  final List<StrategyKnob> all;
+
+  /// The coordinate each locked knob holds, by its index in [all].
+  final Map<int, double> locked;
+
+  const SessionKnobs(this.all, {this.locked = const {}});
+
+  /// The indices of the knobs the strategy moves.
+  List<int> get movable => [
+    for (var i = 0; i < all.length; i++)
+      if (!locked.containsKey(i)) i,
+  ];
+
+  /// Where a run proposed at [position] ends up: the locks hold on top.
+  List<double> pin(List<double> position) => [
+    for (var i = 0; i < all.length; i++) locked[i] ?? position[i],
+  ];
+
+  /// Whether a run at [position] holds every lock, so it can be ridden again.
+  bool holdsLocks(List<double> position) =>
+      locked.entries.every((lock) => all[lock.key].isSame(position[lock.key], lock.value));
+
+  /// The values a proposal sets: those of the knobs the strategy moves.
+  Map<String, AdjustmentValue> movableValuesAt(List<double> position) => {
+    for (final i in movable) all[i].id: all[i].valueAt(position[i]),
+  };
+}
+
 /// A pure proposal strategy for one [TestSessionMethod]. Strategies are black
 /// boxes: they know a knob's type, range and step, never what it does.
 abstract class TestSessionStrategy {
@@ -210,6 +225,15 @@ abstract class TestSessionStrategy {
   @protected
   SessionProgress? estimate(TestSessionHistory history);
 
+  /// Every knob locked: the rider settled on the setup, so nothing is left.
+  static SessionProgress? settledOr(TestSessionHistory history, SuggestionResult result) =>
+      result == const NoSuggestion(SuggestionNote(SuggestionNoteKind.allLocked))
+      ? SessionProgress.settled(ridden: history.runs.length)
+      : null;
+
+  /// Whether knobs may be locked now; a lock can always be released.
+  bool locksAllowed(TestSessionHistory history) => true;
+
   /// Null for a free session: nothing is proposed.
   static TestSessionStrategy? of(TestSessionMethod? method) => switch (method) {
     PatternSearch() => const PatternSearchStrategy(),
@@ -228,38 +252,55 @@ abstract class TestSessionStrategy {
     return null;
   }
 
-  /// The knobs a strategy may move: the session's, minus the locked ones and
-  /// those it can't move (see [StrategyKnob.of]). Problems with the data come
-  /// back as [InvalidData], and [NoSuggestion] when every knob is locked.
-  static ({List<StrategyKnob> knobs, SuggestionResult? result}) movableKnobs(TestSessionHistory history) {
+  /// The session's knobs a strategy can place (see [StrategyKnob.of]), the
+  /// locked ones included. Problems with the data come back as
+  /// [InvalidData], and [NoSuggestion] when there is no knob to move: every
+  /// one is locked, or the free ones are of a kind it can't move.
+  static ({SessionKnobs knobs, SuggestionResult? result}) sessionKnobs(TestSessionHistory history) {
     final latest = history.runs.last;
     final knobs = <StrategyKnob>[];
+    final locked = <int, double>{};
     for (final id in history.session.adjustmentIds) {
-      if (history.session.locks.containsKey(id)) continue;
       final adjustment = history.adjustments[id];
+      if (history.session.locks[id] case final lock?) {
+        // A locked knob only keeps the runs apart, so one that can't be placed is left out.
+        final knob = adjustment == null ? null : StrategyKnob.of(adjustment, reference: lock);
+        if (knob?.coordinateOf(lock) case final coordinate?) {
+          locked[knobs.length] = coordinate;
+          knobs.add(knob!);
+        }
+        continue;
+      }
       if (adjustment == null) {
         return (
-          knobs: const [],
+          knobs: const SessionKnobs([]),
           result: const InvalidData(SuggestionNote(SuggestionNoteKind.adjustmentGone)),
         );
       }
       final value = TestSessionHistory.valueOf(latest, id);
       if (value == null) {
         return (
-          knobs: const [],
+          knobs: const SessionKnobs([]),
           result: InvalidData(SuggestionNote(SuggestionNoteKind.noValue, [SetupArg(latest.name), TextArg(adjustment.name)])),
         );
       }
       if (!adjustment.isValidValue(value)) {
         return (
-          knobs: const [],
+          knobs: const SessionKnobs([]),
           result: InvalidData(SuggestionNote(SuggestionNoteKind.outOfRange, [TextArg(adjustment.name), SetupArg(latest.name)])),
         );
       }
       if (StrategyKnob.of(adjustment, reference: value) case final knob?) knobs.add(knob);
     }
-    if (knobs.isEmpty) return (knobs: knobs, result: const NoSuggestion(SuggestionNote(SuggestionNoteKind.allLocked)));
-    return (knobs: knobs, result: null);
+    final sessionKnobs = SessionKnobs(knobs, locked: locked);
+    if (sessionKnobs.movable.isEmpty) {
+      final allLocked = history.session.adjustmentIds.every(history.session.locks.containsKey);
+      return (
+        knobs: sessionKnobs,
+        result: NoSuggestion(SuggestionNote(allLocked ? SuggestionNoteKind.allLocked : SuggestionNoteKind.noneMovable)),
+      );
+    }
+    return (knobs: sessionKnobs, result: null);
   }
 
   /// Each run's position on [knobs], or null where a value is missing.
@@ -280,10 +321,6 @@ abstract class TestSessionStrategy {
     }
     return true;
   }
-
-  static Map<String, AdjustmentValue> valuesAt(List<StrategyKnob> knobs, List<double> position) => {
-    for (var i = 0; i < knobs.length; i++) knobs[i].id: knobs[i].valueAt(position[i]),
-  };
 
   /// "Rebound +2, Lockout On": what changes from [from] to [to].
   static MoveArg describeMove(List<StrategyKnob> knobs, List<double> from, List<double> to) => MoveArg([

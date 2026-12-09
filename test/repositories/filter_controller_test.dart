@@ -1,12 +1,14 @@
 import 'dart:convert';
 
 import 'package:bike_setup_tracker/models/bike.dart';
+import 'package:bike_setup_tracker/models/context/context_weather.dart';
 import 'package:bike_setup_tracker/models/filters/activity_filter.dart';
 import 'package:bike_setup_tracker/models/filters/layer_filter.dart';
 import 'package:bike_setup_tracker/models/filters/local_date_range.dart';
 import 'package:bike_setup_tracker/models/filters/numeric_range.dart';
 import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
 import 'package:bike_setup_tracker/models/filters/task_rule_filter.dart';
+import 'package:bike_setup_tracker/models/filters/weather_filter.dart';
 import 'package:bike_setup_tracker/models/strava/strava_activity_query.dart';
 import 'package:bike_setup_tracker/models/task/task_rule.dart';
 import 'package:bike_setup_tracker/repositories/filter_controller.dart';
@@ -28,6 +30,7 @@ void main() {
     expect(filters.taskRule, TaskRuleFilter());
     expect(filters.layers, const LayerFilter());
     expect(filters.activity, const ActivityFilter());
+    expect(filters.weather, const WeatherFilter());
   });
 
   group("toggleBike", () {
@@ -106,6 +109,19 @@ void main() {
       expect(changes, 2);
     });
 
+    test("weather fires once per actual change", () {
+      filters.weather = const WeatherFilter(hiddenConditions: {Condition.wet});
+      expect(filters.weather.hiddenConditions, {Condition.wet});
+      expect(changes, 1);
+
+      // An equal value that is not the same instance.
+      filters.weather = WeatherFilter(hiddenConditions: {Condition.wet}.toSet());
+      expect(changes, 1);
+
+      filters.weather = filters.weather.copyWith(temperature: const NumericRange(max: 0));
+      expect(changes, 2);
+    });
+
     test("dateRange fires once per actual change, also when it is cleared", () {
       filters.dateRange = LocalDateRange(start: DateTime(2024, 5, 10), end: DateTime(2024, 5, 12));
       expect(filters.dateRange, LocalDateRange(start: DateTime(2024, 5, 10), end: DateTime(2024, 5, 12)));
@@ -126,6 +142,7 @@ void main() {
       filters.taskRule = TaskRuleFilter();
       filters.layers = const LayerFilter();
       filters.activity = const ActivityFilter();
+      filters.weather = const WeatherFilter();
       expect(changes, 0);
     });
   });
@@ -137,10 +154,12 @@ void main() {
         filters.setup = const SetupFilter(tags: {"race"});
         expect(changes, 0);
         filters.activity = const ActivityFilter(distance: NumericRange(min: 10000));
+        filters.weather = const WeatherFilter(hiddenConditions: {Condition.wet});
       });
       expect(filters.bikeId, "b1");
       expect(filters.setup, const SetupFilter(tags: {"race"}));
       expect(filters.activity.distance, const NumericRange(min: 10000));
+      expect(filters.weather, const WeatherFilter(hiddenConditions: {Condition.wet}));
       expect(changes, 1);
     });
 
@@ -259,6 +278,12 @@ void main() {
         distance: NumericRange(min: 10000, max: 50000),
         elevationGain: NumericRange(max: 500),
       );
+      filters.weather = const WeatherFilter(
+        hiddenConditions: {Condition.wet, Condition.muddy},
+        hiddenTypes: {WeatherType.rain},
+        temperature: NumericRange(min: -5, max: 10),
+        precipitation: NumericRange(max: 3),
+      );
       filters.dateRange = LocalDateRange(start: DateTime(2024, 5), end: DateTime(2024, 5, 31));
 
       // Through a JSON string, as it is stored.
@@ -269,6 +294,7 @@ void main() {
       expect(restored.taskRule, filters.taskRule);
       expect(restored.layers, filters.layers);
       expect(restored.activity, filters.activity);
+      expect(restored.weather, filters.weather);
       expect(restored.dateRange, null);
     });
 
@@ -280,6 +306,7 @@ void main() {
       expect(restored.taskRule, TaskRuleFilter());
       expect(restored.layers, const LayerFilter());
       expect(restored.activity, const ActivityFilter());
+      expect(restored.weather, const WeatherFilter());
     });
 
     test("fires the callback exactly once", () {
@@ -316,6 +343,38 @@ void main() {
 
       expect(restored.bikeId, "b1");
       expect(restored.layers, const LayerFilter());
+      expect(restoredChanges, 0);
+    });
+
+    test("an inverted saved range is restored open and keeps the other criteria", () {
+      restored.restore({
+        'activity': {
+          'distance': {'min': 50000, 'max': 10000},
+          'elevationGain': {'max': 500},
+        },
+        'weather': {
+          'hiddenConditions': ['wet'],
+          'temperature': {'min': 20, 'max': 5},
+        },
+      });
+
+      expect(restored.activity, const ActivityFilter(elevationGain: NumericRange(max: 500)));
+      expect(restored.weather, const WeatherFilter(hiddenConditions: {Condition.wet}));
+    });
+
+    test("malformed weather json keeps every criterion and does not fire", () {
+      const weather = WeatherFilter(hiddenConditions: {Condition.dry});
+      restored.toggleBike("b1");
+      restored.weather = weather;
+      restoredChanges = 0;
+
+      restored.restore({
+        'bikeId': "b2",
+        'weather': {'temperature': "cold"},
+      });
+
+      expect(restored.bikeId, "b1");
+      expect(restored.weather, weather);
       expect(restoredChanges, 0);
     });
 

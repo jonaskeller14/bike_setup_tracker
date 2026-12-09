@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/services/test_session/session_progress.dart';
@@ -49,7 +50,7 @@ TestSession testSession({
     bike: 'bike',
     method: method,
     adjustmentIds: knobs,
-    locks: locks,
+    lockEvents: TestSessionLockEvent.lockedAt(locks, atUTC: _start, atLocal: _start),
     startedAtUTC: _start.toUtc(),
     startedAtLocal: _start,
     endedAtUTC: ended ? _start.toUtc() : null,
@@ -110,7 +111,8 @@ class Simulation {
       results.add(result);
       if (result is! Proposal || runs.length >= maxRuns) return result;
       final base = setups[result.baseSetupId] ?? runs.firstWhere((r) => r.id == result.baseSetupId);
-      final values = {...base.bikeAdjustmentValues, ...result.values, ...?deviate?.call(result)};
+      // A locked field of the next run is read-only, so the lock wins.
+      final values = {...base.bikeAdjustmentValues, ...result.values, ...session.locks, ...?deviate?.call(result)};
       final next = run('r${runs.length}', values, index: runs.length);
       final reference = runs.firstWhere((r) => r.id == result.referenceSetupId);
       runs.add(next);

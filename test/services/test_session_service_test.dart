@@ -3,9 +3,8 @@ import 'package:bike_setup_tracker/l10n/test_session_text.dart';
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/person.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -58,7 +57,7 @@ TestSession session({
     id: 'ts',
     bike: 'bike',
     adjustmentIds: knobs,
-    locks: locks,
+    lockEvents: TestSessionLockEvent.lockedAt(locks, atUTC: started, atLocal: started),
     startedAtUTC: started.toUtc(),
     startedAtLocal: started,
     endedAtUTC: ended ? started.toUtc() : null,
@@ -91,6 +90,28 @@ void main() {
 
     test('is empty without adjustments', () {
       expect(TestSessionService.knobsFor(bikeComponents: const []), isEmpty);
+    });
+  });
+
+  group('canTest', () {
+    final tokens = CategoricalAdjustment(
+      name: 'Tokens',
+      notes: null,
+      unit: null,
+      options: const {'A', 'B'},
+      multiSelect: true,
+    );
+
+    test('Fine-tune and Explore take only what their strategy can move', () {
+      for (final method in const [PatternSearch(), OrthogonalArray()]) {
+        expect(TestSessionService.canTest(step('rebound'), method), isTrue);
+        expect(TestSessionService.canTest(tokens, method), isFalse);
+      }
+    });
+
+    test('a free session takes any tunable adjustment', () {
+      expect(TestSessionService.canTest(tokens, null), isTrue);
+      expect(TestSessionService.canTest(TextAdjustment(name: 'Note', notes: null, unit: null), null), isFalse);
     });
   });
 
@@ -189,6 +210,228 @@ void main() {
 
     test('are none once the session has ended', () {
       expect(TestSessionService.editableIds(session(ended: true)), isEmpty);
+    });
+  });
+
+  group('readiness', () {
+    TestSessionKnob knob(Adjustment adjustment, {bool isRider = false}) => TestSessionKnob(
+      adjustment: adjustment,
+      ownerId: isRider ? 'rider' : 'fork',
+      ownerName: isRider ? 'Rider' : 'Fork',
+      ownerIcon: Person.iconData,
+      isRider: isRider,
+    );
+    final current = setup('current', bike: {'a': const StepValue(1)});
+
+    test('needs an adjustment of a component, the rider\'s attributes don\'t count', () {
+      expect(
+        TestSessionService.readiness(
+          const PatternSearch(),
+          knobs: [knob(step('weight'), isRider: true)],
+          currentSetup: current,
+          setups: [current],
+        ),
+        TestSessionReadiness.noTunableAdjustment,
+      );
+    });
+
+    test('Fine-tune and Explore need an adjustment their strategy can move', () {
+      final tokens = CategoricalAdjustment(
+        name: 'Tokens',
+        notes: null,
+        unit: null,
+        options: const {'A', 'B'},
+        multiSelect: true,
+      );
+      final knobs = [knob(tokens)];
+      expect(
+        TestSessionService.readiness(const OrthogonalArray(), knobs: knobs, currentSetup: current, setups: [current]),
+        TestSessionReadiness.noTunableAdjustment,
+      );
+      expect(
+        TestSessionService.readiness(null, knobs: knobs, currentSetup: current, setups: [current]),
+        TestSessionReadiness.ready,
+      );
+    });
+
+    test('needs a setup for run 1 to copy', () {
+      expect(
+        TestSessionService.readiness(null, knobs: [knob(step('a'))], currentSetup: null, setups: const []),
+        TestSessionReadiness.noSetup,
+      );
+    });
+
+    test('Compare needs two setups that differ', () {
+      final same = setup('same', bike: {'a': const StepValue(1)});
+      final other = setup('other', bike: {'a': const StepValue(2)});
+      TestSessionReadiness compare(List<Setup> setups) => TestSessionService.readiness(
+        const Tournament(candidateSetupIds: []),
+        knobs: [knob(step('a'))],
+        currentSetup: current,
+        setups: setups,
+      );
+
+      expect(compare([current]), TestSessionReadiness.tooFewSetups);
+      expect(compare([current, same]), TestSessionReadiness.tooFewSetups);
+      expect(compare([current, same, other]), TestSessionReadiness.ready);
+    });
+  });
+
+  group('runWindow', () {
+    Setup runAt(String id, int hour) => setup(id, bike: const {}).copyWith(
+      datetime: DateTime.utc(2026, 5, 2, hour),
+      datetimeLocal: DateTime(2026, 5, 2, hour),
+    );
+    final runs = [runAt('r1', 10), runAt('r2', 12), runAt('r3', 14)];
+    final lock = TestSessionLockEvent(
+      adjustmentId: 'a',
+      value: const StepValue(1),
+      atUTC: DateTime.utc(2026, 5, 2, 13),
+      atLocal: DateTime(2026, 5, 2, 13),
+    );
+
+    test('keeps a run between its neighbours, lock events included', () {
+      final window = TestSessionService.runWindow(
+        session().copyWith(lockEvents: [lock]),
+        runs: runs,
+        runId: 'r2',
+      );
+
+      expect(window, (after: DateTime.utc(2026, 5, 2, 10), before: DateTime.utc(2026, 5, 2, 13)));
+    });
+
+    test('lets the first run sit at the start and the last at the end', () {
+      final ended = session(ended: true).copyWith(
+        startedAtUTC: DateTime.utc(2026, 5, 2, 10),
+        endedAtUTC: DateTime.utc(2026, 5, 2, 14),
+        endedAtLocal: DateTime(2026, 5, 2, 14),
+      );
+
+      final first = TestSessionService.runWindow(ended, runs: runs, runId: 'r1');
+      final last = TestSessionService.runWindow(ended, runs: runs, runId: 'r3');
+
+      expect(first.after.isBefore(DateTime.utc(2026, 5, 2, 10)), isTrue);
+      expect(last.before!.isAfter(DateTime.utc(2026, 5, 2, 14)), isTrue);
+    });
+
+    test('puts a new run after every run and lock event', () {
+      final late = TestSessionLockEvent(
+        adjustmentId: 'a',
+        value: null,
+        atUTC: DateTime.utc(2026, 5, 2, 15),
+        atLocal: DateTime(2026, 5, 2, 15),
+      );
+
+      final window = TestSessionService.runWindow(session().copyWith(lockEvents: [late]), runs: runs);
+
+      expect(window, (after: DateTime.utc(2026, 5, 2, 15), before: null));
+    });
+  });
+
+  group('locksToCorrect', () {
+    Setup runAt(String id, int hour, int a) => setup(id, bike: {'a': StepValue(a)}).copyWith(
+      datetime: DateTime.utc(2026, 5, 2, hour),
+      datetimeLocal: DateTime(2026, 5, 2, hour),
+    );
+    TestSessionLockEvent lockAt(int hour, int a) => TestSessionLockEvent(
+      adjustmentId: 'a',
+      value: StepValue(a),
+      atUTC: DateTime.utc(2026, 5, 2, hour),
+      atLocal: DateTime(2026, 5, 2, hour),
+    );
+
+    test('a lock taken after the latest run follows its corrected value', () {
+      final locked = session().copyWith(lockEvents: [lockAt(11, 8)]);
+      final runs = [runAt('r1', 10, 9)];
+
+      expect(TestSessionService.locksToCorrect(locked, runs: runs, edited: runs.single), {'a': const StepValue(9)});
+    });
+
+    test('nothing to correct when the value still matches, a run followed, or the lock came earlier', () {
+      final locked = session().copyWith(lockEvents: [lockAt(11, 8)]);
+      final same = [runAt('r1', 10, 8)];
+      expect(TestSessionService.locksToCorrect(locked, runs: same, edited: same.single), isEmpty);
+
+      final followed = [runAt('r1', 10, 9), runAt('r2', 12, 8)];
+      expect(TestSessionService.locksToCorrect(locked, runs: followed, edited: followed.first), isEmpty);
+
+      // Locked before the run: the run held the lock, so the lock wasn't taken from it.
+      final earlier = session().copyWith(lockEvents: [lockAt(9, 8)]);
+      final held = [runAt('r1', 10, 9)];
+      expect(TestSessionService.locksToCorrect(earlier, runs: held, edited: held.single), isEmpty);
+    });
+  });
+
+  group('lockEventsWith', () {
+    final lastRun = DateTime.utc(2026, 5, 2, 10);
+    final later = DateTime.utc(2026, 5, 2, 11);
+    List<TestSessionLockEvent> lockAt(TestSession session, AdjustmentValue? value, DateTime now) =>
+        TestSessionService.lockEventsWith(
+          session,
+          adjustmentId: 'a',
+          value: value,
+          lastRunUtc: lastRun,
+          now: now,
+        );
+
+    test('adds a lock and a release that hold over a run', () {
+      final locked = lockAt(session(), const StepValue(3), later);
+      expect(locked.single.value, const StepValue(3));
+      expect(locked.single.atUTC, later);
+
+      // Locked before the last run: the release is a decision of its own.
+      final before = session(locks: {'a': const StepValue(3)});
+      final released = lockAt(before, null, later);
+      expect(released, hasLength(2));
+      expect(released.last.isRelease, isTrue);
+    });
+
+    test('a release with no run since the lock takes the lock back', () {
+      final locked = session().copyWith(lockEvents: lockAt(session(), const StepValue(3), later));
+
+      expect(lockAt(locked, null, later.add(const Duration(minutes: 1))), isEmpty);
+    });
+
+    test('locking again with no run since replaces the value', () {
+      final locked = session().copyWith(lockEvents: lockAt(session(), const StepValue(3), later));
+
+      final relocked = lockAt(locked, const StepValue(5), later.add(const Duration(minutes: 1)));
+
+      expect(relocked.single.value, const StepValue(5));
+    });
+
+    test('a lock at the value held over the last run adds nothing', () {
+      final before = session(locks: {'a': const StepValue(3)});
+      final released = before.copyWith(lockEvents: lockAt(before, null, later));
+
+      expect(lockAt(released, const StepValue(3), later.add(const Duration(minutes: 1))), before.lockEvents);
+    });
+  });
+
+  group('isSettled', () {
+    TestSession running({Map<String, AdjustmentValue> locks = const {}, TestSessionMethod? method}) => TestSession(
+      bike: 'bike',
+      method: method,
+      adjustmentIds: const ['a', 'b'],
+      lockEvents: TestSessionLockEvent.lockedAt(locks, atUTC: DateTime.utc(2026, 5, 1), atLocal: DateTime(2026, 5, 1)),
+      startedAtUTC: DateTime.utc(2026, 5, 1),
+      startedAtLocal: DateTime(2026, 5, 1),
+    );
+
+    test('once every adjustment is locked, also in a free session', () {
+      final all = {'a': const StepValue(1), 'b': const StepValue(2)};
+      expect(TestSessionService.isSettled(running(locks: {'a': const StepValue(1)})), isFalse);
+      expect(TestSessionService.isSettled(running(locks: all)), isTrue);
+      expect(TestSessionService.isSettled(running(locks: all, method: const PatternSearch())), isTrue);
+    });
+
+    test('never for a Compare session', () {
+      expect(
+        TestSessionService.isSettled(
+          running(locks: {'a': const StepValue(1), 'b': const StepValue(2)}, method: const Tournament(candidateSetupIds: [])),
+        ),
+        isFalse,
+      );
     });
   });
 
@@ -309,7 +552,11 @@ void main() {
         bike: 'bike',
         method: const Tournament(candidateSetupIds: ['s1', 's2']),
         adjustmentIds: const ['a'],
-        locks: const {'a': StepValue(7)},
+        lockEvents: TestSessionLockEvent.lockedAt(
+          const {'a': StepValue(7)},
+          atUTC: DateTime.utc(2026, 5, 2, 7),
+          atLocal: DateTime(2026, 5, 2, 9),
+        ),
         startedAtUTC: DateTime.utc(2026, 5, 2, 7),
         startedAtLocal: DateTime(2026, 5, 2, 9),
       );
@@ -391,20 +638,8 @@ void main() {
     });
   });
 
-  test('goalLabel names the end and the quality, and falls back to the slug for custom issues', () {
-    expect(
-      testSessionGoalLabel(const EndAspect(FeedbackEnd.front, FeedbackAttribute.calm), (slug) => slug, englishL10n),
-      'Front · Calm',
-    );
-    expect(testSessionGoalLabel(const CustomAspect('arm-pump'), (slug) => 'Arm pump', englishL10n), 'Arm pump');
-  });
-
   test('labels follow the language', () {
     expect(testSessionMethodLabel(const PatternSearch(), germanL10n), 'Feinjustieren');
-    expect(
-      testSessionGoalLabel(const EndAspect(FeedbackEnd.rear, FeedbackAttribute.calm), (slug) => slug, germanL10n),
-      'Hinten · Ruhe',
-    );
     expect(testSessionExpectedRuns(const PatternSearch(), 2, germanL10n), 'etwa 8 Läufe');
     expect(germanL10n.testSessionUnnamed, 'Unbenannte Testsession');
   });

@@ -58,14 +58,10 @@ class DatabaseMigrationService {
         data.testSessions.values.map((ts) => ts.toCompanion()),
       );
 
-      // Feedbacks with their observations and comparisons
+      // Feedbacks with their comparisons
       batch.insertAllOnConflictUpdate(
         db.feedbacks,
         data.feedbacks.values.map((f) => f.toCompanion()),
-      );
-      batch.insertAllOnConflictUpdate(
-        db.feedbackObservations,
-        data.feedbacks.values.expand((f) => f.observationCompanions()),
       );
       batch.insertAllOnConflictUpdate(
         db.feedbackComparisons,

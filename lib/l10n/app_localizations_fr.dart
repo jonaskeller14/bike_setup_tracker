@@ -1044,13 +1044,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ajoute un profil de pilote, ouvert avec le bouton pilote de la barre d’application. Associez le pilote à vos vélos pour enregistrer le poids et d’autres attributs avec chaque setup. Un nouveau pilote démarre avec l’attribut « Poids du pilote ». Si vous désactivez cette fonction, le pilote est masqué mais ses données sont conservées.';
 
   @override
-  String get featuresTestSessionGoal => 'Objectif de la session de test';
-
-  @override
-  String get featuresTestSessionGoalInfo =>
-      'Ajoute un objectif facultatif au formulaire de session de test : ce qui doit s’améliorer. Chaque run demande si c’est le cas.';
-
-  @override
   String get featuresTimelineGrouping => 'Regroupement de l’historique';
 
   @override
@@ -2527,18 +2520,71 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bikeDetailsNotFoundSubtitle => 'Ce vélo a été supprimé ou n’est plus disponible.';
 
   @override
-  String get bikeDetailsNoRider => 'Aucun pilote associé à ce vélo.';
-
-  @override
   String get bikeDetailsNoStravaGear => 'Aucun équipement Strava associé à ce vélo.';
 
   @override
   String get bikeDetailsStravaGearNotFound => 'ÉQUIPEMENT STRAVA INTROUVABLE';
 
   @override
-  String bikeDetailsComponentsTitle(int count) {
-    return 'Composants ($count)';
+  String get detailsComponentsTitle => 'Composants';
+
+  @override
+  String detailsInstalledCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count montés',
+      one: '1 monté',
+      zero: 'Aucun monté',
+    );
+    return '$_temp0';
   }
+
+  @override
+  String detailsTasksOverdue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count en retard',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksDue(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count à faire',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsTasksUpcoming(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count à venir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String detailsHistoryLastEntry(String date) {
+    return 'Dernier : $date';
+  }
+
+  @override
+  String detailsTimelineLastChange(String date) {
+    return 'Modifié le $date';
+  }
+
+  @override
+  String get detailsTimelineNoChanges => 'Aucun changement';
+
+  @override
+  String get detailsNoHistory => 'Aucun historique';
 
   @override
   String get noComponentsTitle => 'Pas encore de composant';
@@ -2562,27 +2608,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get startTestSession => 'Démarrer une session de test';
 
   @override
-  String get bikeDetailsSetupHistoryTitle => 'Historique des setups';
-
-  @override
   String get bikeDetailsSetupHistoryInfo =>
-      'Tous les setups de ce vélo. Ajoutez ou retirez des colonnes avec le bouton Colonnes, ou appuyez longuement sur un en-tête de colonne pour la retirer. Les valeurs vertes sont nouvelles (pas de valeur précédente), les valeurs orange ont changé par rapport au setup précédent. Sélectionnez des lignes pour comparer des setups dans les graphiques ci-dessous.';
+      'Tous les setups de ce vélo. Ajoutez ou retirez des colonnes avec le bouton Colonnes, ou appuyez longuement sur un en-tête de colonne pour la retirer. Sélectionnez des lignes, ou utilisez les puces au-dessus du tableau, pour comparer des setups dans le graphique ci-dessus.';
 
   @override
   String get bikeDetailsMergedColumnsInfo =>
-      '\n\nLes composants qui se sont succédé à la même position (par exemple le pneu de la roue avant) partagent une colonne : un remplacement poursuit donc la colonne de son prédécesseur et commence par une valeur verte. Les valeurs rouges appartiennent à un composant qui n’était pas monté lors de ce setup.';
+      '\n\nLes composants qui se sont succédé à la même position (par exemple le pneu de la roue avant) partagent une colonne : un remplacement poursuit donc la colonne de son prédécesseur et commence par une valeur verte.';
 
   @override
   String get noSetupsTitle => 'Pas encore de setup';
 
   @override
-  String get bikeDetailsNoSetupsSubtitle => 'Aucun setup ne fait référence à ce vélo';
+  String get bikeDetailsNoSetupsSubtitle =>
+      'Enregistrez un setup pour ce vélo afin de comparer ses réglages au fil du temps.';
 
   @override
-  String get bikeDetailsFilterEmptyTitle => 'Rien ne correspond à ce filtre';
+  String get analysisFilterEmptyTitle => 'Rien ne correspond à ce filtre';
 
   @override
-  String get bikeDetailsFilterEmptySubtitle => 'Vos filtres masquent tous les setups.';
+  String get analysisFilterEmptySubtitle => 'Vos filtres masquent tous les setups.';
 
   @override
   String get tableNoColumnsTitle => 'Aucune colonne';
@@ -2591,25 +2635,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tableNoColumnsSubtitle => 'Sélectionnez une colonne pour afficher le tableau';
 
   @override
+  String get tableNoColumnsAction => 'Réinitialiser les colonnes';
+
+  @override
   String get chartLineTitle => 'Graphique linéaire';
 
   @override
   String get bikeDetailsLineChartInfo =>
-      '• Affiche les setups sélectionnés dans le tableau ci-dessus, dans l’ordre de tri actuel.\n• L’axe y représente les valeurs de réglage.\n• Sélectionnez au moins deux setups pour afficher une tendance.\n• Touchez une entrée de la légende pour mettre une ligne en évidence.\n• Appuyez longuement sur une entrée de la légende pour retirer sa colonne.';
+      '• Affiche les setups sélectionnés dans le tableau ci-dessous, dans l’ordre de tri actuel.\n• L’axe y représente les valeurs de réglage.\n• Sélectionnez au moins deux setups pour afficher une tendance.\n• Touchez une entrée de la légende pour mettre une ligne en évidence.\n• Appuyez longuement sur une entrée de la légende pour retirer sa colonne.';
 
   @override
   String get chartRadialTitle => 'Graphique en toile';
 
   @override
   String get chartRadialInfo =>
-      '• Affiche les setups sélectionnés dans le tableau ci-dessus.\n• Les axes sont normalisés sur l’ensemble des données pour une comparaison stable.\n• Touchez une entrée de la légende pour mettre un graphique en évidence.\n• Appuyez longuement sur une entrée de la légende pour la retirer de la sélection.';
+      '• Affiche les setups sélectionnés dans le tableau ci-dessous.\n• Les axes sont normalisés sur l’ensemble des données pour une comparaison stable.\n• Touchez une entrée de la légende pour mettre un graphique en évidence.\n• Appuyez longuement sur une entrée de la légende pour la retirer de la sélection.';
 
   @override
   String get chartHistogramTitle => 'Histogramme des activités';
 
   @override
   String get bikeDetailsHistogramInfo =>
-      '• Affiche le nombre d’activités Strava roulées avec chaque valeur de réglage.\n• Compte tous les setups du tableau ci-dessus, pas seulement ceux qui sont sélectionnés.\n• Les composants qui se sont succédé à la même position sont comptés ensemble dans une colonne.\n• Les valeurs numériques sont regroupées en plages quand il y a beaucoup de valeurs différentes.\n• Touchez une entrée de la légende pour afficher un autre réglage.\n• Appuyez longuement sur une entrée de la légende pour retirer sa colonne.';
+      '• Affiche le nombre d’activités Strava roulées avec chaque valeur de réglage.\n• Compte tous les setups du tableau ci-dessous, pas seulement ceux qui sont sélectionnés.\n• Les composants qui se sont succédé à la même position sont comptés ensemble dans une colonne.\n• Les valeurs numériques sont regroupées en plages quand il y a beaucoup de valeurs différentes.\n• Touchez une entrée de la légende pour afficher un autre réglage.\n• Appuyez longuement sur une entrée de la légende pour retirer sa colonne.';
 
   @override
   String get chartHistogramLockedTitle => 'Strava Sync requis';
@@ -2631,33 +2678,33 @@ class AppLocalizationsFr extends AppLocalizations {
   String get componentDetailsHistory => 'Historique';
 
   @override
-  String componentDetailsSubcomponentsTitle(int count) {
-    return 'Sous-composants ($count)';
-  }
+  String get detailsSubcomponentsTitle => 'Sous-composants';
 
   @override
   String get componentDetailsNoSubcomponentsSubtitle => 'Montez un composant sur ce composant';
 
   @override
-  String get componentDetailsAdjustmentHistoryTitle => 'Historique des réglages';
-
-  @override
   String get componentDetailsAdjustmentHistoryInfo =>
-      '• Ajoutez ou retirez des colonnes avec le bouton Colonnes.\n• Appuyez longuement sur un en-tête de colonne pour la retirer.\n• Touchez un en-tête de colonne pour trier.\n• Utilisez le bouton de filtre pour affiner par vélo ou par tags.\n• Sélectionnez des lignes pour comparer des setups dans les graphiques ci-dessous.\n\nCouleurs des valeurs :\n• Vert : nouvelle valeur (pas de valeur précédente).\n• Orange : modifiée par rapport au setup précédent.\n• Rouge : valeur orpheline (composant non monté ou pilote non associé au moment du setup).';
+      '• Ajoutez ou retirez des colonnes avec le bouton Colonnes.\n• Appuyez longuement sur un en-tête de colonne pour la retirer.\n• Touchez un en-tête de colonne pour trier.\n• Utilisez le bouton de filtre pour affiner par vélo ou par tags.\n• Sélectionnez des lignes, ou utilisez les puces au-dessus du tableau, pour comparer des setups dans le graphique ci-dessus.';
 
   @override
-  String get componentDetailsNoAdjustmentsTitle => 'Aucun réglage';
+  String get componentDetailsNoAdjustmentsTitle => 'Pas encore de réglage';
 
   @override
-  String get componentDetailsNoAdjustmentsSubtitle => 'Aucun réglage n’est défini pour ce composant';
+  String get componentDetailsNoAdjustmentsSubtitle =>
+      'Ajoutez les réglages que vous modifiez, comme la détente ou la pression, pour les suivre d’un setup à l’autre.';
+
+  @override
+  String get componentDetailsNoSetupsSubtitle =>
+      'Enregistrez un setup avec les réglages de ce composant pour voir son historique ici.';
 
   @override
   String get componentDetailsLineChartInfo =>
-      '• Affiche les setups sélectionnés dans le tableau ci-dessus, dans l’ordre de tri actuel.\n• L’axe y représente les valeurs de réglage.\n• Sélectionnez au moins deux setups pour afficher une tendance.\n• Touchez une entrée de la légende pour mettre une ligne en évidence.\n• Appuyez longuement sur une entrée de la légende pour la retirer de la sélection.';
+      '• Affiche les setups sélectionnés dans le tableau ci-dessous, dans l’ordre de tri actuel.\n• L’axe y représente les valeurs de réglage.\n• Sélectionnez au moins deux setups pour afficher une tendance.\n• Touchez une entrée de la légende pour mettre une ligne en évidence.\n• Appuyez longuement sur une entrée de la légende pour la retirer de la sélection.';
 
   @override
   String get componentDetailsHistogramInfo =>
-      '• Affiche le nombre d’activités Strava roulées avec chaque valeur de réglage.\n• Compte tous les setups du tableau ci-dessus, pas seulement ceux qui sont sélectionnés.\n• Les valeurs numériques sont regroupées en plages quand il y a beaucoup de valeurs différentes.\n• Touchez une entrée de la légende pour afficher un autre réglage.\n• Appuyez longuement sur une entrée de la légende pour retirer sa colonne.';
+      '• Affiche le nombre d’activités Strava roulées avec chaque valeur de réglage.\n• Compte tous les setups du tableau ci-dessous, pas seulement ceux qui sont sélectionnés.\n• Les valeurs numériques sont regroupées en plages quand il y a beaucoup de valeurs différentes.\n• Touchez une entrée de la légende pour afficher un autre réglage.\n• Appuyez longuement sur une entrée de la légende pour retirer sa colonne.';
 
   @override
   String get snackbarAdd => 'AJOUTER';
@@ -4254,7 +4301,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get setupFormSessionRunning => 'Session en cours';
 
   @override
-  String get setupFormRunOrder => 'Un run doit être postérieur au run précédent de sa session de test.';
+  String get setupFormRunOrder => 'Un run doit garder sa place parmi les runs et verrouillages de sa session de test.';
 
   @override
   String get setupFormLocationDisabled => 'Les services de localisation sont désactivés.';
@@ -4461,6 +4508,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get adjustmentChipAnyValue => 'Toute valeur';
 
   @override
+  String get legendTitle => 'Légende';
+
+  @override
   String get legendInitialValue => 'Valeur initiale';
 
   @override
@@ -4468,6 +4518,15 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get legendDanglingValue => 'Valeur orpheline';
+
+  @override
+  String get legendInitialValueHint => 'Pas de valeur précédente.';
+
+  @override
+  String get legendChangedValueHint => 'Modifiée par rapport au setup précédent.';
+
+  @override
+  String get legendDanglingValueHint => 'Le composant n’était pas monté, ou le pilote pas associé, au moment du setup.';
 
   @override
   String adjustmentPresetAlreadyAdded(int count) {
@@ -5809,6 +5868,58 @@ class AppLocalizationsFr extends AppLocalizations {
   String get filterAnyValue => 'Indifférent';
 
   @override
+  String get filterWeatherTitle => 'Météo';
+
+  @override
+  String get filterTemperature => 'Température';
+
+  @override
+  String get filterPrecipitation => 'Précipitations';
+
+  @override
+  String filterCountConditions(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count états du sentier',
+      one: '1 état du sentier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String filterCountWeatherTypes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count types de météo',
+      one: '1 type de météo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get weatherTypeClear => 'Dégagé';
+
+  @override
+  String get weatherTypeCloudy => 'Nuageux';
+
+  @override
+  String get weatherTypeFog => 'Brouillard';
+
+  @override
+  String get weatherTypeDrizzle => 'Bruine';
+
+  @override
+  String get weatherTypeRain => 'Pluie';
+
+  @override
+  String get weatherTypeSnow => 'Neige';
+
+  @override
+  String get weatherTypeThunderstorm => 'Orage';
+
+  @override
   String get filterVisibilityTitle => 'Visibilité';
 
   @override
@@ -5837,57 +5948,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get filterNoBikesHint => 'Ajoutez un vélo pour filtrer cette liste par vélo.';
-
-  @override
-  String get feedbackEndFront => 'Avant';
-
-  @override
-  String get feedbackEndRear => 'Arrière';
-
-  @override
-  String get feedbackAttributeGripQuality => 'Adhérence';
-
-  @override
-  String get feedbackAttributeGripProblem => 'Peu d’adhérence';
-
-  @override
-  String get feedbackAttributeGripHint => 'La roue glisse ou décroche';
-
-  @override
-  String get feedbackAttributeComfortQuality => 'Confort';
-
-  @override
-  String get feedbackAttributeComfortProblem => 'Dur';
-
-  @override
-  String get feedbackAttributeComfortHint => 'Les chocs remontent dans les mains ou les pieds';
-
-  @override
-  String get feedbackAttributeSupportQuality => 'Soutien';
-
-  @override
-  String get feedbackAttributeSupportProblem => 'S’enfonce / plonge';
-
-  @override
-  String get feedbackAttributeSupportHint => 'Reste bas, plonge au freinage, flotte dans les virages relevés';
-
-  @override
-  String get feedbackAttributeCalmQuality => 'Calme';
-
-  @override
-  String get feedbackAttributeCalmProblem => 'Agité';
-
-  @override
-  String get feedbackAttributeCalmHint => 'Rebondit, renvoie, ne se stabilise pas après les chocs';
-
-  @override
-  String get feedbackAttributeBottomingQuality => 'Talonnage';
-
-  @override
-  String get feedbackAttributeBottomingProblem => 'Talonne';
-
-  @override
-  String get feedbackAttributeBottomingHint => 'Atteint la fin de course fort ou souvent';
 
   @override
   String get feedbackOutcomeWorse => 'Moins bien';
@@ -5930,25 +5990,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get feedbackNoIssues => 'Aucun problème';
+  String get feedbackNotesHelper => 'Non utilisé pour le classement ni pour les propositions.';
 
   @override
-  String get feedbackNotesHelper => 'Non utilisé pour le classement ni pour les propositions.';
+  String get feedbackNotesHint =>
+      'p. ex. dur à l\'avant dans les pierriers, l\'arrière décroche dans les virages humides';
 
   @override
   String get feedbackDeletedSetup => 'un setup supprimé';
 
   @override
   String get feedbackTapAFace => 'Touchez un visage';
-
-  @override
-  String get feedbackIssueOther => 'Autre';
-
-  @override
-  String get feedbackAddIssue => 'Ajouter un problème';
-
-  @override
-  String get feedbackAllIssues => 'Tous les problèmes';
 
   @override
   String get feedbackWhatChanged => 'Ce qui a changé';
@@ -6020,6 +6072,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String feedbackFormKeepsRun(String name) {
+    return 'Ce feedback note « $name » : choisissez un moment où il était actif.';
+  }
+
+  @override
   String get feedbackFormNoSetupActive => 'Aucun setup n’était actif à ce moment.';
 
   @override
@@ -6063,23 +6120,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get feedbackFormCompareAnother => 'Comparer avec un autre run';
 
   @override
-  String get feedbackFormOpenIssuesChanged => 'Ses problèmes ouverts ont-ils changé ?';
-
-  @override
-  String get feedbackFormGoalImproved => 'Votre objectif s’est-il amélioré ?';
-
-  @override
-  String get feedbackFormSomethingElse => 'Autre chose a changé';
-
-  @override
   String get feedbackFormAnythingTitle => 'Quelque chose vous a marqué ?';
-
-  @override
-  String get feedbackFormAnythingInfo =>
-      'Facultatif. Les problèmes signalés apparaissent sur le setup comme problèmes ouverts, jusqu’à ce qu’une sortie ultérieure dise le contraire.';
-
-  @override
-  String get feedbackFormDetailsTitle => 'Détails';
 
   @override
   String get feedbackDetailsNotFoundTitle => 'Feedback introuvable';
@@ -6094,9 +6135,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get feedbackDetailsStravaNotSynced => 'Sortie Strava non synchronisée';
-
-  @override
-  String get feedbackDetailsNotAnswered => 'Sans réponse';
 
   @override
   String get feedbackDeletedSetupTitle => 'Un setup supprimé';
@@ -6121,23 +6159,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get feedbackRestoredFromTrash => 'Feedback restauré depuis la corbeille.';
 
   @override
-  String get customIssuesTitle => 'Problèmes';
-
-  @override
-  String get customIssuesInfo =>
-      'Vos propres problèmes, en plus de ceux qui sont intégrés. Un problème disparaît dès qu\'aucun feedback ne l\'utilise.';
-
-  @override
-  String get customIssueEnterName => 'Saisissez un nom';
-
-  @override
   String get addTagTooltip => 'Ajouter un tag';
 
   @override
   String get addTagHint => 'Nouveau tag';
-
-  @override
-  String get addIssueHint => 'Nouveau problème';
 
   @override
   String get addTagConfirm => 'Ajouter';
@@ -6153,11 +6178,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String testSessionCopyLine(String name, String date) {
     return 'Copie de « $name » ($date)';
-  }
-
-  @override
-  String testSessionGoalLabel(String end, String attribute) {
-    return '$end · $attribute';
   }
 
   @override
@@ -6221,10 +6241,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get testSessionErrRecordSetup => 'Enregistrez d’abord un setup. Le premier run part du setup actuel du vélo.';
 
   @override
+  String get testSessionBikeNoAdjustments => 'Aucun réglage';
+
+  @override
+  String get testSessionBikeNoSetup => 'Aucun setup';
+
+  @override
+  String testSessionCompareNeedsSetups(int count) {
+    return 'Comparer nécessite $count setups différents de ce vélo.';
+  }
+
+  @override
   String get testSessionPickAdjustmentsTitle => 'Réglages à tester';
 
   @override
   String get testSessionNoAdjustments => 'Ce vélo n’a aucun réglage.';
+
+  @override
+  String testSessionNoSuggestedAdjustments(String free) {
+    return 'Aucun réglage de ce vélo ne peut être suggéré. Choisissez « $free » pour les régler à la main.';
+  }
 
   @override
   String testSessionTooManyAdjustments(int max) {
@@ -6247,9 +6283,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get testSessionAdjustmentNotFoundCaps => 'RÉGLAGE INTROUVABLE';
-
-  @override
-  String get testSessionNoGoal => 'Aucun objectif';
 
   @override
   String get testSessionPickAtLeastOne => 'Choisissez au moins un réglage à tester.';
@@ -6312,12 +6345,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Les réglages que vous voulez tester, dans l’ordre où vous les essayez. Toutes les autres valeurs restent telles quelles. Moins, c’est mieux : 1 à 3 vous en apprennent le plus.';
 
   @override
-  String get testSessionSectionGoal => 'Objectif (facultatif)';
-
-  @override
-  String get testSessionGoalPrompt => 'Qu’est-ce qui doit s’améliorer ? Chaque run demande si c’est le cas.';
-
-  @override
   String get testSessionNameLabel => 'Nom (facultatif)';
 
   @override
@@ -6327,17 +6354,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get testSessionEnded => 'Terminée';
 
   @override
-  String get testSessionLockInfo =>
-      'Touchez un réglage pour le verrouiller à sa valeur du dernier run : il reste identique dans les runs suivants et vous voyez ce qui fait la différence.';
+  String testSessionLockInfo(String run) {
+    return 'Touchez un réglage pour le verrouiller à sa valeur dans $run, le dernier run. Les runs suivants la gardent, et vous voyez ce qui fait la différence.';
+  }
+
+  @override
+  String get testSessionLockAfterPattern =>
+      'Tous les réglages bougent pendant le schéma : vous pourrez les verrouiller une fois qu’il est terminé.';
 
   @override
   String get testSessionRunsTitle => 'Runs';
 
   @override
   String get testSessionRunTableTitle => 'Aperçu des runs';
-
-  @override
-  String get testSessionRunTableIssues => 'Problèmes';
 
   @override
   String get testSessionRunTableEvaluation => 'Évaluation';
@@ -6352,7 +6381,41 @@ class AppLocalizationsFr extends AppLocalizations {
   String get testSessionLockedTooltip => 'Verrouillé à sa valeur. Touchez pour déverrouiller.';
 
   @override
-  String get testSessionLockTooltip => 'Touchez pour le verrouiller à sa valeur du dernier run.';
+  String testSessionLockTooltip(String run) {
+    return 'Touchez pour le verrouiller à sa valeur dans $run.';
+  }
+
+  @override
+  String testSessionLockEventLocked(String adjustment, String value) {
+    return '$adjustment verrouillé à $value';
+  }
+
+  @override
+  String testSessionLockEventReleased(String adjustment) {
+    return '$adjustment déverrouillé';
+  }
+
+  @override
+  String get testSessionRunLockedHint =>
+      'Verrouillé pendant ce run. Une autre valeur indique qu\'il a été roulé autrement.';
+
+  @override
+  String get testSessionLockCorrectTitle => 'Modifier aussi le verrouillage ?';
+
+  @override
+  String testSessionLockCorrectBody(String adjustment, String locked, String corrected) {
+    return '$adjustment a été verrouillé à $locked après ce run. Le verrouiller à la valeur corrigée, $corrected ?';
+  }
+
+  @override
+  String testSessionLockCorrectKeep(String value) {
+    return 'Garder $value';
+  }
+
+  @override
+  String testSessionLockCorrectApply(String value) {
+    return 'Verrouiller à $value';
+  }
 
   @override
   String get testSessionNoRuns => 'Pas encore de run.';
@@ -6383,15 +6446,66 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String testSessionStepSettled(String name) {
+    return '$name est noté. Tous les réglages sont verrouillés, c’est votre setup : mettez fin à la session ou déverrouillez un réglage pour continuer à tester.';
+  }
+
+  @override
+  String testSessionStepConverged(String best) {
+    return '$best est le meilleur.';
+  }
+
+  @override
   String testSessionStepRide(String name) {
     return 'Roulez $name, puis dites comment ça s’est passé.';
+  }
+
+  @override
+  String testSessionFeedbackPreviewTitle(String name) {
+    return 'Comment s’est passé $name ?';
+  }
+
+  @override
+  String testSessionFeedbackPreviewReference(String reference) {
+    return 'Mieux ou moins bien que $reference ?';
   }
 
   @override
   String get testSessionNextRun => 'Run suivant';
 
   @override
+  String get testSessionContinue => 'Continuer la session';
+
+  @override
+  String get testSessionPickSession => 'Quelle session ?';
+
+  @override
+  String testSessionStepOnBike(String step, String bike) {
+    return '$step · $bike';
+  }
+
+  @override
   String get testSessionEndSession => 'Terminer la session';
+
+  @override
+  String get testSessionTryAnotherValue => 'Essayer une autre valeur';
+
+  @override
+  String get testSessionRideAnotherSetup => 'Rouler un autre setup';
+
+  @override
+  String get testSessionSameValuesTitle => 'Les mêmes valeurs ?';
+
+  @override
+  String testSessionSameValuesBody(String name) {
+    return 'Ce run a les mêmes valeurs que $name, le setup actuel de votre vélo. Un run n’apporte du nouveau que si une valeur change.';
+  }
+
+  @override
+  String get testSessionChangeValues => 'Modifier les valeurs';
+
+  @override
+  String get testSessionRecordAnyway => 'Enregistrer quand même';
 
   @override
   String testSessionProgressLeft(int count) {
@@ -6441,6 +6555,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get testSessionProgressDone => 'Terminé : mettez fin à la session';
 
   @override
+  String get testSessionProgressSettled => 'Plus rien à régler : mettez fin à la session';
+
+  @override
   String get testSessionActionsTooltip => 'Actions de la session de test';
 
   @override
@@ -6453,12 +6570,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get testSessionPickNextSetup => 'Quel setup pour le prochain run ?';
 
   @override
-  String get testSessionNoValueToLock => 'Le dernier run n’a pas de valeur à verrouiller pour ce réglage.';
+  String testSessionNoValueToLock(String run) {
+    return '$run n’a pas de valeur à verrouiller pour ce réglage.';
+  }
 
   @override
   String testSessionEndedSnack(String name) {
     return 'Session de test « $name » terminée.';
   }
+
+  @override
+  String get testSessionApplyBest => 'Appliquer le meilleur setup';
 
   @override
   String get testSessionResume => 'Reprendre';
@@ -6479,6 +6601,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get testSessionEndFirstTitle => 'Terminer d’abord la session ?';
+
+  @override
+  String get testSessionDiscardTitle => 'Abandonner cette session de test ?';
+
+  @override
+  String get testSessionDiscardBody =>
+      'La session commence une fois son premier run enregistré. Si vous quittez maintenant, sa méthode, ses réglages et son objectif sont abandonnés.';
+
+  @override
+  String get testSessionDiscardConfirm => 'Abandonner la session';
 
   @override
   String testSessionEndFirstBody(String name) {
@@ -7581,6 +7713,256 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get dataSelectEmptyHint => 'Sélectionnez au moins un élément';
+
+  @override
+  String dataSelectIssueBanner(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count éléments sélectionnés ont besoin d\'éléments non sélectionnés',
+      one: '1 élément sélectionné a besoin d\'éléments non sélectionnés',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dataSelectSelectMissing => 'Sélectionner les manquants';
+
+  @override
+  String get dataSelectShowIssues => 'Afficher';
+
+  @override
+  String dataSelectMissingPerson(String name) {
+    return 'Pilote « $name » non sélectionné';
+  }
+
+  @override
+  String dataSelectMissingBike(String name) {
+    return 'Vélo « $name » non sélectionné';
+  }
+
+  @override
+  String dataSelectMissingComponent(String name) {
+    return 'Composant « $name » non sélectionné';
+  }
+
+  @override
+  String dataSelectMissingSetup(String name) {
+    return 'Setup « $name » non sélectionné';
+  }
+
+  @override
+  String dataSelectMissingTaskRule(String name) {
+    return 'Tâche « $name » non sélectionnée';
+  }
+
+  @override
+  String dataSelectMissingTaskEntry(String name) {
+    return 'Entrée de tâche « $name » non sélectionnée';
+  }
+
+  @override
+  String dataSelectMissingFeedback(String name) {
+    return 'Feedback « $name » non sélectionné';
+  }
+
+  @override
+  String dataSelectMissingTestSession(String name) {
+    return 'Session de test « $name » non sélectionnée';
+  }
+
+  @override
+  String get importSummaryLoading => 'Comparaison avec les données de cet appareil…';
+
+  @override
+  String importSummaryLoadError(String error) {
+    return 'Impossible de lire les données de cet appareil : $error';
+  }
+
+  @override
+  String importSummarySource(String source) {
+    String _temp0 = intl.Intl.selectLogic(
+      source,
+      {
+        'backup': 'Sauvegarde',
+        'other': 'Fichier',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importSummaryDevice => 'Cet appareil';
+
+  @override
+  String importSummaryAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count nouveaux',
+      one: '1 nouveau',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryUpdated(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count à écraser',
+      one: '1 à écraser',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryUnchanged(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count inchangés',
+      one: '1 inchangé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryTrashed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count vers la corbeille',
+      one: '1 vers la corbeille',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importSummaryEmpty => 'Rien ne change sur cet appareil';
+
+  @override
+  String get importSummaryConfirm => 'Importer';
+
+  @override
+  String get importSummaryRiders => 'Pilotes';
+
+  @override
+  String get importSummaryBikes => 'Vélos';
+
+  @override
+  String get importSummaryComponents => 'Composants';
+
+  @override
+  String get importSummarySetups => 'Setups';
+
+  @override
+  String get importSummaryTasks => 'Tâches';
+
+  @override
+  String get importSummaryTaskEntries => 'Entrées de tâche';
+
+  @override
+  String get importSummaryFeedback => 'Feedback';
+
+  @override
+  String get importSummaryTestSessions => 'Sessions de test';
+
+  @override
+  String get importMethodTitle => 'Choisir la méthode d\'importation';
+
+  @override
+  String get importSummaryTitle => 'Résumé de l\'importation';
+
+  @override
+  String get importSummaryIntro => 'Vérifiez ce qui change sur cet appareil avant d\'importer.';
+
+  @override
+  String get importSummaryBadgeNew => 'Nouveau';
+
+  @override
+  String get importSummaryBadgeRestored => 'Sera restauré';
+
+  @override
+  String get importSummaryBadgeOverwritten => 'Sera écrasé';
+
+  @override
+  String get importSummaryBadgeIdentical => 'Identique';
+
+  @override
+  String get importSummaryBadgeOlder => 'Plus ancien, sera ignoré';
+
+  @override
+  String get importSummaryBadgeTrashed => 'Ira à la corbeille';
+
+  @override
+  String get importSummaryNotOnDevice => 'Absent de cet appareil';
+
+  @override
+  String importSummaryNotInSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(
+      source,
+      {
+        'backup': 'Absent de la sauvegarde',
+        'other': 'Absent du fichier',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryDeletedInSource(String source) {
+    String _temp0 = intl.Intl.selectLogic(
+      source,
+      {
+        'backup': 'Supprimé dans la sauvegarde',
+        'other': 'Supprimé dans le fichier',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get importSummaryInTrash => 'Dans la corbeille';
+
+  @override
+  String importSummaryExplainMerge(String source) {
+    String _temp0 = intl.Intl.selectLogic(
+      source,
+      {
+        'backup': 'Pour chaque élément, la version modifiée en dernier l\'emporte, qu\'elle soit dans la sauvegarde ou sur cet appareil.',
+        'other': 'Pour chaque élément, la version modifiée en dernier l\'emporte, qu\'elle soit dans le fichier ou sur cet appareil.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryExplainOverwrite(String source) {
+    String _temp0 = intl.Intl.selectLogic(
+      source,
+      {
+        'backup': 'Les éléments de la sauvegarde remplacent les mêmes éléments sur cet appareil. Tout le reste sur cet appareil est conservé.',
+        'other': 'Les éléments du fichier remplacent les mêmes éléments sur cet appareil. Tout le reste sur cet appareil est conservé.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String importSummaryExplainReplace(String source) {
+    String _temp0 = intl.Intl.selectLogic(
+      source,
+      {
+        'backup': 'Les éléments de la sauvegarde remplacent les mêmes éléments sur cet appareil. Tout le reste sur cet appareil va à la corbeille.',
+        'other': 'Les éléments du fichier remplacent les mêmes éléments sur cet appareil. Tout le reste sur cet appareil va à la corbeille.',
+      },
+    );
+    return '$_temp0';
+  }
+
+  @override
   String stravaGearLinkedCount(int linked, int total) {
     return '$linked sur $total associés';
   }
@@ -7688,9 +8070,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get exportColOutcome => 'Résultat';
-
-  @override
-  String get exportColIssues => 'Problèmes';
 
   @override
   String exportLinkComponent(String name) {
@@ -7940,7 +8319,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get chartNoSetupsSelectedSubtitle =>
-      'Sélectionnez des setups dans le tableau ci-dessus pour afficher le graphique';
+      'Sélectionnez des setups dans le tableau ci-dessous pour afficher le graphique';
 
   @override
   String get chartNoNumericalTitle => 'Aucune donnée numérique';
@@ -9080,6 +9459,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get suggestionAllLocked => 'Tous les réglages sont verrouillés.';
 
   @override
+  String get suggestionNoneMovable =>
+      'La méthode ne peut pas suggérer de valeurs pour les réglages non verrouillés. Réglez-les à la main.';
+
+  @override
   String get suggestionNotCompare => 'Cette session ne compare pas de setups.';
 
   @override
@@ -10025,4 +10408,152 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get accountSyncStorageFull =>
       'Ton espace cloud de 500 Mo est plein. Les nouveaux fichiers restent uniquement sur cet appareil.';
+
+  @override
+  String get driveMoveOfferTitle => 'Passer à la synchronisation cloud';
+
+  @override
+  String get driveMoveOfferBody =>
+      'La synchronisation cloud garde désormais vos données sur tous vos appareils. Récupérez une fois la copie la plus récente depuis Google Drive, puis la synchronisation Google Drive se désactive. Rien n\'est supprimé de Google Drive.';
+
+  @override
+  String get driveMoveStart => 'Transférer maintenant';
+
+  @override
+  String get driveNotNow => 'Pas maintenant';
+
+  @override
+  String get driveMoveRunning => 'Transfert de vos données Google Drive…';
+
+  @override
+  String get driveMoveDoneTitle => 'Transféré vers la synchronisation cloud';
+
+  @override
+  String get driveMoveDoneBody =>
+      'Vos données Google Drive sont sur cet appareil et se synchronisent avec votre compte. La synchronisation Google Drive est désactivée.';
+
+  @override
+  String get driveMoveNothingTitle => 'Rien à transférer';
+
+  @override
+  String get driveMoveNothingBody =>
+      'Google Drive ne contient aucune donnée de cette application. La synchronisation Google Drive est désactivée, la synchronisation cloud garde vos données désormais.';
+
+  @override
+  String get driveMoveSignInFailedTitle => 'Connexion à Google impossible';
+
+  @override
+  String get driveMoveSignInFailedBody =>
+      'Connectez-vous à Google pour récupérer vos données Drive. Rien n\'a encore changé.';
+
+  @override
+  String get driveMoveOfflineTitle => 'Vous êtes hors ligne';
+
+  @override
+  String get driveMoveOfflineBody => 'Connectez-vous à Internet et réessayez. Rien n\'a encore changé.';
+
+  @override
+  String get driveMoveFailedTitle => 'Le transfert a échoué';
+
+  @override
+  String get driveMoveFailedBody => 'La synchronisation Google Drive reste activée. Réessayez plus tard.';
+
+  @override
+  String get driveMoveRetry => 'Réessayer';
+
+  @override
+  String get driveMoveTileSubtitle => 'Transférez une fois vos données Google Drive vers la synchronisation cloud';
+
+  @override
+  String get driveEndingTitle => 'La synchronisation Google Drive va disparaître';
+
+  @override
+  String get driveEndingBody =>
+      'Une prochaine mise à jour supprime la synchronisation Google Drive. Vos données restent sur cet appareil. Pour en garder une copie ailleurs, enregistrez un fichier de sauvegarde, ou abonnez-vous pour profiter de la synchronisation cloud sur tous vos appareils.';
+
+  @override
+  String get driveEndingSaveFile => 'Enregistrer une sauvegarde';
+
+  @override
+  String get driveEndingGetCloudSync => 'Obtenir la synchronisation cloud';
+
+  @override
+  String get driveEndingTileSubtitle => 'Enregistrez une sauvegarde ou passez à la synchronisation cloud';
+
+  @override
+  String get driveEndingBodySync =>
+      'Une prochaine mise à jour supprime la synchronisation Google Drive. Vos données restent sur cet appareil. Pour en garder une copie ailleurs, enregistrez un fichier de sauvegarde, ou activez la synchronisation cloud, incluse dans votre abonnement.';
+
+  @override
+  String get driveEndingTurnOnSync => 'Activer la synchronisation cloud';
+
+  @override
+  String get driveEndingSyncTurnedOn => 'La synchronisation cloud est activée.';
+
+  @override
+  String get driveEndingBodyConnect =>
+      'Une prochaine mise à jour supprime la synchronisation Google Drive. Vos données restent sur cet appareil. Pour en garder une copie ailleurs, enregistrez un fichier de sauvegarde, ou connectez Strava pour démarrer la synchronisation cloud, incluse dans votre abonnement.';
+
+  @override
+  String get driveEndingConnectStrava => 'Connecter Strava';
+
+  @override
+  String get accountStorageTitle => 'Espace cloud';
+
+  @override
+  String accountStorageUsed(String used, String total) {
+    return '$used Mo sur $total Mo utilisés';
+  }
+
+  @override
+  String get accountStorageLoadFailed => 'Impossible de charger l\'espace utilisé. Touchez pour réessayer.';
+
+  @override
+  String get analysisTitle => 'Analyse';
+
+  @override
+  String get analysisInfoTitle => 'Comment lire l’analyse';
+
+  @override
+  String get analysisInfoSetupTableTitle => 'Tableau de l’historique des setups';
+
+  @override
+  String get analysisInfoAdjustmentTableTitle => 'Tableau de l’historique des réglages';
+
+  @override
+  String analysisSetupsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count setups',
+      one: '1 setup',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get chartSegmentLine => 'Courbe';
+
+  @override
+  String get chartSegmentRadial => 'Toile';
+
+  @override
+  String get chartSegmentHistogram => 'Histogramme';
+
+  @override
+  String setupQuickPickLast(int count) {
+    return '$count derniers';
+  }
+
+  @override
+  String get setupQuickPickAll => 'Tous';
+
+  @override
+  String get setupQuickPickBookmarked => 'Favoris';
+
+  @override
+  String get setupQuickPickCustom => 'Personnalisé';
+
+  @override
+  String get setupQuickPickNone => 'Aucun sélectionné';
 }

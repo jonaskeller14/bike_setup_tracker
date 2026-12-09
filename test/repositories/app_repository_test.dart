@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:bike_setup_tracker/database/app_database.dart';
 import 'package:bike_setup_tracker/database/mappers.dart';
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
@@ -5,12 +7,12 @@ import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
 import 'package:bike_setup_tracker/models/context/context_position.dart';
+import 'package:bike_setup_tracker/models/context/context_weather.dart';
+import 'package:bike_setup_tracker/models/context/weather_bounds.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
 import 'package:bike_setup_tracker/models/filters/task_rule_filter.dart';
@@ -24,7 +26,8 @@ import 'package:bike_setup_tracker/models/task/task_threshold/task_threshold.dar
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/test_session/session_progress.dart';
 import 'package:bike_setup_tracker/utils/unit_conversion.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show ApplyInterceptor, QueryExecutor, QueryInterceptor, Value;
+import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Allow Drift streams to propagate through subscriptions.
@@ -1403,7 +1406,6 @@ void main() {
     late AppRepository repository;
     final bike1 = Bike(name: "Bike #1", person: null);
     final bike2 = Bike(name: "Bike #2", person: null);
-    const grade = EndAspect(FeedbackEnd.front, FeedbackAttribute.comfort);
 
     setUp(() async {
       database = AppDatabase.memory();
@@ -1433,14 +1435,12 @@ void main() {
       DateTime at, {
       required String setupId,
       Bike? bike,
-      Set<FeedbackObservation>? observations,
       Set<FeedbackComparison>? comparisons,
     }) => RideFeedback(
       bike: (bike ?? bike1).id,
       setupId: setupId,
       dateTimeUTC: at.toUtc(),
       dateTimeLocal: at,
-      observations: observations,
       comparisons: comparisons,
     );
 
@@ -1454,7 +1454,7 @@ void main() {
       return TestSession(
         bike: (bike ?? bike1).id,
         adjustmentIds: const ["dial"],
-        locks: locks,
+        lockEvents: TestSessionLockEvent.lockedAt(locks ?? const {}, atUTC: started, atLocal: started),
         startedAtUTC: started.toUtc(),
         startedAtLocal: started,
         endedAtUTC: endedAt?.toUtc(),
@@ -1462,24 +1462,19 @@ void main() {
       );
     }
 
-    test("addFeedbacks stores the observations and comparisons", () async {
+    test("addFeedbacks stores the comparisons", () async {
       final reference = buildSetup(DateTime(2026, 5, 1));
       final setup = buildSetup(DateTime(2026, 6, 1));
       await repository.addSetups([reference, setup]);
       final feedback = buildFeedback(
         DateTime(2026, 6, 2),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort))},
-        comparisons: {
-          FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 2),
-          FeedbackComparison(referenceSetupId: reference.id, aspect: grade, outcome: -1),
-        },
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 2)},
       );
 
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
 
-      expect(repository.feedbacks[feedback.id]?.observations, feedback.observations);
       expect(repository.feedbacks[feedback.id]?.comparisons, feedback.comparisons);
     });
 
@@ -1501,8 +1496,7 @@ void main() {
       final feedback = buildFeedback(
         DateTime(2026, 6, 2),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.grip))},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 1)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 1)},
       );
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
@@ -1510,7 +1504,6 @@ void main() {
       await repository.editFeedback(
         feedback.copyWith(
           notes: "Better",
-          observations: {const FeedbackObservation.flag(NoIssueKey())},
           comparisons: <FeedbackComparison>{},
         ),
       );
@@ -1518,7 +1511,6 @@ void main() {
 
       final stored = repository.feedbacks[feedback.id]!;
       expect(stored.notes, "Better");
-      expect(stored.observations, {const FeedbackObservation.flag(NoIssueKey())});
       expect(stored.comparisons, isEmpty);
     });
 
@@ -1529,8 +1521,7 @@ void main() {
       final feedback = buildFeedback(
         DateTime(2026, 6, 2),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(NoIssueKey())},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 1)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 1)},
       );
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
@@ -1544,7 +1535,6 @@ void main() {
       await repository.restoreFeedbacks(repository.deletedFeedbacks);
       await pumpEventQueue();
       expect(repository.deletedFeedbacks, isEmpty);
-      expect(repository.feedbacks[feedback.id]?.observations, feedback.observations);
       expect(repository.feedbacks[feedback.id]?.comparisons, feedback.comparisons);
     });
 
@@ -1599,23 +1589,20 @@ void main() {
       expect(repository.feedbacksForSetup("unknown"), isEmpty);
     });
 
-    test("rankFor and openIssuesFor follow re-resolution after a setup insert", () async {
+    test("rankFor follows re-resolution after a setup insert", () async {
       final reference = buildSetup(DateTime(2026, 5, 1));
       final setup = buildSetup(DateTime(2026, 6, 1));
       await repository.addSetups([reference, setup]);
       final feedback = buildFeedback(
         DateTime(2026, 6, 15),
         setupId: setup.id,
-        observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort))},
-        comparisons: {FeedbackComparison(referenceSetupId: reference.id, aspect: const OverallAspect(), outcome: 2)},
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 2)},
       );
       await repository.addFeedbacks([feedback]);
       await pumpEventQueue();
 
       expect(repository.rankFor(setup.id)?.rank, 1);
       expect(repository.rankFor(reference.id)?.rank, 2);
-      expect(repository.openIssuesFor(setup.id)?.issues.map((i) => i.aspect), [feedback.issues.single.aspect]);
-      expect(repository.openIssuesFor(reference.id), isNull);
 
       final between = buildSetup(DateTime(2026, 6, 10));
       await repository.addSetups([between]);
@@ -1623,8 +1610,6 @@ void main() {
 
       expect(repository.rankFor(setup.id), isNull);
       expect(repository.rankFor(between.id)?.rank, 1);
-      expect(repository.openIssuesFor(setup.id), isNull);
-      expect(repository.openIssuesFor(between.id)?.feedbackId, feedback.id);
     });
 
     test("setupsInSession lists the runs in chronological order", () async {
@@ -1810,6 +1795,31 @@ void main() {
       expect(repository.lastModified, repository.testSessions.values.single.lastModified);
     });
 
+    test("weatherBounds span the weather of setups and feedbacks", () async {
+      expect(repository.weatherBounds, WeatherBounds.empty);
+
+      ContextWeather weather(double temperature, double precipitation) => ContextWeather(
+        currentDateTime: DateTime.utc(2026, 6),
+        currentTemperature: temperature,
+        dayAccumulatedPrecipitation: precipitation,
+      );
+      final setup = buildSetup(DateTime(2026, 6, 1)).copyWith(weather: weather(12.5, 2));
+      await repository.addSetups([setup, buildSetup(DateTime(2026, 6, 2))]);
+      await pumpEventQueue();
+      expect(
+        repository.weatherBounds,
+        const WeatherBounds(minTemperature: 12.5, maxTemperature: 12.5, maxPrecipitation: 2),
+      );
+
+      final feedback = buildFeedback(DateTime(2026, 6, 3), setupId: setup.id).copyWith(weather: weather(-4, 18));
+      await repository.addFeedbacks([feedback]);
+      await pumpEventQueue();
+      expect(
+        repository.weatherBounds,
+        const WeatherBounds(minTemperature: -4, maxTemperature: 12.5, maxPrecipitation: 18),
+      );
+    });
+
     group("activityNeedsFeedback", () {
       final geared = Bike(name: "Geared", person: null, stravaGear: "gear_1");
 
@@ -1913,6 +1923,135 @@ void main() {
     });
   });
 
+  group("AppRepository - Change propagation", () {
+    late AppDatabase database;
+    late AppRepository repository;
+    final bike = Bike(name: "Geared", person: null, stravaGear: "gear_1");
+    final pressure = NumericalAdjustment(name: "Pressure", notes: null, unit: null);
+    final fork = Component(
+      name: "Fork",
+      componentType: ComponentType.fork,
+      installations: [Installation.sinceBeginning(parent: bike.id)],
+      adjustments: [pressure],
+    );
+
+    Setup buildSetup(DateTime datetime, {Map<String, AdjustmentValue> values = const {}}) => Setup(
+      name: "Setup",
+      tags: const {},
+      datetime: datetime.toUtc(),
+      datetimeLocal: datetime,
+      bike: bike.id,
+      person: null,
+      bikeAdjustmentValues: values,
+      personAdjustmentValues: const {},
+    );
+
+    late Setup reference;
+    late Setup setup;
+
+    setUp(() async {
+      database = AppDatabase.memory();
+      repository = AppRepository(database);
+      await pumpEventQueue();
+      await repository.addBikes([bike]);
+      await repository.addComponents([fork]);
+      reference = buildSetup(DateTime(2026, 5, 1), values: {pressure.id: const NumericalValue(80)});
+      setup = buildSetup(DateTime(2026, 6, 1));
+      await repository.addSetups([reference, setup]);
+      await pumpEventQueue();
+    });
+
+    tearDown(() async {
+      await repository.disposeAndAwaitCancellation();
+      await database.close();
+    });
+
+    test("a feedback edit refreshes ranks without re-resolving setups", () async {
+      final feedback = RideFeedback(
+        bike: bike.id,
+        setupId: setup.id,
+        dateTimeUTC: DateTime(2026, 6, 2).toUtc(),
+        dateTimeLocal: DateTime(2026, 6, 2),
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: 2)},
+      );
+      await repository.addFeedbacks([feedback]);
+      await pumpEventQueue();
+      expect(repository.rankFor(setup.id)?.rank, 1);
+      final history = repository.setupHistory;
+
+      final edited = feedback.copyWith(
+        comparisons: {FeedbackComparison(referenceSetupId: reference.id, outcome: -2)},
+      );
+      await repository.editFeedback(edited);
+      await pumpEventQueue();
+
+      expect(repository.rankFor(setup.id)?.rank, 2);
+      expect(repository.rankFor(reference.id)?.rank, 1);
+      expect(repository.setupHistory, same(history));
+    });
+
+    test("a stats emission updates task status without re-resolving setups", () async {
+      final rule = TaskRule(
+        name: "Wash",
+        tags: const {},
+        association: BikeTaskAssociation(bike.id),
+        interval: const DistanceThreshold(100000),
+      );
+      await repository.addTaskRules([rule]);
+      await repository.addTaskEntries([
+        TaskEntry(
+          name: "Wash",
+          dateTimeUTC: DateTime(2026, 6, 1).toUtc(),
+          dateTimeLocal: DateTime(2026, 6, 1),
+          taskRule: rule.id,
+          association: BikeTaskAssociation(bike.id),
+        ),
+      ]);
+      await pumpEventQueue();
+      expect(repository.getTaskRuleStatus(rule).progress, 0);
+      final history = repository.setupHistory;
+
+      await repository.setStravaActivities([
+        StravaActivity(
+          id: 1,
+          name: "Ride",
+          athlete: 1,
+          sportType: SportType.Ride,
+          startDate: DateTime(2026, 6, 10).toUtc(),
+          startDateLocal: DateTime(2026, 6, 10),
+          gearId: "gear_1",
+          startLat: null,
+          startLon: null,
+          distance: 50000,
+          totalElevationGain: null,
+          movingTime: Duration.zero,
+          elapsedTime: Duration.zero,
+        ),
+      ]);
+      await pumpEventQueue();
+
+      expect(repository.getTaskRuleStatus(rule).progress, closeTo(0.5, 1e-9));
+      expect(repository.setupHistory, same(history));
+    });
+
+    test("a component edit re-resolves setups", () async {
+      expect(repository.setupHistory.previousBikeValuesOf(setup.id), {pressure.id: const NumericalValue(80)});
+
+      final removedAt = DateTime(2026, 5, 15);
+      await repository.editComponents([
+        fork.copyWith(
+          installations: [
+            ...fork.installations,
+            Uninstallation(dateTimeUTC: removedAt.toUtc(), dateTimeLocal: removedAt),
+          ],
+        ),
+      ]);
+      await pumpEventQueue();
+
+      expect(repository.setupHistory.previousBikeValuesOf(setup.id), isEmpty);
+    });
+  });
+
   group("AppRepository - Initial load", () {
     late AppDatabase database;
 
@@ -1936,5 +2075,84 @@ void main() {
         throwsA(isA<FormatException>()),
       );
     });
+
+    test("setups resolve once on start, whatever order the streams deliver in", () async {
+      final bike = Bike(name: "Bike", person: null);
+      final pressure = NumericalAdjustment(name: "Pressure", notes: null, unit: null);
+      // A file reopened like at app start: while it opens, the streams can
+      // deliver in another order than they subscribed in.
+      final dir = await Directory.systemTemp.createTemp('resolve_once');
+      final file = File('${dir.path}/db.sqlite');
+      final seeded = AppDatabase.forTesting(AppDatabase.openFile(file));
+      final seeding = AppRepository(seeded);
+      await seeding.initialDataLoaded;
+      await seeding.addBikes([bike]);
+      await seeding.addComponents([
+        Component(
+          name: "Fork",
+          componentType: ComponentType.fork,
+          installations: [Installation.sinceBeginning(parent: bike.id)],
+          adjustments: [pressure],
+        ),
+      ]);
+      await seeding.addSetups([
+        Setup(
+          name: "Setup",
+          tags: const {},
+          datetime: DateTime.utc(2026, 5, 1),
+          datetimeLocal: DateTime(2026, 5, 1),
+          bike: bike.id,
+          person: null,
+          bikeAdjustmentValues: {pressure.id: const NumericalValue(80)},
+          personAdjustmentValues: const {},
+        ),
+      ]);
+      await seeding.disposeAndAwaitCancellation();
+      await seeded.close();
+
+      final reopened = AppDatabase.forTesting(AppDatabase.openFile(file));
+      final repository = AppRepository(reopened);
+      // Every resolve builds a new history.
+      var resolves = 0;
+      var history = repository.setupHistory;
+      repository.addListener(() {
+        if (identical(repository.setupHistory, history)) return;
+        history = repository.setupHistory;
+        resolves++;
+      });
+      await repository.initialDataLoaded;
+      await pumpEventQueue();
+
+      expect(resolves, 1);
+      expect(repository.currentAdjustmentValues[pressure.id], const NumericalValue(80));
+      await repository.disposeAndAwaitCancellation();
+      await reopened.close();
+      await dir.delete(recursive: true);
+    });
+
+    test("the stats queries start only after the initial data has loaded", () async {
+      final statements = _StatementLog();
+      final recorded = AppDatabase.forTesting(NativeDatabase.memory().interceptWith(statements));
+      final repository = AppRepository(recorded);
+      await repository.initialDataLoaded;
+      expect(statements.selects.where((sql) => sql.contains('strava_activities')), isEmpty);
+
+      await pumpEventQueue();
+      expect(statements.selects.where((sql) => sql.contains('strava_activities')), isNotEmpty);
+      await repository.disposeAndAwaitCancellation();
+      await recorded.close();
+    });
   });
+}
+
+class _StatementLog extends QueryInterceptor {
+  final selects = <String>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(QueryExecutor executor, String statement, List<Object?> args) async {
+    selects.add(statement);
+    // Slow, like a file database, so queued queries overlap.
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    return super.runSelect(executor, statement, args);
+  }
 }

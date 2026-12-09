@@ -151,6 +151,57 @@ void main() {
       expect(simulation.runs.every((r) => stepOf(r.bikeAdjustmentValues, 'a') == 4), isTrue);
     });
 
+    test('a lock keeps the runs that differ only in the locked knob apart', () {
+      final simulation = Simulation(
+        strategy: strategy,
+        session: testSession(
+          method: const PatternSearch(),
+          knobs: ['a', 'b'],
+          locks: {'a': const StepValue(10)},
+        ),
+        knobs: [stepKnob('a'), stepKnob('b')],
+        start: {'a': const StepValue(10), 'b': const StepValue(10)},
+        preference: (v) => -((stepOf(v, 'a') - 10).abs() + (stepOf(v, 'b') - 10).abs()).toDouble(),
+      );
+      // Ridden before 'a' was locked, and worse than the first run.
+      simulation.runs.add(run('r1', {'a': const StepValue(13), 'b': const StepValue(10)}, index: 1));
+      simulation.comparisons.add(const RunComparison(ratedId: 'r1', referenceId: 'r0', score: -1));
+
+      final result = simulation.play();
+
+      // Run 2 is no re-ride of run 1, so the best run is still confirmed (A-B-A).
+      expect(result, const Converged(bestSetupId: 'r0'));
+      expect(
+        simulation.results.whereType<Proposal>().last.rationale.kind,
+        SuggestionNoteKind.rideAgainCheck,
+      );
+    });
+
+    test('a better run that does not hold the lock never becomes the best', () {
+      final simulation = Simulation(
+        strategy: strategy,
+        session: testSession(
+          method: const PatternSearch(),
+          knobs: ['a', 'b'],
+          locks: {'a': const StepValue(10)},
+        ),
+        knobs: [stepKnob('a'), stepKnob('b')],
+        start: {'a': const StepValue(10), 'b': const StepValue(10)},
+        preference: (v) => -((stepOf(v, 'a') - 10).abs() + (stepOf(v, 'b') - 10).abs()).toDouble(),
+      );
+      // Ridden before 'a' was locked, and better than the first run.
+      simulation.runs.add(run('r1', {'a': const StepValue(13), 'b': const StepValue(10)}, index: 1));
+      simulation.comparisons.add(const RunComparison(ratedId: 'r1', referenceId: 'r0', score: 1));
+
+      final result = simulation.play();
+
+      // r1 can't be ridden again with 'a' locked, so every proposal builds on r0.
+      expect(result, const Converged(bestSetupId: 'r0'));
+      for (final proposal in simulation.results.whereType<Proposal>()) {
+        expect(proposal.baseSetupId, 'r0');
+      }
+    });
+
     test('uses the values actually set when a run deviates', () {
       final simulation = oneKnob(start: 2, optimum: 9);
       // The rider sets 6 instead of the proposed 5.
@@ -229,7 +280,7 @@ void main() {
         ],
       );
 
-      final knob = TestSessionStrategy.movableKnobs(history).knobs.single;
+      final knob = TestSessionStrategy.sessionKnobs(history).knobs.all.single;
 
       expect(TestSessionStrategy.minNoticeableStep(knob, history), 2);
     });

@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import '../l10n/adjustment_value_text.dart';
 import '../l10n/entity_names.dart';
 import '../l10n/enum_labels.dart';
-import '../l10n/feedback_text.dart';
 import '../l10n/l10n.dart';
 import '../l10n/task_threshold_text.dart';
 import '../models/adjustment/adjustment.dart';
@@ -460,7 +459,6 @@ class SpreadsheetExport {
     l10n.exportColSetup,
     l10n.exportColComparedTo,
     l10n.exportColOutcome,
-    l10n.exportColIssues,
     l10n.exportColNotes,
   ];
 
@@ -472,7 +470,6 @@ class SpreadsheetExport {
       (feedback.ratedSetupIn(data.setups) ?? data.setups[feedback.setupId])?.label(l10n) ?? '',
       overall == null ? '' : data.setups[overall.referenceSetupId]?.label(l10n) ?? '',
       overall == null ? '' : FeedbackOutcomeLabels.overall(l10n)[overall.outcome]!,
-      feedback.issuesSummaryText(l10n) ?? '',
       feedback.notes ?? '',
     ];
   }

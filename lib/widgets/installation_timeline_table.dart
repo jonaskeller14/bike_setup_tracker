@@ -20,8 +20,9 @@ import '../utils/installation_timeline_layout.dart';
 import 'empty_state_placeholder.dart';
 import 'sheets/component_type_filter.dart';
 import 'sheets/installation_sheet.dart';
-import 'text/section_title.dart';
 
+/// Needs a bounded height: the table scrolls both ways itself so its header
+/// row and date column stay pinned.
 class InstallationTimelineTable extends StatefulWidget {
   final String bikeId;
   final ComponentHierarchyResolver componentHierarchy;
@@ -100,12 +101,8 @@ class _InstallationTimelineTableState extends State<InstallationTimelineTable> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SectionTitle(
-          title: l10n.installationTimelineTitle,
-          infoText: l10n.timelineTableInfo,
-        ),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
           child: FilterChip(
             avatar: const Icon(Icons.view_column_outlined, size: 16),
             showCheckmark: false,
@@ -128,26 +125,31 @@ class _InstallationTimelineTableState extends State<InstallationTimelineTable> {
         ),
         const SizedBox(height: 8),
         if (intervals.isEmpty)
-          EmptyStatePlaceholder(
-            icon: Icons.history_rounded,
-            title: l10n.timelineEmptyTitle,
-            subtitle: l10n.timelineEmptySubtitle,
+          Expanded(
+            child: SingleChildScrollView(
+              child: EmptyStatePlaceholder(
+                icon: Icons.history_rounded,
+                title: l10n.timelineEmptyTitle,
+                subtitle: l10n.timelineEmptySubtitle,
+              ),
+            ),
           )
         else if (visibleComponentTypes.isEmpty)
-          EmptyStatePlaceholder(
-            icon: Icons.view_column_outlined,
-            title: l10n.timelineNoTypesTitle,
-            subtitle: l10n.timelineNoTypesSubtitle,
+          Expanded(
+            child: SingleChildScrollView(
+              child: EmptyStatePlaceholder(
+                icon: Icons.view_column_outlined,
+                title: l10n.timelineNoTypesTitle,
+                subtitle: l10n.timelineNoTypesSubtitle,
+              ),
+            ),
           )
         else
-          Padding(
-            // No right inset: cut-off columns at the screen edge signal horizontal scroll.
-            padding: const EdgeInsets.only(left: 16),
-            child: SizedBox(
-              height: headerHeight + layout.totalHeight,
+          Expanded(
+            child: Padding(
+              // No right inset: cut-off columns at the screen edge signal horizontal scroll.
+              padding: const EdgeInsets.only(left: 16),
               child: TableView.builder(
-                primary: false,
-                verticalDetails: const ScrollableDetails.vertical(physics: NeverScrollableScrollPhysics()),
                 pinnedRowCount: 1,
                 pinnedColumnCount: 1,
                 rowCount: layout.rows.length + 1,

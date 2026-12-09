@@ -16,8 +16,10 @@ import '../models/component/component.dart';
 import '../models/component/installation.dart';
 import '../models/component_stats.dart';
 import '../models/context/context_position.dart';
+import '../models/context/weather_bounds.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/feedback/test_session.dart';
+import '../models/feedback/test_session_method.dart';
 import '../models/filters/setup_filter.dart';
 import '../models/person.dart';
 import '../models/recorded_value.dart';
@@ -37,8 +39,6 @@ import '../models/task/task_threshold/task_threshold.dart';
 import '../models/task/task_trigger.dart';
 import '../services/backup_service.dart';
 import '../services/component_hierarchy_resolver.dart';
-import '../services/custom_issue_service.dart';
-import '../services/feedback_open_issues_service.dart';
 import '../services/feedback_ranking_service.dart';
 import '../services/setup_resolution_service.dart';
 import '../services/task_forecast_service.dart';
@@ -51,7 +51,20 @@ import '../services/trash_cleanup_service.dart';
 import '../utils/adjustment_value_type_check.dart';
 import 'filter_controller.dart';
 import 'filtered_view.dart';
+import 'session_store.dart';
 import 'strava_paging_controller.dart';
+
+enum _DataInput { setups, bikes, persons, components, testSessions, feedbacks, taskRules }
+
+enum _Derived {
+  setupResolution, // Resolved setups, current, history, tags, setups by bike
+  testSessions, // Decoded test sessions and their names
+  taskRuleTags,
+  feedbackIndex, // Feedbacks by resolved setup and ranks
+  feedbackLookups, // Activities linked to a feedback
+  sessionProposals, // Strategy suggestions, session progress, strategy references
+  weatherBounds,
+}
 
 class AppRepository extends ChangeNotifier {
 
@@ -68,6 +81,7 @@ class AppRepository extends ChangeNotifier {
   /// 'notifyListeners() called after dispose()' crashes.
   bool _isDisposed = false;
   bool _pendingDataChange = false;
+  final Set<_DataInput> _pendingInputs = {};
 
   /// Streams whose first emission must arrive before the app is considered
   /// ready. Deep-link handlers (e.g. "Add Setup") read these caches
@@ -92,6 +106,7 @@ class AppRepository extends ChangeNotifier {
     _firedInitialStreams.add(name);
     if (_firedInitialStreams.containsAll(_requiredInitialStreams)) {
       _initialDataCompleter.complete();
+      _dataChanged({_DataInput.setups});
     }
   }
 
@@ -141,8 +156,8 @@ class AppRepository extends ChangeNotifier {
   Future<void> initialize() async {
     unawaited(BackupService.deleteOldBackups());
     unawaited(initialStravaLoad());
-    // Awaited, unlike the others: it has to finish before the UI mounts.
-    await TrashCleanupService.run(database);
+    // After the gate, so its queries don't queue ahead of the ones it waits for.
+    unawaited(initialDataLoaded.then((_) => _isDisposed ? null : TrashCleanupService.run(database), onError: (_) {}));
   }
 
   @override
@@ -209,6 +224,13 @@ class AppRepository extends ChangeNotifier {
       ComponentStats.zero;
   Map<String, ActivityRateWindow> get bikeActivityRates => _bikeActivityRates;
   ActivityBounds get activityBounds => _activityBounds;
+
+  WeatherBounds? _weatherBounds;
+
+  /// Over every live setup and feedback, computed on first read after a change.
+  WeatherBounds get weatherBounds => _weatherBounds ??= WeatherBounds.of(
+    _setups.values.map((s) => s.weather).followedBy(_feedbacks.values.map((f) => f.weather)),
+  );
 
   /// The earliest local day the date range can narrow: of setups, task entries,
   /// feedbacks and activities. Installations are left out, as a "since the beginning"
@@ -340,7 +362,7 @@ class AppRepository extends ChangeNotifier {
     _listenInitial(database.bikesDao.watchAllBikes(), (list) {
       _bikes = {for (var b in list) b.id: b.toModel()};
       _markInitialStreamFired('bikes');
-      _dataChanged();
+      _dataChanged({_DataInput.bikes});
     });
 
     _listenInitial(database.componentsDao.watchAllComponentsWithData(), (list) {
@@ -350,7 +372,7 @@ class AppRepository extends ChangeNotifier {
         installations: c.installations.map((i) => i.toModel()).toList(),
       )};
       _markInitialStreamFired('components');
-      _dataChanged();
+      _dataChanged({_DataInput.components});
     });
 
     _listenInitial(database.personsDao.watchAllPersonsWithData(), (list) {
@@ -358,19 +380,25 @@ class AppRepository extends ChangeNotifier {
         adjustments: p.adjustments.map((a) => a.toModel()).toList(),
       )};
       _markInitialStreamFired('persons');
-      _dataChanged();
+      _dataChanged({_DataInput.persons});
     });
 
     _listenInitial(database.taskDao.watchAllRules(), (list) {
       _taskRules = {for (var r in list) r.id: r.toModel()};
       _markInitialStreamFired('taskRules');
-      _dataChanged();
+      _dataChanged({_DataInput.taskRules});
     });
 
     _listenInitial(database.taskDao.watchAllEntries(), (list) {
       _taskEntries = {for (var e in list) e.id: e.toModel()};
       _markInitialStreamFired('taskEntries');
       _dataChanged();
+    });
+
+    _listenInitial(database.setupsDao.watchAllSetupsWithValues(), (list) {
+      _setups = {for (var s in list) s.setup.id: s.setup.toModel(values: s.values)};
+      _markInitialStreamFired('setups');
+      _dataChanged({_DataInput.setups});
     });
 
     _subscriptions.add(database.stravaDao.watchAllAthletes().listen((list) {
@@ -383,47 +411,21 @@ class AppRepository extends ChangeNotifier {
       _dataChanged();
     }));
 
-    _subscriptions.add(database.stravaDao.watchComponentStats().listen((map) {
-      _componentStats = map;
-      _dataChanged();
-    }));
-
-    _subscriptions.add(database.stravaDao.watchBikeStats().listen((map) {
-      _bikeStats = map;
-      _dataChanged();
-    }));
-
-    _subscriptions.add(database.stravaDao.watchActivityBounds().listen((bounds) {
-      _activityBounds = bounds;
-      _dataChanged();
-    }));
-
-    _subscriptions.add(database.stravaDao
-        .watchBikeActivityRates(
-          sampleSize: TaskForecastService.sampleSize,
-          maxLookback: TaskForecastService.maxLookback,
-        )
-        .listen((map) {
-      _bikeActivityRates = map;
-      _dataChanged();
-    }));
-
-    _listenInitial(database.setupsDao.watchAllSetupsWithValues(), (list) {
-      _setups = {for (var s in list) s.setup.id: s.setup.toModel(values: s.values)};
-      _markInitialStreamFired('setups');
-      _dataChanged();
-    });
+    // After the gate: on the one connection, the stats queries would otherwise
+    // run ahead of the streams it waits for. Until they arrive, stats fall
+    // back to the initial stats.
+    unawaited(initialDataLoaded.then((_) => _initStatsStreams(), onError: (_) {}));
 
     _subscriptions.add(database.feedbackDao.watchAllFeedbacksWithChildren().listen((list) {
       _feedbacks = {for (var f in list) f.feedback.id: f.toModel()};
-      _dataChanged();
+      _dataChanged({_DataInput.feedbacks});
     }));
 
     // Held raw: the locks and proposals decode by adjustment type, and the
     // components that define the types may arrive after the sessions.
     _subscriptions.add(database.feedbackDao.watchAllTestSessions().listen((list) {
       _testSessionRows = list;
-      _dataChanged();
+      _dataChanged({_DataInput.testSessions});
     }));
 
     // Deleted item streams
@@ -462,21 +464,52 @@ class AppRepository extends ChangeNotifier {
     }));
   }
 
+  void _initStatsStreams() {
+    if (_isDisposed) return;
+    _subscriptions.add(database.stravaDao.watchComponentStats().listen((map) {
+      _componentStats = map;
+      _dataChanged();
+    }));
+
+    _subscriptions.add(database.stravaDao.watchBikeStats().listen((map) {
+      _bikeStats = map;
+      _dataChanged();
+    }));
+
+    _subscriptions.add(database.stravaDao.watchActivityBounds().listen((bounds) {
+      _activityBounds = bounds;
+      _dataChanged();
+    }));
+
+    _subscriptions.add(database.stravaDao
+        .watchBikeActivityRates(
+          sampleSize: TaskForecastService.sampleSize,
+          maxLookback: TaskForecastService.maxLookback,
+        )
+        .listen((map) {
+      _bikeActivityRates = map;
+      _dataChanged();
+    }));
+  }
+
   void _notifyIfActive() {
     if (_isDisposed || !hasListeners) return;
     notifyListeners();
   }
 
-  void _dataChanged() {
+  void _dataChanged([Set<_DataInput> inputs = const {}]) {
     if (_isDisposed) return;
     _taskForecastCache.clear();
     _latestTaskEntryByRuleCache = null;
+    _pendingInputs.addAll(inputs);
     if (_pendingDataChange) return;
     _pendingDataChange = true;
     unawaited(Future.microtask(() {
       if (_isDisposed) return;
       _pendingDataChange = false;
-      _resolveData();
+      final changed = Set.of(_pendingInputs);
+      _pendingInputs.clear();
+      _resolveData(changed);
       _filter();
       notifyListeners();
     }));
@@ -490,37 +523,76 @@ class AppRepository extends ChangeNotifier {
     super.notifyListeners();
   }
 
-  void _resolveData() {
-    _componentHierarchyCache = null;
-    // Drop the lazily built setup and feedback lookup caches
-    _setupsByBikeSorted = null;
-    _feedbacksBySetup = null;
-    _setupRanks = null;
-    _openIssuesBySetup.clear();
-    _customIssues = null;
-    _feedbackActivityIds = null;
-    _suggestions.clear();
-    _progress.clear();
-    _strategyReferences.clear();
+  static Set<_Derived> _invalidatedBy(_DataInput input) => switch (input) {
+    _DataInput.setups || _DataInput.bikes => const {
+      _Derived.setupResolution,
+      _Derived.feedbackIndex,
+      _Derived.sessionProposals,
+      _Derived.weatherBounds,
+    },
+    _DataInput.persons || _DataInput.components => const {
+      _Derived.setupResolution,
+      _Derived.testSessions,
+      _Derived.feedbackIndex,
+      _Derived.sessionProposals,
+    },
+    _DataInput.testSessions => const {_Derived.testSessions, _Derived.sessionProposals},
+    _DataInput.feedbacks => const {
+      _Derived.feedbackIndex,
+      _Derived.feedbackLookups,
+      _Derived.sessionProposals,
+      _Derived.weatherBounds,
+    },
+    _DataInput.taskRules => const {_Derived.taskRuleTags},
+  };
 
-    final result = SetupResolutionService.resolveSetups(
-      setups: _setups,
-      bikes: _bikes,
-      persons: _persons,
-      components: _components,
-    );
-    _setups = result.setups;
-    _currentAdjustmentValues = result.globalState;
-    _setupHistory = result.history;
+  void _resolveData(Set<_DataInput> changed) {
+    final derived = changed.expand(_invalidatedBy).toSet();
 
-    final adjustmentTypes = adjustmentTypesOf(components: _components.values, persons: _persons.values);
-    _testSessions = {for (final row in _testSessionRows) row.id: row.toModel(adjustmentTypes: adjustmentTypes)};
+    // Not before every input has loaded once: each one arriving would
+    // resolve all setups again, in whatever order the streams deliver.
+    if (derived.contains(_Derived.setupResolution) && _initialDataCompleter.isCompleted) {
+      final result = SetupResolutionService.resolveSetups(
+        setups: _setups,
+        bikes: _bikes,
+        persons: _persons,
+        components: _components,
+      );
+      _setups = result.setups;
+      _currentAdjustmentValues = result.globalState;
+      _setupHistory = result.history;
+      _setupTags = SetupResolutionService.extractAllTags(_setups.values);
+      _setupsByBikeSorted = null;
+    }
 
-    _setupTags = SetupResolutionService.extractAllTags(_setups.values);
-    _testSessionNames =
-        (_testSessions.values.map((session) => session.name ?? SetupFilter.unnamedTestSession).toSet().toList()..sort())
-            .toSet();
-    _taskRuleTags = _taskRules.values.map((tr) => tr.tags).expand((tags) => tags).toSet();
+    if (derived.contains(_Derived.testSessions)) {
+      final adjustmentTypes = adjustmentTypesOf(components: _components.values, persons: _persons.values);
+      _testSessions = {for (final row in _testSessionRows) row.id: row.toModel(adjustmentTypes: adjustmentTypes)};
+      _testSessionNames =
+          (_testSessions.values.map((session) => session.name ?? SetupFilter.unnamedTestSession).toSet().toList()..sort())
+              .toSet();
+    }
+
+    if (derived.contains(_Derived.taskRuleTags)) {
+      _taskRuleTags = _taskRules.values.map((tr) => tr.tags).expand((tags) => tags).toSet();
+    }
+
+    if (derived.contains(_Derived.feedbackIndex)) {
+      _feedbacksBySetup = null;
+      _setupRanks = null;
+    }
+
+    if (derived.contains(_Derived.feedbackLookups)) {
+      _feedbackActivityIds = null;
+    }
+
+    if (derived.contains(_Derived.sessionProposals)) {
+      _suggestions.clear();
+      _progress.clear();
+      _strategyReferences.clear();
+    }
+
+    if (derived.contains(_Derived.weatherBounds)) _weatherBounds = null;
   }
 
   // ---------------------------------------------------------------------------
@@ -528,6 +600,7 @@ class AppRepository extends ChangeNotifier {
   // ---------------------------------------------------------------------------
 
   late final FilterController filters;
+  final SessionStore session = SessionStore(); // UI state for the app session, never persisted.
   void Function()? onFiltersChanged;
   Set<String> _setupTags = {};
   Set<String> _testSessionNames = {};
@@ -573,6 +646,7 @@ class AppRepository extends ChangeNotifier {
         dateRange: filters.dateRange,
         setupFilter: filters.setup,
         taskRuleFilter: filters.taskRule,
+        weatherFilter: filters.weather,
       );
 
   // ---------------------------------------------------------------------------
@@ -1035,18 +1109,12 @@ class AppRepository extends ChangeNotifier {
 
   List<RideFeedback> feedbacksForSetup(String setupId) => _feedbacksBySetupIndex[setupId] ?? const []; // newest first
 
-  /// Lazily built caches behind [rankFor] and [openIssuesFor], dropped on every
-  /// data change. They ignore the filters: a rank needs every setup of the bike.
+  /// Lazily built cache behind [rankFor], dropped on every data change. It
+  /// ignores the filters: a rank needs every setup of the bike.
   Map<String, SetupRank>? _setupRanks;
-  final Map<String, OpenIssues?> _openIssuesBySetup = {};
 
   SetupRank? rankFor(String setupId) =>
       (_setupRanks ??= FeedbackRankingService.rank(setups: _setups, feedbacksBySetup: _feedbacksBySetupIndex))[setupId];
-
-  OpenIssues? openIssuesFor(String setupId) => _openIssuesBySetup.putIfAbsent(
-        setupId,
-        () => FeedbackOpenIssuesService.openIssues(feedbacksForSetup(setupId)),
-      );
 
   Set<int>? _feedbackActivityIds;
 
@@ -1082,11 +1150,6 @@ class AppRepository extends ChangeNotifier {
     return !linked.contains(activity.id);
   }
 
-  CustomIssueIndex? _customIssues;
-
-  /// The custom issues the live feedbacks use, regardless of the filters.
-  CustomIssueIndex get customIssues => _customIssues ??= CustomIssueService.index(_feedbacks.values);
-
   /// The runs of a session, oldest first.
   List<Setup> setupsInSession(String sessionId) =>
       _setups.values.where((setup) => setup.testSessionId == sessionId).toList()
@@ -1112,6 +1175,45 @@ class AppRepository extends ChangeNotifier {
     if (session == null || !session.isRunning) return null;
     return TestSessionStrategy.of(session.method)?.progress(_historyOf(session));
   });
+
+  /// Whether a session with [method] can start on [bikeId] (see
+  /// [TestSessionService.readiness]).
+  TestSessionReadiness testSessionReadiness(String bikeId, TestSessionMethod? method) {
+    final now = DateTime.now().toUtc();
+    return TestSessionService.readiness(
+      method,
+      knobs: TestSessionService.knobsFor(
+        bikeComponents: _components.values.where((component) => componentHierarchy.bikeAt(component.id, now) == bikeId),
+      ),
+      currentSetup: _setups[resolveSetupId(bikeId: bikeId, atUtc: now)],
+      setups: _setups.values.where((setup) => setup.bike == bikeId && setup.testSessionId == null),
+    );
+  }
+
+  /// Whether a running session has nothing left to do but end: its method
+  /// found the best run, or every knob is locked.
+  bool isSessionDone(String sessionId) {
+    final session = _testSessions[sessionId];
+    if (session == null || !session.isRunning) return false;
+    return TestSessionService.isSettled(session) || suggestionFor(sessionId) is Converged;
+  }
+
+  /// Whether the knobs of a running session may be locked now. A Compare
+  /// session rides its candidates as they are, so it has nothing to lock.
+  bool locksAllowedFor(String sessionId) {
+    final session = _testSessions[sessionId];
+    if (session == null || !session.isRunning || session.method is Tournament) return false;
+    return TestSessionStrategy.of(session.method)?.locksAllowed(_historyOf(session)) ?? true;
+  }
+
+  /// Whether the lock of [adjustmentId] can be toggled now: a lock can always
+  /// be released while the session runs, a new one only when [locksAllowedFor].
+  bool canToggleLockFor(String sessionId, String adjustmentId) {
+    final session = _testSessions[sessionId];
+    if (session == null) return false;
+    if (session.locks.containsKey(adjustmentId)) return session.isRunning;
+    return locksAllowedFor(sessionId);
+  }
 
   /// The run the strategy asked [run] to be compared with, replayed from the
   /// runs before it; null outside a session with a strategy.
@@ -1606,7 +1708,6 @@ class AppRepository extends ChangeNotifier {
         final updated = feedback.copyWith(lastModified: now);
         await database.feedbackDao.insertFeedbackWithChildren(
           feedback: updated.toCompanion(),
-          observations: updated.observationCompanions(),
           comparisons: updated.comparisonCompanions(),
         );
       }
@@ -1617,7 +1718,6 @@ class AppRepository extends ChangeNotifier {
     final updated = feedback.copyWith(lastModified: DateTime.now().toUtc());
     await database.feedbackDao.upsertFeedbackWithChildren(
       feedback: updated.toCompanion(),
-      observations: updated.observationCompanions(),
       comparisons: updated.comparisonCompanions(),
     );
   }
@@ -1658,15 +1758,17 @@ class AppRepository extends ChangeNotifier {
     });
   }
 
-  /// Freezes [adjustmentId] at [value], or releases it when [value] is null.
+  /// Freezes [adjustmentId] at [value], or releases it when [value] is null,
+  /// as a lock event after the session's latest run.
   Future<void> setTestSessionLock(TestSession session, String adjustmentId, AdjustmentValue? value) {
-    final locks = {...session.locks};
-    if (value == null) {
-      locks.remove(adjustmentId);
-    } else {
-      locks[adjustmentId] = value;
-    }
-    return editTestSession(session.copyWith(locks: locks));
+    final lockEvents = TestSessionService.lockEventsWith(
+      session,
+      adjustmentId: adjustmentId,
+      value: value,
+      lastRunUtc: setupsInSession(session.id).lastOrNull?.datetime,
+      now: DateTime.now(),
+    );
+    return editTestSession(session.copyWith(lockEvents: lockEvents));
   }
 
   Future<void> endTestSession(TestSession session, {DateTime? at}) {

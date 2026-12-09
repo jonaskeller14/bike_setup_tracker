@@ -1,12 +1,14 @@
 import 'package:bike_setup_tracker/l10n/l10n.dart';
 import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
+import 'package:bike_setup_tracker/models/context/context_weather.dart';
 import 'package:bike_setup_tracker/models/filters/activity_filter.dart';
 import 'package:bike_setup_tracker/models/filters/layer_filter.dart';
 import 'package:bike_setup_tracker/models/filters/local_date_range.dart';
 import 'package:bike_setup_tracker/models/filters/numeric_range.dart';
 import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
 import 'package:bike_setup_tracker/models/filters/task_rule_filter.dart';
+import 'package:bike_setup_tracker/models/filters/weather_filter.dart';
 import 'package:bike_setup_tracker/models/task/task_rule.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/repositories/filter_controller.dart';
@@ -26,8 +28,10 @@ const mapSections = {FilterSection.bike, FilterSection.setups, FilterSection.map
 const taskSections = {FilterSection.bike, FilterSection.taskPriority, FilterSection.taskTags};
 const activitySections = {FilterSection.bike, FilterSection.activity};
 const dateSections = {FilterSection.bike, FilterSection.dateRange};
+const weatherSections = {FilterSection.bike, FilterSection.weather};
 
 const activityRanges = ActivityFilter(distance: NumericRange(min: 10000), elevationGain: NumericRange(max: 500));
+const wetAndCold = WeatherFilter(hiddenConditions: {Condition.dry}, temperature: NumericRange(max: 5));
 final dateRange = LocalDateRange(start: DateTime(2024, 5, 10), end: DateTime(2024, 5, 12));
 
 void main() {
@@ -121,6 +125,14 @@ void main() {
       settings.enableAdvancedFilters = true;
       expect(enabled(sections), isEmpty);
       expect(enabled(sections, stravaActive: true), sections);
+    });
+
+    test('offers the weather section only with advanced filters, without Strava', () {
+      const sections = {FilterSection.weather};
+      expect(enabled(sections, stravaActive: true), isEmpty);
+
+      settings.enableAdvancedFilters = true;
+      expect(enabled(sections), sections);
     });
 
     test('map layers need a layer besides setups', () {
@@ -317,6 +329,56 @@ void main() {
       expect(isFiltered(taskSections, stravaActive: true), false);
     });
 
+    test('label each weather criterion, in the user\'s units', () {
+      filters.weather = const WeatherFilter(
+        hiddenConditions: {Condition.dry, Condition.moist, Condition.muddy},
+        hiddenTypes: {WeatherType.clear},
+        temperature: NumericRange(min: -5, max: 20),
+        precipitation: NumericRange(max: 3),
+      );
+
+      expect(isFiltered(weatherSections), true);
+      expect(labels(weatherSections), ['-5–20 °C', 'Wet', '6 Weather types', '≤ 3 mm']);
+
+      settings.temperatureUnit = '°F';
+      settings.precipitationUnit = 'in';
+      expect(labels(weatherSections), ['23–68 °F', 'Wet', '6 Weather types', '≤ 0.1 in']);
+    });
+
+    test('count the shown conditions and weather types', () {
+      filters.weather = const WeatherFilter(
+        hiddenConditions: {Condition.dry, Condition.moist},
+        hiddenTypes: {
+          WeatherType.clear,
+          WeatherType.cloudy,
+          WeatherType.fog,
+          WeatherType.drizzle,
+          WeatherType.thunderstorm,
+        },
+      );
+
+      expect(labels(weatherSections), ['2 Conditions', '2 Weather types']);
+    });
+
+    test('count zero when every condition is hidden', () {
+      filters.weather = WeatherFilter(hiddenConditions: Condition.values.toSet());
+
+      expect(labels(weatherSections), ['0 Conditions']);
+    });
+
+    test('label one weather range without the other', () {
+      filters.weather = const WeatherFilter(precipitation: NumericRange(min: 10));
+
+      expect(labels(weatherSections), ['≥ 10 mm']);
+    });
+
+    test('ignore the weather criteria on a page without a weather section', () {
+      filters.weather = wetAndCold;
+
+      expect(isFiltered(dateSections), false);
+      expect(isFiltered(const {FilterSection.setups}), false);
+    });
+
     test('label the date range in the user\'s date format', () {
       filters.dateRange = dateRange;
 
@@ -327,13 +389,15 @@ void main() {
       expect(labels(dateSections), ['10.05.2024 – 12.05.2024']);
     });
 
-    test('ignore the date and activity ranges without advanced filters', () {
+    test('ignore the date, activity and weather criteria without advanced filters', () {
       filters.dateRange = dateRange;
       filters.activity = activityRanges;
+      filters.weather = wetAndCold;
       settings.enableAdvancedFilters = false;
 
       expect(isFiltered(dateSections), false);
       expect(isFiltered(activitySections, stravaActive: true), false);
+      expect(isFiltered(weatherSections), false);
     });
 
     test('ignore the date range on a page without a date range section', () {
@@ -380,7 +444,7 @@ void main() {
 
   group('rangeLabel', () {
     String? label(NumericRange range) =>
-        FilterActions.rangeLabel(range, englishL10n, unit: 'km', fromMeters: AppSettings.convertDistanceFromMeters);
+        FilterActions.rangeLabel(range, englishL10n, unit: 'km', fromBase: AppSettings.convertDistanceFromMeters);
 
     test('is null while the range is open at both ends', () {
       expect(label(const NumericRange()), null);
@@ -430,6 +494,7 @@ void main() {
       filters.taskRule = TaskRuleFilter(priorities: const {TaskPriority.high}, tags: const {'service'});
       filters.layers = const LayerFilter(hidden: {TimelineLayer.setups, TimelineLayer.tasks});
       filters.activity = activityRanges;
+      filters.weather = wetAndCold;
       filters.dateRange = dateRange;
     }
 
@@ -453,6 +518,25 @@ void main() {
       expect(filters.bikeId, 'b1');
       expect(filters.setup, const SetupFilter(tags: {'race'}, bookmarkedOnly: true));
       expect(filters.activity, activityRanges);
+    });
+
+    testWidgets('resets the weather criteria and nothing else', (tester) async {
+      setEverything();
+      await clear(tester, const {FilterSection.weather});
+
+      expect(filters.weather, const WeatherFilter());
+      expect(filters.bikeId, 'b1');
+      expect(filters.setup, const SetupFilter(tags: {'race'}, bookmarkedOnly: true));
+      expect(filters.activity, activityRanges);
+      expect(filters.dateRange, dateRange);
+    });
+
+    testWidgets('leaves the weather criteria to the sections that own them', (tester) async {
+      setEverything();
+      await clear(tester, timelineSections);
+      await clear(tester, const {FilterSection.activity, FilterSection.dateRange});
+
+      expect(filters.weather, wetAndCold);
     });
 
     testWidgets('resets both activity ranges and nothing else', (tester) async {
@@ -503,6 +587,7 @@ void main() {
       expect(filters.taskRule, TaskRuleFilter());
       expect(filters.layers, const LayerFilter());
       expect(filters.activity, const ActivityFilter());
+      expect(filters.weather, const WeatherFilter());
       expect(filters.dateRange, null);
     });
 

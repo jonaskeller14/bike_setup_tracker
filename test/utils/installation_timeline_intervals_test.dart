@@ -39,6 +39,34 @@ Map<String, List<TimelineInterval>> intervalsFor(
 }
 
 void main() {
+  group('lastIntervalChangeLocal', () {
+    test('is null without intervals or with only the initial setup', () {
+      expect(lastIntervalChangeLocal(const {}), isNull);
+      expect(
+        lastIntervalChangeLocal(
+          intervalsFor([
+            component('fork', [Installation.sinceBeginning(parent: 'bike')]),
+          ]),
+        ),
+        isNull,
+      );
+    });
+
+    test('takes the newest start or end across all components', () {
+      final installed = intervalsFor([
+        component('fork', [onBike('bike', 2), uninstalled(5)]),
+        component('shock', [onBike('bike', 8)]),
+      ]);
+      expect(lastIntervalChangeLocal(installed), DateTime(2026, 1, 8));
+
+      final removed = intervalsFor([
+        component('fork', [onBike('bike', 2), uninstalled(9)]),
+        component('shock', [onBike('bike', 8)]),
+      ]);
+      expect(lastIntervalChangeLocal(removed), DateTime(2026, 1, 9));
+    });
+  });
+
   group('effectiveBikeIntervals', () {
     test('direct install and removal yield one closed interval', () {
       final result = intervalsFor([

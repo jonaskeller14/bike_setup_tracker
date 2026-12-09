@@ -9,7 +9,6 @@ import 'package:path/path.dart' as p;
 
 const _feedbackTables = [
   'feedbacks',
-  'feedback_observations',
   'feedback_comparisons',
   'test_sessions',
 ];
@@ -75,5 +74,59 @@ void main() {
       ),
     );
     expect(await upgraded.feedbackDao.getAllTestSessionsBypass(), hasLength(1));
+  });
+
+  test('v29 -> v30 drops the issue flags, the per-aspect comparisons and the session goal', () async {
+    final file = File(p.join(tempDir.path, 'v29.sqlite'));
+
+    final seed = AppDatabase.forTesting(NativeDatabase(file));
+    await seed.bikesDao.insertBike(Bike(id: 'b1', name: 'Bike', person: null).toCompanion());
+    // Back to the v29 shape, with data in every column v30 drops.
+    await seed.customStatement('DROP TABLE feedback_comparisons');
+    await seed.customStatement(
+      'CREATE TABLE feedback_comparisons (feedback_id TEXT NOT NULL REFERENCES feedbacks (id) ON DELETE CASCADE, '
+      'reference_setup_id TEXT NOT NULL REFERENCES setups (id), aspect TEXT NOT NULL, outcome INTEGER NOT NULL, '
+      'PRIMARY KEY (feedback_id, reference_setup_id, aspect))',
+    );
+    await seed.customStatement(
+      'CREATE TABLE feedback_observations (feedback_id TEXT NOT NULL REFERENCES feedbacks (id) ON DELETE CASCADE, '
+      'key TEXT NOT NULL, value REAL NULL, text_value TEXT NULL, PRIMARY KEY (feedback_id, key))',
+    );
+    await seed.customStatement("ALTER TABLE test_sessions ADD COLUMN goal TEXT NOT NULL DEFAULT '[]'");
+    for (final (id, at) in [('s1', 1790000000), ('s2', 1790003600)]) {
+      await seed.customStatement(
+        'INSERT INTO setups (id, bike_id, is_deleted, last_modified, datetime, datetime_local, tags) '
+        "VALUES ('$id', 'b1', 0, $at, $at, $at, '[]')",
+      );
+    }
+    await seed.customStatement(
+      'INSERT INTO feedbacks (id, bike_id, setup_id, is_deleted, last_modified, date_time_u_t_c, date_time_local) '
+      "VALUES ('f1', 'b1', 's2', 0, 1790007200, 1790007200, 1790007200)",
+    );
+    await seed.customStatement(
+      'INSERT INTO feedback_comparisons (feedback_id, reference_setup_id, aspect, outcome) VALUES '
+      "('f1', 's1', 'overall', 2), ('f1', 's1', 'front.comfort', -1), ('f1', 's1', 'custom:arm-pump', 1)",
+    );
+    await seed.customStatement(
+      "INSERT INTO feedback_observations (feedback_id, key, value) VALUES ('f1', 'issue.front.comfort', 1)",
+    );
+    await seed.customStatement(
+      'INSERT INTO test_sessions (id, bike_id, is_deleted, last_modified, started_at_u_t_c, started_at_local, goal) '
+      "VALUES ('ts', 'b1', 0, 1790000000, 1790000000, 1790000000, '[\"front.calm\"]')",
+    );
+    await seed.customStatement('PRAGMA user_version = 29');
+    await seed.close();
+
+    final upgraded = AppDatabase.forTesting(NativeDatabase(file));
+    addTearDown(upgraded.close);
+    await upgraded.customSelect('SELECT 1').get();
+
+    expect(await tableNames(upgraded), isNot(contains('feedback_observations')));
+    expect(await columnNames(upgraded, 'feedback_comparisons'), isNot(contains('aspect')));
+    expect(await columnNames(upgraded, 'test_sessions'), isNot(contains('goal')));
+
+    final feedback = (await upgraded.feedbackDao.watchAllFeedbacksWithChildren().first).single.toModel();
+    expect(feedback.comparisons.map((c) => (c.referenceSetupId, c.outcome)), [('s1', 2)]);
+    expect((await upgraded.feedbackDao.getAllTestSessionsBypass()).single.id, 'ts');
   });
 }

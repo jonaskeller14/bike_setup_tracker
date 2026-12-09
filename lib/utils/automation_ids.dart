@@ -55,6 +55,8 @@ abstract final class AutomationIds {
   static const componentActionsDuplicate = 'component.actions.duplicate';
 
   static const componentDetailsEdit = 'componentDetails.edit';
+  /// The tile on the component details page that opens its analysis page.
+  static const componentDetailsAnalysis = 'componentDetails.analysis';
   static const componentDetailsAdjustmentHistory = 'componentDetails.adjustmentHistory';
   static const componentDetailsColumns = 'componentDetails.columns';
   static const componentDetailsLineChart = 'componentDetails.lineChart';

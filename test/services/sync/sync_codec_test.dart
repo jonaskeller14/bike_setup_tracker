@@ -109,7 +109,6 @@ void main() {
       expect(setup['personAdjustmentValues'], containsPair('pnum', 75.0));
 
       final feedback = SyncCodec.encode(data.feedbacks['fb1']!);
-      expect(feedback['observations'], hasLength(1));
       expect(feedback['comparisons'], hasLength(1));
     });
 

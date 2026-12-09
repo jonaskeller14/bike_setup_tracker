@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:bike_setup_tracker/database/app_database.dart';
@@ -7,37 +6,34 @@ import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component/installation.dart';
-import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
-import 'package:bike_setup_tracker/models/setup_history.dart';
-import 'package:bike_setup_tracker/models/strava/strava_activity.dart';
+import 'package:bike_setup_tracker/pages/details/bike_details_page.dart';
+import 'package:bike_setup_tracker/pages/details/component_analysis_page.dart';
 import 'package:bike_setup_tracker/pages/details/component_details_page.dart';
+import 'package:bike_setup_tracker/pages/details/component_history_page.dart';
+import 'package:bike_setup_tracker/pages/details/mounted_components_page.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
 import 'package:bike_setup_tracker/services/setup_activity_analysis_service.dart';
 import 'package:bike_setup_tracker/services/subscription_service.dart';
 import 'package:bike_setup_tracker/theme.dart';
 import 'package:bike_setup_tracker/utils/automation_ids.dart';
-import 'package:bike_setup_tracker/widgets/display_data/setup_line_chart.dart';
-import 'package:bike_setup_tracker/widgets/display_data/setup_radial_chart.dart';
+import 'package:bike_setup_tracker/widgets/details_tile_grid.dart';
 import 'package:bike_setup_tracker/widgets/display_data/setup_table.dart';
 import 'package:bike_setup_tracker/widgets/display_installation_timeline.dart';
-import 'package:bike_setup_tracker/widgets/lists/adjustment_edit_list.dart';
-import 'package:drift/drift.dart' show Value;
-import 'package:fl_chart/fl_chart.dart' show RadarChart;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../goldens/support/localized_test_app.dart';
 
 class MockSubscriptionService extends Mock implements SubscriptionService {
   @override
   bool get hasStravaEntitlement => false;
 }
-
-class MockSetupActivityAnalysisService extends Mock implements SetupActivityAnalysisService {}
 
 /// Runs [writes] against the repository and waits for drift to deliver them.
 ///
@@ -73,7 +69,10 @@ void main() {
   });
 
   tearDown(() async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(pathProviderChannel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      pathProviderChannel,
+      null,
+    );
     // Closing the database right after dispose() races its fire-and-forget
     // subscription cancellation and can hang; wait for cancellation first.
     await appRepository.disposeAndAwaitCancellation();
@@ -92,1440 +91,251 @@ void main() {
       ],
       child: localizedTestApp(
         theme: materialAppTheme,
-        home: Scaffold(
-          body: ComponentDetailsPage(
-            componentId: componentId,
-          ),
-        ),
+        home: ComponentDetailsPage(componentId: componentId),
       ),
     );
   }
 
-  Widget createTableWidget(int setupCount) {
-    final setups = List.generate(
-      setupCount,
-      (index) => Setup(
-        id: 'setup-$index',
-        name: 'Setup $index',
-        datetime: DateTime(2024, 1, 1).toUtc(),
-        datetimeLocal: DateTime(2024, 1, 1),
-        tags: const {},
-        bike: 'bike1',
-        person: null,
-        bikeAdjustmentValues: const {},
-        personAdjustmentValues: const {},
-      ),
-    );
-
-    return ChangeNotifierProvider.value(
-      value: appSettings,
-      child: localizedTestApp(
-        theme: materialAppTheme,
-        home: Scaffold(
-          body: SetupTable(
-            key: ValueKey(setupCount),
-            activeColumns: const [],
-            setups: setups,
-            selectedSetupIds: const {},
-            sortAscending: true,
-            sortColumn: null,
-            bikes: const {},
-            setupHistory: SetupHistory.empty,
-            setupActivityCounts: const {},
-            valueFor: (_, _) => null,
-            columnLabel: (_) => '',
-            onSort: (_, _) {},
-            onColumnRemoved: (_) {},
-            onSelectAll: (_) {},
-            onSetupSelected: (_, _) {},
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> insertActivity(
-    int id,
-    DateTime start, {
-    Duration elapsed = const Duration(minutes: 10),
-    String? gearId = 'gear',
-  }) async {
-    await database
-        .into(database.stravaActivities)
-        .insert(
-          StravaActivitiesCompanion.insert(
-            id: Value(id),
-            lastModified: start,
-            name: 'Activity $id',
-            athlete: 1,
-            sportType: SportType.Ride,
-            startDate: start,
-            startDateLocal: start,
-            gearId: Value(gearId),
-            movingTime: elapsed.inSeconds,
-            elapsedTime: elapsed.inSeconds,
-          ),
-        );
-  }
-
-  Future<void> waitForSetupCount(String setupId, int expectedCount) async {
-    for (var attempts = 0; attempts < 20; attempts++) {
-      final counts = await setupActivityAnalysisService.getSetupActivityCounts();
-      if (counts[setupId] == expectedCount &&
-          setupActivityAnalysisService.setupActivityCounts[setupId] == expectedCount) {
-        return;
-      }
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    }
-    fail('Setup $setupId did not reach activity count $expectedCount');
-  }
-
-  Future<void> useStaticAnalysisCounts() async {
-    final counts = Map<String, int>.unmodifiable(
-      await database.stravaDao.getSetupActivityCounts(),
-    );
-    setupActivityAnalysisService.dispose();
-    final service = MockSetupActivityAnalysisService();
-    when(() => service.hasAnyActivity).thenReturn(true);
-    when(() => service.setupActivityCounts).thenReturn(counts);
-    when(() => service.setupActivityCountsLoaded).thenReturn(true);
-    when(() => service.setupActivityCountsFailed).thenReturn(false);
-    when(service.getSetupActivityCounts).thenAnswer((_) async => counts);
-    setupActivityAnalysisService = service;
-  }
-
-  Future<void> showActivitiesColumn(WidgetTester tester) async {
-    await tester.tap(find.widgetWithText(FilterChip, 'Columns'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilterChip, 'Activities'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.close));
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('uses setup-aware rows-per-page options and defaults', (WidgetTester tester) async {
-    final cases = <int, List<int>>{
-      0: [1],
-      3: [3],
-      5: [5],
-      7: [5, 7],
-      10: [5, 10],
-      11: [5, 10, 11],
-      20: [5, 10, 20],
-      21: [5, 10, 20, 21],
-      50: [5, 10, 20, 50],
-      51: [5, 10, 20, 50],
-    };
-
-    for (final entry in cases.entries) {
-      await tester.pumpWidget(createTableWidget(entry.key));
-      await tester.pumpAndSettle();
-
-      final dropdown = tester.widget<DropdownButton<int>>(find.byType(DropdownButton<int>));
-      expect(dropdown.value, entry.key < 5 ? entry.key.clamp(1, 5) : 5);
-      expect(dropdown.items!.map((item) => item.value).toList(), entry.value);
-    }
-  });
-
-  testWidgets('show placeholder when setups are empty', (WidgetTester tester) async {
-    final component = Component(
-      id: 'comp1',
-      name: 'Test Fork',
-      installations: [Installation.sinceBeginning(parent: 'bike1')],
-      componentType: ComponentType.fork,
-      adjustments: [
-        StepAdjustment(
-          id: 'adj1',
-          name: 'Rebound',
-          notes: '',
-          unit: AdjustmentUnit.fromLegacy('clicks'),
-          min: 0,
-          max: 10,
-          step: 1,
-          visualization: StepAdjustmentVisualization.slider,
-        ),
-      ],
-    );
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([component]);
-    });
-
+  /// Seeds the database, then rebuilds the repository so it loads the rows into
+  /// its caches, and pumps the page once the component has arrived.
+  Future<void> pumpPageWith(WidgetTester tester, Future<void> Function() writes) async {
+    await seedRepository(tester, writes);
     appRepository.dispose();
     appRepository = AppRepository(database);
-    
     await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    // Wait for the asynchronous loading of components from the database
     await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
+      for (var attempts = 0; appRepository.components['comp1'] == null && attempts < 10; attempts++) {
         await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
       }
     });
-
     await tester.pumpAndSettle();
+  }
 
-    expect(find.text('No setups yet'), findsOneWidget);
-    expect(find.byType(SetupTable), findsNothing);
-  });
+  final rebound = StepAdjustment(
+    id: 'adj1',
+    name: 'Rebound',
+    notes: '',
+    unit: null,
+    step: 1,
+    min: 0,
+    max: 10,
+    visualization: StepAdjustmentVisualization.slider,
+  );
+
+  Setup setup(String id, int day, Map<String, AdjustmentValue> values) => Setup(
+    id: id,
+    name: 'Setup $id',
+    datetime: DateTime(2024, 1, day).toUtc(),
+    datetimeLocal: DateTime(2024, 1, day),
+    tags: const {},
+    bike: 'bike1',
+    person: null,
+    bikeAdjustmentValues: values,
+    personAdjustmentValues: const {},
+  );
 
   testWidgets('shows installation history for complex data when feature is disabled', (WidgetTester tester) async {
     appSettings.enableInstallationTimeline = false;
-    final component = Component(
-      id: 'comp1',
-      name: 'Test Fork',
-      installations: [
-        Installation.sinceBeginning(parent: 'bike1'),
-        Uninstallation(
-          dateTimeUTC: DateTime.utc(2026, 1, 2),
-          dateTimeLocal: DateTime(2026, 1, 2),
-        ),
-      ],
-      componentType: ComponentType.fork,
-    );
-    await seedRepository(tester, () async {
+    await pumpPageWith(tester, () async {
       await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([component]);
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Fork',
+          installations: [
+            Installation.sinceBeginning(parent: 'bike1'),
+            Uninstallation(
+              dateTimeUTC: DateTime.utc(2026, 1, 2),
+              dateTimeLocal: DateTime(2026, 1, 2),
+            ),
+          ],
+          componentType: ComponentType.fork,
+        ),
+      ]);
     });
 
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
-
-    expect(find.text('History'), findsOneWidget);
-    await tester.tap(find.text('History'));
+    expect(find.byType(DisplayInstallationTimeline), findsNothing);
+    final date = DateFormat(appSettings.dateFormat, 'en').format(DateTime(2026, 1, 2));
+    expect(find.descendant(of: find.widgetWithText(DetailsTile, 'History'), matching: find.text('Last: $date')), findsOneWidget);
+    await tester.tap(find.widgetWithText(DetailsTile, 'History'));
     await tester.pumpAndSettle();
+    expect(find.byType(ComponentHistoryPage), findsOneWidget);
     expect(find.byType(DisplayInstallationTimeline), findsOneWidget);
   });
 
-  testWidgets('show placeholder when component has no adjustments', (WidgetTester tester) async {
-    final component = Component(
-      id: 'comp1',
-      name: 'Test Fork',
-      installations: [Installation.sinceBeginning(parent: 'bike1')],
-      componentType: ComponentType.fork,
-      adjustments: const [],
-    );
-    await seedRepository(tester, () async {
+  testWidgets('the History tile says "From beginning" when there is only the initial installation', (
+    WidgetTester tester,
+  ) async {
+    appSettings.enableInstallationTimeline = true;
+    await pumpPageWith(tester, () async {
       await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([component]);
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Fork',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.fork,
+        ),
+      ]);
     });
 
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
+    final tile = find.widgetWithText(DetailsTile, 'History');
+    expect(find.descendant(of: tile, matching: find.text('From beginning')), findsOneWidget);
+  });
+
+  testWidgets('counts the setups with its values on the Analysis tile, without a date or table', (
+    WidgetTester tester,
+  ) async {
+    await pumpPageWith(tester, () async {
+      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Fork',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.fork,
+          adjustments: [rebound],
+        ),
+      ]);
+      await appRepository.addSetups([
+        setup('s1', 1, const {'adj1': StepValue(3)}),
+        setup('s2', 2, const {'adj1': StepValue(5)}),
+        // No value of this component: not counted.
+        setup('s3', 3, const {}),
+      ]);
     });
 
-    await tester.pumpAndSettle();
-
-    expect(find.text('No adjustments'), findsOneWidget);
-    expect(find.text('No adjustments are defined for this component'), findsOneWidget);
+    final tile = find.widgetWithText(DetailsTile, 'Analysis');
+    expect(tile, findsOneWidget);
+    expect(find.descendant(of: tile, matching: find.text('2 setups')), findsOneWidget);
+    expect(find.descendant(of: tile, matching: find.textContaining('2024')), findsNothing);
     expect(find.byType(SetupTable), findsNothing);
   });
 
-  testWidgets('show placeholder when no columns are selected', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: AdjustmentUnit.fromLegacy('clicks'), min: 0, max: 10, step: 1, visualization: StepAdjustmentVisualization.slider);
-    final component = Component(
-      id: 'comp1',
-      name: 'Test Fork',
-      installations: [Installation.sinceBeginning(parent: 'bike1')],
-      componentType: ComponentType.fork,
-      adjustments: [adjustment],
-    );
-    await seedRepository(tester, () async {
-      await appRepository.addComponents([component]);
-
-      final setup = Setup(
-        name: 'Setup 1',
-        datetime: DateTime.now().toUtc(),
-        datetimeLocal: DateTime.now(),
-        tags: const {},
-        bike: 'bike1',
-        person: null,
-        bikeAdjustmentValues: const {'adj1': StepValue(5)},
-        personAdjustmentValues: const {},
-      );
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addSetups([setup]);
-    });
-    
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    // Wait for data
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    // Open columns sheet
-    await tester.tap(find.text('Columns'));
-    await tester.pumpAndSettle();
-
-    // Deselect active columns: Name, Date, adj1 (Rebound)
-    // Use descendant of Wrap to avoid matching the ones in the DataTable background
-    await tester.tap(find.descendant(of: find.byType(Wrap), matching: find.text('Name')));
-    await tester.pumpAndSettle();
-    
-    await tester.tap(find.descendant(of: find.byType(Wrap), matching: find.text('Date')));
-    await tester.pumpAndSettle();
-    
-    await tester.tap(find.descendant(of: find.byType(Wrap), matching: find.text('Rebound')));
-    await tester.pumpAndSettle();
-
-    // Tap outside to close the sheet (at the top area which should be the backdrop)
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Select a column to display the table'), findsOneWidget);
-  });
-
-  testWidgets('sorting setups by name', (WidgetTester tester) async {
-    // Component needs an adjustment for setups with that adjustment to be shown
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: AdjustmentUnit.fromLegacy('clicks'), min: 0, max: 10, step: 1, visualization: StepAdjustmentVisualization.slider);
-    final component = Component(
-      id: 'comp1',
-      name: 'Test Fork',
-      installations: [Installation.sinceBeginning(parent: 'bike1')],
-      componentType: ComponentType.fork,
-      adjustments: [adjustment],
-    );
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([component]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'A Setup', datetime: DateTime(2023).toUtc(), datetimeLocal: DateTime(2023), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'B Setup', datetime: DateTime(2024).toUtc(), datetimeLocal: DateTime(2024), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5)}, personAdjustmentValues: const {}),
-      ]);
-    });
-    
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    // Wait for data
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    // Sort by name
-    final nameColumn = find.text('Name');
-    await tester.tap(nameColumn);
-    await tester.pumpAndSettle();
-
-    Iterable<String> getSetupTextOrder() {
-      // Find all Text widgets and get their data, filter for our setup names
-      final texts = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data ?? '').toList();
-      return texts.where((t) => t == 'A Setup' || t == 'B Setup');
-    }
-
-    var texts = getSetupTextOrder().toList();
-    if (texts.isEmpty) {
-        fail("No setups found in table. Check filters.");
-    }
-
-    // Ensure we start with A, B or toggle to it
-    if (texts.first != 'A Setup') {
-      await tester.tap(nameColumn);
-      await tester.pumpAndSettle();
-      texts = getSetupTextOrder().toList();
-    }
-    expect(texts, ['A Setup', 'B Setup']);
-
-    // Tap again to reverse
-    await tester.tap(nameColumn);
-    await tester.pumpAndSettle();
-    texts = getSetupTextOrder().toList();
-    expect(texts, ['B Setup', 'A Setup']);
-  });
-
-  testWidgets('highlights values of setups before the component was installed as dangling', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, min: 0, max: 10, step: 1, visualization: StepAdjustmentVisualization.slider);
-    final component = Component(
-      id: 'comp1',
-      name: 'Test Fork',
-      installations: [Installation(parent: 'bike1', dateTimeUTC: DateTime.utc(2024), dateTimeLocal: DateTime(2024))],
-      componentType: ComponentType.fork,
-      adjustments: [adjustment],
-    );
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([component]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Before', datetime: DateTime(2023).toUtc(), datetimeLocal: DateTime(2023), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'After', datetime: DateTime(2025).toUtc(), datetimeLocal: DateTime(2025), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(7)}, personAdjustmentValues: const {}),
-      ]);
-    });
-
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    final errorColor = materialAppTheme.colorScheme.error;
-    Color? cellColor(String text) =>
-        tester.widget<Text>(find.descendant(of: find.byType(SetupTable), matching: find.text(text))).style?.color;
-
-    expect(cellColor('3'), errorColor);
-    expect(cellColor('7'), isNot(errorColor));
-    expect(find.text('Dangling Value'), findsOneWidget);
-  });
-
-  testWidgets('sortColumn and remove columns so that index >= length', (WidgetTester tester) async {
-    final adjustment1 = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    final adjustment2 = StepAdjustment(id: 'adj2', name: 'Compression', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    
-    final component = Component(
-      id: 'comp1',
-      name: 'Test Fork',
-      installations: [Installation.sinceBeginning(parent: 'bike1')],
-      componentType: ComponentType.fork,
-      adjustments: [adjustment1, adjustment2],
-    );
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([component]);
-      await appRepository.addSetups([Setup(name: 'Setup 1', datetime: DateTime.now().toUtc(), datetimeLocal: DateTime.now(), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5), 'adj2': StepValue(5)}, personAdjustmentValues: const {})]);
-    });
-    
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    // Wait for data
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    // Sort by Compression
-    await tester.tap(find.text('Compression'));
-    await tester.pumpAndSettle();
-
-    // Remove Compression directly from its table header.
-    await tester.longPress(
-      find.descendant(of: find.byType(DataTable), matching: find.text('Compression')),
-    );
-    await tester.pumpAndSettle();
-
-    // It should not crash, and the column should be removed from the DataTable
-    // We check that it's not found in the DataTable (descendant of DataTable)
-    expect(find.descendant(of: find.byType(DataTable), matching: find.text('Compression')), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('edit Component updates ComponentOverviewPage (remove column, add possible columns, update appbar name)', (WidgetTester tester) async {
-    final adjustmentOld = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    
-    final component = Component(
-      id: 'comp1',
-      name: 'Old Fork Name',
-      installations: [Installation.sinceBeginning(parent: 'bike1')],
-      componentType: ComponentType.fork,
-      adjustments: [adjustmentOld],
-    );
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([component]);
-      await appRepository.addSetups([Setup(name: 'Setup 1', datetime: DateTime.now().toUtc(), datetimeLocal: DateTime.now(), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5)}, personAdjustmentValues: const {})]);
-    });
-    
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    // Wait for data
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    // Initial assertions
-    expect(find.text('Old Fork Name'), findsOneWidget);
-    expect(find.text('Rebound'), findsOneWidget);
-    expect(find.text('New Volume Spacers'), findsNothing);
-
-    // Tap edit button
-    await tester.tap(find.byIcon(Icons.edit));
-    await tester.pumpAndSettle();
-
-    // Verify we are on ComponentPage (Edit mode)
-    expect(find.text('Edit Component'), findsOneWidget);
-
-    // Update name
-    await tester.enterText(find.widgetWithText(TextFormField, 'Component Name'), 'New Fork Name');
-    await tester.pumpAndSettle();
-
-    // Remove 'Rebound' adjustment
-    final popupMenu = find.descendant(
-      of: find.byType(AdjustmentEditList), 
-      matching: find.bySubtype<PopupMenuButton<Enum>>()
-    );
-    await tester.ensureVisible(popupMenu);
-    await tester.tap(popupMenu);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove'));
-    await tester.pumpAndSettle();
-
-    // Add 'New Volume Spacers' adjustment
-    await tester.ensureVisible(find.text('Add Adjustment'));
-    await tester.tap(find.text('Add Adjustment'));
-    await tester.pumpAndSettle();
-    
-    // Tap Step Adjustment from custom section (not template since it might not be there for fork if not specifically added to presets)
-    // Actually, presets has Rebound and Compression. Let's use custom Step Adjustment.
-    await tester.ensureVisible(find.text('Step Adjustment'));
-    await tester.tap(find.text('Step Adjustment'));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.widgetWithText(TextFormField, 'Adjustment Name'), 'New Volume Spacers');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Max Value'), '5');
-    await tester.tap(find.byIcon(Icons.check));
-    await tester.pumpAndSettle();
-
-    // Save component
-    await tester.tap(find.descendant(of: find.byType(AppBar), matching: find.byIcon(Icons.check)));
-    await tester.pump(); // Start the pop and the callback
-    
-    // Wait for the async repository update
-    await _waitForRepositoryUpdate(tester);
-
-    // Assertions after edit
-    expect(find.text('New Fork Name'), findsOneWidget);
-    expect(find.text('Rebound'), findsNothing);
-    expect(find.text('No setups yet'), findsOneWidget);
-    expect(find.byType(SetupTable), findsNothing);
-  });
-
-  // ── Setup activity counts ─────────────────────────────────────────────────
-
-  testWidgets('offers the Activities column when data exists and clears its sort when removed', (
-    WidgetTester tester,
-  ) async {
-    final adjustment = StepAdjustment(
-      id: 'adj1',
-      name: 'Rebound',
-      notes: '',
-      unit: null,
-      step: 1,
-      min: 0,
-      max: 10,
-      visualization: StepAdjustmentVisualization.slider,
-    );
-    final setupTime = DateTime.utc(2024, 1, 1);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null, stravaGear: 'gear')]);
-      await appRepository.addComponents([Component(
-        id: 'comp1',
-        name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([Setup(
-        id: 's1',
-        name: 'Setup 1',
-        datetime: setupTime,
-        datetimeLocal: setupTime,
-        tags: const {},
-        bike: 'bike1',
-        person: null,
-        bikeAdjustmentValues: const {'adj1': StepValue(5)},
-        personAdjustmentValues: const {},
-      )]);
-    });
-    // This test writes inside runAsync after the swap. A query stream first
-    // listened to under fake async refetches there, parks on drift's lock until
-    // the next pump and deadlocks the real-async query queued behind it. The
-    // activity-rates stream is keyed by the current second, so it is such a new
-    // stream whenever the swap lands in a later second than setUp.
-    await tester.runAsync(() async {
-      appRepository.dispose();
-      appRepository = AppRepository(database);
-    });
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
-
-    Finder activitiesHeader() => find.descendant(
-      of: find.byType(DataTable),
-      matching: find.text('Activities'),
-    );
-
-    expect(activitiesHeader(), findsNothing);
-
-    await tester.runAsync(() async {
-      await insertActivity(1, setupTime.add(const Duration(hours: 1)));
-      await waitForSetupCount('s1', 1);
-    });
-    await tester.pumpAndSettle();
-
-    await showActivitiesColumn(tester);
-    expect(activitiesHeader(), findsOneWidget);
-    expect(find.descendant(of: find.byType(DataTable), matching: find.text('1')), findsWidgets);
-
-    await tester.tap(activitiesHeader());
-    await tester.pumpAndSettle();
-    expect(tester.widget<PaginatedDataTable>(find.byType(PaginatedDataTable)).sortColumnIndex, isNotNull);
-
-    await tester.runAsync(() async {
-      await database.delete(database.stravaActivities).go();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-    });
-    await tester.pumpAndSettle();
-
-    expect(activitiesHeader(), findsNothing);
-    expect(tester.widget<PaginatedDataTable>(find.byType(PaginatedDataTable)).sortColumnIndex, isNull);
-
-    await tester.runAsync(() async {
-      await insertActivity(2, setupTime.add(const Duration(hours: 2)));
-      await waitForSetupCount('s1', 1);
-    });
-    await tester.pumpAndSettle();
-    expect(activitiesHeader(), findsNothing);
-  });
-
-  testWidgets('sorts Activities numerically with missing counts displayed as zero', (
-    WidgetTester tester,
-  ) async {
-    final adjustment = StepAdjustment(
-      id: 'adj1',
-      name: 'Rebound',
-      notes: '',
-      unit: null,
-      step: 1,
-      min: 0,
-      max: 10,
-      visualization: StepAdjustmentVisualization.slider,
-    );
-    final baseTime = DateTime.utc(2024, 1, 1);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null, stravaGear: 'gear')]);
-      await appRepository.addComponents([Component(
-        id: 'comp1',
-        name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([
-        for (var index = 0; index < 3; index++)
-          Setup(
-            id: 's${index + 1}',
-            name: 'Setup ${index + 1}',
-            datetime: baseTime.add(Duration(days: index)),
-            datetimeLocal: baseTime.add(Duration(days: index)),
-            tags: const {},
-            bike: 'bike1',
-            person: null,
-            bikeAdjustmentValues: {'adj1': StepValue(index)},
-            personAdjustmentValues: const {},
-          ),
-      ]);
-      await insertActivity(1, baseTime.add(const Duration(hours: 1)));
-      await insertActivity(2, baseTime.add(const Duration(hours: 2)));
-      await insertActivity(3, baseTime.add(const Duration(days: 2, hours: 1)));
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.runAsync(useStaticAnalysisCounts);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
-    await tester.pump(const Duration(milliseconds: 100));
-    await showActivitiesColumn(tester);
-
-    final activitiesHeader = find.descendant(
-      of: find.byType(DataTable),
-      matching: find.text('Activities'),
-    );
-    await tester.tap(activitiesHeader);
-    await tester.pump();
-
-    List<String> setupOrder() => tester
-        .widgetList<Text>(find.descendant(of: find.byType(DataTable), matching: find.byType(Text)))
-        .map((text) => text.data)
-        .whereType<String>()
-        .where((text) => text.startsWith('Setup '))
-        .toList();
-
-    expect(setupOrder(), ['Setup 2', 'Setup 3', 'Setup 1']);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('setup-activity-count-s2'))).data, '0');
-
-    await tester.tap(activitiesHeader);
-    await tester.pump();
-    expect(setupOrder(), ['Setup 1', 'Setup 3', 'Setup 2']);
-  });
-
-  testWidgets('keeps full-timeline counts when a boundary setup is tag-filtered', (
-    WidgetTester tester,
-  ) async {
-    appSettings.enableSetupTags = true;
-    final adjustment = StepAdjustment(
-      id: 'adj1',
-      name: 'Rebound',
-      notes: '',
-      unit: null,
-      step: 1,
-      min: 0,
-      max: 10,
-      visualization: StepAdjustmentVisualization.slider,
-    );
-    final baseTime = DateTime.utc(2024, 1, 1);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null, stravaGear: 'gear')]);
-      await appRepository.addComponents([Component(
-        id: 'comp1',
-        name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([Setup(
-        id: 'visible',
-        name: 'Visible Setup',
-        datetime: baseTime,
-        datetimeLocal: baseTime,
-        tags: const {'visible'},
-        bike: 'bike1',
-        person: null,
-        bikeAdjustmentValues: const {'adj1': StepValue(1)},
-        personAdjustmentValues: const {},
-      )]);
-      await appRepository.addSetups([Setup(
-        id: 'hidden-boundary',
-        name: 'Hidden Boundary',
-        datetime: baseTime.add(const Duration(days: 1)),
-        datetimeLocal: baseTime.add(const Duration(days: 1)),
-        tags: const {'hidden'},
-        bike: 'bike1',
-        person: null,
-        bikeAdjustmentValues: const {'adj1': StepValue(2)},
-        personAdjustmentValues: const {},
-      )]);
-      await insertActivity(1, baseTime.add(const Duration(hours: 1)));
-      await insertActivity(2, baseTime.add(const Duration(days: 1, hours: 1)));
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.runAsync(useStaticAnalysisCounts);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
-    await tester.pumpAndSettle();
-
-    expect(setupActivityAnalysisService.setupActivityCounts['visible'], 1);
-    expect(find.text('Visible Setup'), findsWidgets);
-    expect(find.text('Hidden Boundary'), findsWidgets);
-    await showActivitiesColumn(tester);
-
-    appRepository.filters.setup = const SetupFilter(tags: {'visible'});
-    await tester.pumpAndSettle();
-
-    expect(find.descendant(of: find.byType(DataTable), matching: find.text('Visible Setup')), findsOneWidget);
-    expect(find.descendant(of: find.byType(DataTable), matching: find.text('Hidden Boundary')), findsNothing);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('setup-activity-count-visible'))).data, '1');
-  });
-
-  testWidgets('uses complete activity history beyond the repository page', (
-    WidgetTester tester,
-  ) async {
-    final adjustment = StepAdjustment(
-      id: 'adj1',
-      name: 'Rebound',
-      notes: '',
-      unit: null,
-      step: 1,
-      min: 0,
-      max: 10,
-      visualization: StepAdjustmentVisualization.slider,
-    );
-    final baseTime = DateTime.utc(2024, 1, 1);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null, stravaGear: 'gear')]);
-      await appRepository.addComponents([Component(
-        id: 'comp1',
-        name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([Setup(
-        id: 's1',
-        name: 'Setup 1',
-        datetime: baseTime,
-        datetimeLocal: baseTime,
-        tags: const {},
-        bike: 'bike1',
-        person: null,
-        bikeAdjustmentValues: const {'adj1': StepValue(1)},
-        personAdjustmentValues: const {},
-      )]);
-      for (var id = 1; id <= 75; id++) {
-        await insertActivity(id, baseTime.add(Duration(minutes: id)));
-      }
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.runAsync(useStaticAnalysisCounts);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
-    await tester.runAsync(() async {
-      await appRepository.loadMoreStravaActivities();
-      var attempts = 0;
-      while (appRepository.stravaActivities.length < 50 && attempts < 20) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    expect(appRepository.stravaActivities.length, 50);
-    expect(setupActivityAnalysisService.setupActivityCounts['s1'], 75);
-    await showActivitiesColumn(tester);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('setup-activity-count-s1'))).data, '75');
-  });
-
-  // ── Row selection ──────────────────────────────────────────────────────────
-
-  testWidgets('initially selects the 3 most recent setups and labels chart endpoints', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([
-        for (int i = 1; i <= 7; i++)
-          Setup(
-            id: 's$i', name: 'Setup $i',
-            datetime: DateTime(2024, 1, i).toUtc(), datetimeLocal: DateTime(2024, 1, i),
-            tags: const {}, bike: 'bike1', person: null,
-            bikeAdjustmentValues: {'adj1': StepValue(i)},
-            personAdjustmentValues: const {},
-          ),
-      ]);
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    final lineChart = tester.widget<SetupLineChart>(
-      find.byType(SetupLineChart),
-    );
-    expect(lineChart.selectedSetups.map((setup) => setup.id), ['s7', 's6', 's5']);
-    expect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-07')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-05')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-06')),
-      findsNothing,
-    );
-    final chartBounds = tester.getRect(find.byType(SetupLineChart));
-    final firstLabelBounds = tester.getRect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-07')),
-    );
-    final lastLabelBounds = tester.getRect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-05')),
-    );
-    expect(firstLabelBounds.left, greaterThanOrEqualTo(chartBounds.left));
-    expect(lastLabelBounds.right, lessThanOrEqualTo(chartBounds.right));
-
-    await tester.tap(find.descendant(of: find.byType(DataTable), matching: find.text('Name')));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-07')),
-      findsNothing,
-    );
-    expect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-05')),
-      findsNothing,
-    );
-
-    await tester.tap(find.descendant(of: find.byType(DataTable), matching: find.text('Date')));
-    await tester.pumpAndSettle();
-    expect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-07')),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(of: find.byType(SetupLineChart), matching: find.text('2024-01-05')),
-      findsOneWidget,
-    );
-
-    final rowsPerPageDropdown = tester.widget<DropdownButton<int>>(find.byType(DropdownButton<int>));
-    expect(rowsPerPageDropdown.items!.map((item) => item.value), contains(7));
-  });
-
-  testWidgets('header checkbox shows and controls selection across all pages', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([
-        for (int i = 1; i <= 6; i++)
-          Setup(
-            id: 's$i', name: 'Setup $i',
-            datetime: DateTime(2024, 1, i).toUtc(), datetimeLocal: DateTime(2024, 1, i),
-            tags: const {}, bike: 'bike1', person: null,
-            bikeAdjustmentValues: {'adj1': StepValue(i)},
-            personAdjustmentValues: const {},
-          ),
-      ]);
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    Checkbox selectAll() => tester.widget(find.byKey(const ValueKey('select-all-setups')));
-
-    expect(selectAll().value, isNull);
-
-    await tester.tap(find.text('Setup 3'));
-    await tester.tap(find.text('Setup 2'));
-    await tester.pumpAndSettle();
-
-    // The current page is fully selected, but Setup 1 on page two is not.
-    expect(selectAll().value, isNull);
-
-    await tester.tap(find.byKey(const ValueKey('select-all-setups')));
-    await tester.pumpAndSettle();
-    expect(selectAll().value, isTrue);
-
-    await tester.tap(find.byIcon(Icons.chevron_right));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Checkbox>(find.byKey(const ValueKey('select-setup-s1'))).value, isTrue);
-
-    await tester.tap(find.byKey(const ValueKey('select-all-setups')));
-    await tester.pumpAndSettle();
-    expect(selectAll().value, isFalse);
-    expect(tester.widget<Checkbox>(find.byKey(const ValueKey('select-setup-s1'))).value, isFalse);
-  });
-
-  testWidgets('exposes the automation identifiers the screenshot flows use', (WidgetTester tester) async {
+  testWidgets('the Analysis tile opens the analysis page, and Back returns', (WidgetTester tester) async {
     final semantics = tester.ensureSemantics();
-    // The radial chart (and its legend) needs at least three numerical columns.
-    final adjustments = [
-      for (final name in ['Rebound', 'LSC', 'HSC'])
-        StepAdjustment(id: name, name: name, notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-    ];
-    await seedRepository(tester, () async {
+    await pumpPageWith(tester, () async {
       await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: adjustments,
-      )]);
-      await appRepository.addSetups([
-        Setup(
-          id: 's1', name: 'Setup 1',
-          datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1),
-          tags: const {}, bike: 'bike1', person: null,
-          bikeAdjustmentValues: const {'Rebound': StepValue(1), 'LSC': StepValue(2), 'HSC': StepValue(3)},
-          personAdjustmentValues: const {},
-        ),
-        // The line chart (and its legend) needs at least two setups.
-        Setup(
-          id: 's2', name: 'Setup 2',
-          datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2),
-          tags: const {}, bike: 'bike1', person: null,
-          bikeAdjustmentValues: const {'Rebound': StepValue(2), 'LSC': StepValue(2), 'HSC': StepValue(3)},
-          personAdjustmentValues: const {},
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Fork',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.fork,
+          adjustments: [rebound],
         ),
       ]);
+      await appRepository.addSetups([
+        setup('s1', 1, const {'adj1': StepValue(3)}),
+      ]);
     });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    appSettings.enableTask = true;
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
+
+    final tile = find.bySemanticsIdentifier(AutomationIds.componentDetailsAnalysis);
+    expect(tile, findsOneWidget);
+    await tester.tap(tile);
     await tester.pumpAndSettle();
 
-    for (final id in [
-      AutomationIds.componentDetailsAdjustmentHistory,
-      AutomationIds.componentDetailsColumns,
-      AutomationIds.setupTableSelectAll,
-      AutomationIds.componentDetailsLineChart,
-      AutomationIds.lineChartLegend(0),
-      AutomationIds.componentDetailsRadialChart,
-      AutomationIds.radialChartLegend(0),
-      AutomationIds.openTasks,
-    ]) {
-      expect(find.bySemanticsIdentifier(id, skipOffstage: false), findsOneWidget, reason: id);
-    }
+    expect(find.byType(ComponentAnalysisPage), findsOneWidget);
+    expect(find.byType(SetupTable), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(ComponentAnalysisPage), findsNothing);
+    expect(find.byType(ComponentDetailsPage), findsOneWidget);
     semantics.dispose();
   });
 
-  testWidgets('tapping a selected row deselects it', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    await seedRepository(tester, () async {
+  testWidgets('does not overflow with a long name on a narrow screen', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await pumpPageWith(tester, () async {
       await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup Old', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup New', datetime: DateTime(2024, 2, 1).toUtc(), datetimeLocal: DateTime(2024, 2, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(7)}, personAdjustmentValues: const {}),
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Extraordinarily Long Suspension Fork Name ' * 3,
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.fork,
+          adjustments: [rebound],
+        ),
       ]);
     });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
 
-    // Both rows selected: header (true) + 2 rows (true) = 3 true checkboxes
-    expect(find.byWidgetPredicate((w) => w is Checkbox && w.value == true), findsNWidgets(3));
-
-    // With 1 StepAdjustment (<3 required for radar), setup names only appear in the
-    // DataTable — not in chart legends — so the finder is unambiguous.
-    await tester.tap(find.text('Setup Old'));
-    await tester.pumpAndSettle();
-
-    // 1 row selected (true), 1 deselected (false); header becomes null (tristate)
-    expect(find.byWidgetPredicate((w) => w is Checkbox && w.value == true), findsNWidgets(1));
-    expect(find.byWidgetPredicate((w) => w is Checkbox && w.value == false), findsNWidgets(1));
-    // Line chart requires at least 2 selected setups
-    expect(find.text('Not enough setups'), findsOneWidget);
+    expect(find.widgetWithText(DetailsTile, 'Analysis'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tapping an unselected row selects it', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    await seedRepository(tester, () async {
+  testWidgets('shows where it is mounted, and the bike row opens that bike', (WidgetTester tester) async {
+    await pumpPageWith(tester, () async {
       await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup Old', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup New', datetime: DateTime(2024, 2, 1).toUtc(), datetimeLocal: DateTime(2024, 2, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(7)}, personAdjustmentValues: const {}),
+      await appRepository.addComponents([
+        Component(
+          id: 'wheel',
+          name: 'Test Wheel',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.wheelFront,
+        ),
+        Component(
+          id: 'comp1',
+          name: 'Test Tire',
+          installations: [Installation.componentSinceBeginning(parentComponentId: 'wheel')],
+          componentType: ComponentType.tire,
+        ),
       ]);
     });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
+    expect(find.widgetWithText(ListTile, 'Test Wheel'), findsOneWidget);
+    final bikeRow = find.widgetWithText(ListTile, 'Test Bike');
+    expect(bikeRow, findsOneWidget);
+
+    await tester.tap(bikeRow);
     await tester.pumpAndSettle();
-
-    // Both rows are initially selected: header (true) + 2 rows (true) = 3 true checkboxes
-    expect(find.byWidgetPredicate((w) => w is Checkbox && w.value == true), findsNWidgets(3));
-
-    // Deselect one row
-    await tester.tap(find.text('Setup Old'));
-    await tester.pumpAndSettle();
-
-    // 1 selected (true), 1 deselected (false); header becomes null (tristate)
-    expect(find.byWidgetPredicate((w) => w is Checkbox && w.value == false), findsNWidgets(1));
-
-    // Reselect it by tapping its (now unchecked) leading checkbox — the checkbox column
-    // is the leftmost column and always on-screen, so this avoids any scroll-position issues.
-    await tester.tap(find.byWidgetPredicate((w) => w is Checkbox && w.value == false));
-    await tester.pumpAndSettle();
-
-    // Both rows selected again: header (true) + 2 rows (true) = 3 true checkboxes
-    expect(find.byWidgetPredicate((w) => w is Checkbox && w.value == true), findsNWidgets(3));
-    expect(find.byWidgetPredicate((w) => w is Checkbox && w.value == false), findsNothing);
+    expect(find.byType(BikeDetailsPage), findsOneWidget);
   });
 
-  testWidgets('reselecting a deselected radar setup does not restore its highlight', (WidgetTester tester) async {
-    final adjustments = [
-      StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-      StepAdjustment(id: 'adj2', name: 'Compression', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-      StepAdjustment(id: 'adj3', name: 'Volume Spacers', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-    ];
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: adjustments,
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3), 'adj2': StepValue(4), 'adj3': StepValue(5)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup 2', datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5), 'adj2': StepValue(6), 'adj3': StepValue(7)}, personAdjustmentValues: const {}),
+  testWidgets('says when it is not installed', (WidgetTester tester) async {
+    await pumpPageWith(tester, () async {
+      await appRepository.addComponents([
+        Component(id: 'comp1', name: 'Spare Fork', installations: const [], componentType: ComponentType.fork),
       ]);
     });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
-
-    final radarSetup = find.descendant(
-      of: find.byType(SetupRadialChart),
-      matching: find.text('Setup 1'),
-    );
-    await tester.ensureVisible(radarSetup);
-    await tester.tap(radarSetup);
-    await tester.pumpAndSettle();
-    expect(tester.widget<Text>(radarSetup).style?.fontWeight, FontWeight.bold);
-
-    final setupRow = find.descendant(of: find.byType(DataTable), matching: find.text('Setup 1'));
-    await tester.ensureVisible(setupRow);
-    await tester.tap(setupRow);
-    await tester.pumpAndSettle();
-    await tester.tap(setupRow);
-    await tester.pumpAndSettle();
-
-    final reselectedRadarSetup = find.descendant(
-      of: find.byType(SetupRadialChart),
-      matching: find.text('Setup 1'),
-    );
-    await tester.ensureVisible(reselectedRadarSetup);
-    expect(tester.widget<Text>(reselectedRadarSetup).style?.fontWeight, FontWeight.normal);
+    final row = find.widgetWithText(ListTile, 'Not installed');
+    expect(row, findsOneWidget);
+    expect(tester.widget<ListTile>(row).onTap, isNull);
   });
 
-  testWidgets('radar setups with equal charted values share one line and highlight together', (WidgetTester tester) async {
-    final adjustments = [
-      StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-      StepAdjustment(id: 'adj2', name: 'Compression', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-      StepAdjustment(id: 'adj3', name: 'Volume Spacers', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-    ];
-    await seedRepository(tester, () async {
+  testWidgets('shows the Subcomponents tile only with the flag on, and it opens the list', (
+    WidgetTester tester,
+  ) async {
+    appSettings.enableInstallOnComponent = false;
+    await pumpPageWith(tester, () async {
       await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: adjustments,
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3), 'adj2': StepValue(4), 'adj3': StepValue(5)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup 2', datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3), 'adj2': StepValue(4), 'adj3': StepValue(5)}, personAdjustmentValues: const {}),
-        Setup(id: 's3', name: 'Setup 3', datetime: DateTime(2024, 1, 3).toUtc(), datetimeLocal: DateTime(2024, 1, 3), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3), 'adj2': StepValue(6), 'adj3': StepValue(7)}, personAdjustmentValues: const {}),
+      await appRepository.addComponents([
+        Component(
+          id: 'comp1',
+          name: 'Test Wheel',
+          installations: [Installation.sinceBeginning(parent: 'bike1')],
+          componentType: ComponentType.wheelFront,
+        ),
+        Component(
+          id: 'tire',
+          name: 'Test Tire',
+          installations: [Installation.componentSinceBeginning(parentComponentId: 'comp1')],
+          componentType: ComponentType.tire,
+        ),
       ]);
     });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
+    final tile = find.widgetWithText(DetailsTile, 'Subcomponents');
+    expect(tile, findsNothing);
 
-    final radarChart = tester.widget<RadarChart>(
-      find.descendant(of: find.byType(SetupRadialChart), matching: find.byType(RadarChart)),
-    );
-    expect(radarChart.data.dataSets, hasLength(2));
-
-    Finder legendEntry(String name) => find.descendant(of: find.byType(SetupRadialChart), matching: find.text(name));
-    await tester.ensureVisible(legendEntry('Setup 1'));
-    await tester.tap(legendEntry('Setup 1'));
+    appSettings.enableInstallOnComponent = true;
     await tester.pumpAndSettle();
+    expect(find.descendant(of: tile, matching: find.text('1 installed')), findsOneWidget);
 
-    final setup1 = tester.widget<Text>(legendEntry('Setup 1')).style;
-    final setup2 = tester.widget<Text>(legendEntry('Setup 2')).style;
-    final setup3 = tester.widget<Text>(legendEntry('Setup 3')).style;
-    expect(setup1?.fontWeight, FontWeight.bold);
-    expect(setup2?.fontWeight, FontWeight.bold);
-    expect(setup3?.fontWeight, FontWeight.normal);
-    expect(setup1?.color, isNotNull);
-    expect(setup2?.color, setup1?.color);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.byType(MountedComponentsPage), findsOneWidget);
+    expect(find.text('Test Tire'), findsOneWidget);
   });
-
-  testWidgets('re-enabling a removed line-chart column does not restore its highlight', (WidgetTester tester) async {
-    final adjustments = [
-      StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-      StepAdjustment(id: 'adj2', name: 'Compression', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider),
-    ];
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: adjustments,
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3), 'adj2': StepValue(4)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup 2', datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5), 'adj2': StepValue(6)}, personAdjustmentValues: const {}),
-      ]);
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await _waitForComponent(tester, appRepository);
-
-    final lineColumn = find.descendant(
-      of: find.byType(SetupLineChart),
-      matching: find.text('Rebound'),
-    );
-    await tester.ensureVisible(lineColumn);
-    await tester.tap(lineColumn);
-    await tester.pumpAndSettle();
-    expect(tester.widget<Text>(lineColumn).style?.fontWeight, FontWeight.bold);
-
-    await tester.longPress(lineColumn);
-    await tester.pumpAndSettle();
-    expect(find.descendant(of: find.byType(DataTable), matching: find.text('Rebound')), findsNothing);
-
-    await tester.ensureVisible(find.text('Columns'));
-    await tester.tap(find.text('Columns'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(Wrap), matching: find.text('Rebound')));
-    await tester.pumpAndSettle();
-    await tester.tapAt(const Offset(10, 10));
-    await tester.pumpAndSettle();
-
-    final reenabledLineColumn = find.descendant(
-      of: find.byType(SetupLineChart),
-      matching: find.text('Rebound'),
-    );
-    await tester.ensureVisible(reenabledLineColumn);
-    expect(tester.widget<Text>(reenabledLineColumn).style?.fontWeight, FontWeight.normal);
-  });
-
-  // ── Chart placeholders ─────────────────────────────────────────────────────
-
-  testWidgets('line and radar charts show placeholder when no numerical columns are active', (WidgetTester tester) async {
-    final adjustment = CategoricalAdjustment(id: 'adj1', name: 'Tire Brand', notes: '', unit: null, options: const {'Brand A', 'Brand B'});
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: {'adj1': TextValue.orNull('Brand A')!}, personAdjustmentValues: const {})]);
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    // Both chart sections show this placeholder since categorical values cannot be plotted
-    expect(find.text('Select numerical or step adjustment columns to visualize trends'), findsNWidgets(2));
-  });
-
-  testWidgets('line and radar charts show placeholder when no setups are selected', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup 2', datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5)}, personAdjustmentValues: const {}),
-      ]);
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    // Deselect both rows; setup names only appear in DataTable (radar shows placeholder)
-    await tester.tap(find.text('Setup 1'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Setup 2'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Select setups in the table above to visualize the chart'), findsNWidgets(2));
-  });
-
-  testWidgets('line chart shows placeholder when fewer than 2 setups are selected', (WidgetTester tester) async {
-    final adjustment = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adjustment],
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup 2', datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(5)}, personAdjustmentValues: const {}),
-      ]);
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    // Deselect one row, leaving only 1 selected
-    await tester.tap(find.text('Setup 1'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Not enough setups'), findsOneWidget);
-  });
-
-  testWidgets('radar chart shows placeholder when fewer than 3 numerical columns are active', (WidgetTester tester) async {
-    // 2 numerical columns < 3 required for a radar chart
-    final adj1 = StepAdjustment(id: 'adj1', name: 'Rebound', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    final adj2 = StepAdjustment(id: 'adj2', name: 'Compression', notes: '', unit: null, step: 1, min: 0, max: 10, visualization: StepAdjustmentVisualization.slider);
-    await seedRepository(tester, () async {
-      await appRepository.addBikes([Bike(id: 'bike1', name: 'Test Bike', person: null)]);
-      await appRepository.addComponents([Component(
-        id: 'comp1', name: 'Test Fork',
-        installations: [Installation.sinceBeginning(parent: 'bike1')],
-        componentType: ComponentType.fork,
-        adjustments: [adj1, adj2],
-      )]);
-      await appRepository.addSetups([
-        Setup(id: 's1', name: 'Setup 1', datetime: DateTime(2024, 1, 1).toUtc(), datetimeLocal: DateTime(2024, 1, 1), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(3), 'adj2': StepValue(5)}, personAdjustmentValues: const {}),
-        Setup(id: 's2', name: 'Setup 2', datetime: DateTime(2024, 1, 2).toUtc(), datetimeLocal: DateTime(2024, 1, 2), tags: const {}, bike: 'bike1', person: null, bikeAdjustmentValues: const {'adj1': StepValue(4), 'adj2': StepValue(7)}, personAdjustmentValues: const {}),
-      ]);
-    });
-    appRepository.dispose();
-    appRepository = AppRepository(database);
-    await tester.pumpWidget(createWidgetUnderTest('comp1'));
-    await tester.runAsync(() async {
-      int attempts = 0;
-      while (appRepository.components['comp1'] == null && attempts < 10) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-        attempts++;
-      }
-    });
-    await tester.pumpAndSettle();
-
-    expect(find.text('Not enough columns'), findsOneWidget);
-  });
-}
-
-Future<void> _waitForRepositoryUpdate(WidgetTester tester) async {
-  final appRepository = tester.element(find.byType(MaterialApp)).read<AppRepository>();
-  final completer = Completer<void>();
-  void listener() {
-    if (!completer.isCompleted) {
-      completer.complete();
-    }
-  }
-
-  appRepository.addListener(listener);
-
-  // We use a longer timeout and multiple pumps to allow background streams to fire
-  await tester.runAsync(() async {
-    try {
-      await completer.future.timeout(const Duration(seconds: 5));
-    } catch (e) {
-      // Timeout is handled by falling back to pumps below
-    }
-  });
-
-  appRepository.removeListener(listener);
-
-  await tester.pumpAndSettle();
-  // Extra pumps to ensure the UI has completely rebuilt from the new stream data
-  await tester.pump(const Duration(milliseconds: 500));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _waitForComponent(WidgetTester tester, AppRepository appRepository) async {
-  await tester.runAsync(() async {
-    int attempts = 0;
-    while (appRepository.components['comp1'] == null && attempts < 10) {
-      await Future<void>.delayed(const Duration(milliseconds: 100));
-      attempts++;
-    }
-  });
-  await tester.pumpAndSettle();
 }

@@ -10,6 +10,7 @@ import '../../models/app_settings.dart';
 import '../../models/feedback/ride_feedback.dart';
 import '../../models/filters/activity_filter.dart';
 import '../../models/filters/layer_filter.dart';
+import '../../models/filters/weather_filter.dart';
 import '../../models/task/task_rule.dart';
 import '../../repositories/app_repository.dart';
 import '../../services/subscription_service.dart';
@@ -211,14 +212,6 @@ class FeaturesPage extends StatelessWidget {
                     filters.setup = filters.setup.copyWith(testSessionNames: const {});
                   },
                 ),
-              if (appSettings.developerMode && appSettings.enableRating)
-                _FeatureToggleTile(
-                  icon: Icons.track_changes,
-                  title: l10n.featuresTestSessionGoal,
-                  value: appSettings.enableTestSessionGoal,
-                  onChanged: (v) => appSettings.enableTestSessionGoal = v,
-                  infoText: l10n.featuresTestSessionGoalInfo,
-                ),
               _FeatureToggleTile(
                 icon: Icons.person,
                 title: l10n.featuresRider,
@@ -273,6 +266,7 @@ class FeaturesPage extends StatelessWidget {
                   final filters = context.read<AppRepository>().filters;
                   filters.dateRange = null;
                   filters.activity = const ActivityFilter();
+                  filters.weather = const WeatherFilter();
                 },
                 infoText: l10n.featuresAdvancedFiltersInfo,
               ),

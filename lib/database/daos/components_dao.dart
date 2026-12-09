@@ -5,6 +5,7 @@ import '../tables/adjustments.dart';
 import '../tables/components.dart';
 import '../tables/installations.dart';
 import 'soft_delete_dao_mixin.dart';
+import 'watch_reads.dart';
 
 part 'components_dao.g.dart';
 
@@ -20,42 +21,10 @@ class ComponentsDao extends DatabaseAccessor<AppDatabase> with _$ComponentsDaoMi
   Stream<List<ComponentDb>> watchAllComponents() => watchAllActive();
   Stream<List<ComponentDb>> watchDeletedComponents() => watchAllDeleted();
 
-  Stream<List<ComponentWithData>> watchAllComponentsWithData() {
-    final query = (select(components)
-          ..where((t) => isDeletedColumn.equals(false))
-          ..orderBy([(t) => OrderingTerm(expression: components.orderIndex)]))
-        .join([
-      leftOuterJoin(adjustments, adjustments.componentId.equalsExp(components.id)),
-      leftOuterJoin(installations, installations.componentId.equalsExp(components.id)),
-    ]);
-
-    return query.watch().map((rows) {
-      final Map<String, ComponentWithData> grouped = {};
-      for (final row in rows) {
-        final component = row.readTable(components);
-        final adjustment = row.readTableOrNull(adjustments);
-        final installation = row.readTableOrNull(installations);
-
-        final entry = grouped.putIfAbsent(
-          component.id,
-          () => ComponentWithData(component: component, adjustments: [], installations: []),
-        );
-        if (adjustment != null && !entry.adjustments.any((a) => a.id == adjustment.id)) {
-          entry.adjustments.add(adjustment);
-        }
-        if (installation != null && !entry.installations.any((i) => i.id == installation.id)) {
-          entry.installations.add(installation);
-        }
-      }
-      // The join returns rows in no guaranteed order, so both child lists are
-      // sorted explicitly — callers read installations chronologically.
-      for (final entry in grouped.values) {
-        entry.adjustments.sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-        entry.installations.sort((a, b) => a.dateTimeUTC.compareTo(b.dateTimeUTC));
-      }
-      return grouped.values.toList();
-    });
-  }
+  /// Three queries grouped in Dart rather than one join: joining adjustments
+  /// and installations to the same component returns their cross product.
+  Stream<List<ComponentWithData>> watchAllComponentsWithData() =>
+      watchReads([components, adjustments, installations], () => _readComponentsWithData(includeDeleted: false));
 
   Future<ComponentDb?> getComponent(String id) {
     return (select(components)..where((t) => t.id.equals(id))).getSingleOrNull();
@@ -133,30 +102,26 @@ class ComponentsDao extends DatabaseAccessor<AppDatabase> with _$ComponentsDaoMi
     });
   }
 
-  Future<List<ComponentWithData>> getAllComponentsWithDataBypass() async {
-    final query = select(components).join([
-      leftOuterJoin(adjustments, adjustments.componentId.equalsExp(components.id)),
-      leftOuterJoin(installations, installations.componentId.equalsExp(components.id)),
-    ]);
+  Future<List<ComponentWithData>> getAllComponentsWithDataBypass() => _readComponentsWithData(includeDeleted: true);
 
-    final rows = await query.get();
-    final Map<String, ComponentWithData> grouped = {};
-    for (final row in rows) {
-      final component = row.readTable(components);
-      final adjustment = row.readTableOrNull(adjustments);
-      final installation = row.readTableOrNull(installations);
+  Future<List<ComponentWithData>> _readComponentsWithData({required bool includeDeleted}) async {
+    final componentQuery = select(components)..orderBy([(t) => OrderingTerm(expression: t.orderIndex)]);
+    if (!includeDeleted) componentQuery.where((t) => isDeletedColumn.equals(false));
+    final (componentRows, adjustmentRows, installationRows) =
+        await (componentQuery.get(), select(adjustments).get(), select(installations).get()).wait;
 
-      final entry = grouped.putIfAbsent(
-        component.id,
-        () => ComponentWithData(component: component, adjustments: [], installations: []),
-      );
-      if (adjustment != null && !entry.adjustments.any((a) => a.id == adjustment.id)) {
-        entry.adjustments.add(adjustment);
-      }
-      if (installation != null && !entry.installations.any((i) => i.id == installation.id)) {
-        entry.installations.add(installation);
-      }
+    final grouped = {
+      for (final component in componentRows)
+        component.id: ComponentWithData(component: component, adjustments: [], installations: []),
+    };
+    for (final adjustment in adjustmentRows) {
+      grouped[adjustment.componentId]?.adjustments.add(adjustment);
     }
+    for (final installation in installationRows) {
+      grouped[installation.componentId]?.installations.add(installation);
+    }
+    // Rows come in no guaranteed order, so both child lists are sorted
+    // explicitly — callers read installations chronologically.
     for (final entry in grouped.values) {
       entry.adjustments.sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
       entry.installations.sort((a, b) => a.dateTimeUTC.compareTo(b.dateTimeUTC));

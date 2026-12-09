@@ -7,6 +7,7 @@ import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/filters/layer_filter.dart';
 import 'package:bike_setup_tracker/models/filters/setup_filter.dart';
 import 'package:bike_setup_tracker/models/filters/task_rule_filter.dart';
+import 'package:bike_setup_tracker/models/filters/weather_filter.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
 import 'package:bike_setup_tracker/models/setup_history.dart';
 import 'package:bike_setup_tracker/models/strava/strava_activity.dart';
@@ -57,6 +58,7 @@ void main() {
         dateRange: null,
         setupFilter: const SetupFilter(),
         taskRuleFilter: TaskRuleFilter(),
+        weatherFilter: const WeatherFilter(),
       ),
     );
   }

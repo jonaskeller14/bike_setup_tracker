@@ -122,6 +122,7 @@ void main() {
       (SessionProgress(ridden: 6, pending: true, left: 0, maxLeft: 0), 'Last run'),
       (SessionProgress(ridden: 6, pending: true, left: 0, maxLeft: null), 'Last run'),
       (SessionProgress.exact(ridden: 7, left: 0), 'Done — end the session'),
+      (SessionProgress.settled(ridden: 3), 'Nothing left to tune — end the session'),
     ];
 
     for (final (progress, label) in cases) {

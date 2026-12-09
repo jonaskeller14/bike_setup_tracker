@@ -1356,14 +1356,6 @@
   "@featuresRiderInfo": {
     "description": "Explanation of the rider feature."
   },
-  "featuresTestSessionGoal": "Test Session Goal",
-  "@featuresTestSessionGoal": {
-    "description": "Title of the test session goal feature (developer builds)."
-  },
-  "featuresTestSessionGoalInfo": "Adds an optional goal to the test session form: what should get better. Each run then asks if it did.",
-  "@featuresTestSessionGoalInfo": {
-    "description": "Explanation of the test session goal feature."
-  },
   "featuresTimelineGrouping": "Timeline Grouping",
   "@featuresTimelineGrouping": {
     "description": "Title of the group of timeline grouping features."
@@ -3208,10 +3200,6 @@
   "@bikeDetailsNotFoundSubtitle": {
     "description": "Subtitle of the bike details page when the bike no longer exists."
   },
-  "bikeDetailsNoRider": "No rider linked to this bike.",
-  "@bikeDetailsNoRider": {
-    "description": "Row on the bike details page when the bike has no rider."
-  },
   "bikeDetailsNoStravaGear": "No Strava Gear linked to this bike.",
   "@bikeDetailsNoStravaGear": {
     "description": "Row on the bike details page when the bike has no Strava gear."
@@ -3220,14 +3208,71 @@
   "@bikeDetailsStravaGearNotFound": {
     "description": "Shown in red on the bike details page when the linked Strava gear no longer exists."
   },
-  "bikeDetailsComponentsTitle": "Components ({count})",
-  "@bikeDetailsComponentsTitle": {
-    "description": "Title of the expandable components section of the bike details. {count} is the number of components.",
+  "detailsComponentsTitle": "Components",
+  "@detailsComponentsTitle": {
+    "description": "Title of the tile on the bike overview that opens the list of its components, and of that page."
+  },
+  "detailsInstalledCount": "{count, plural, =0{None installed} other{{count} installed}}",
+  "@detailsInstalledCount": {
+    "description": "Subtitle of the components / subcomponents tile on a details overview. {count} is the number of components installed.",
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
+  },
+  "detailsTasksOverdue": "{count, plural, other{{count} overdue}}",
+  "@detailsTasksOverdue": {
+    "description": "Part of the open tasks tile subtitle on a details overview, joined with \" · \". {count} is the number of overdue tasks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsTasksDue": "{count, plural, other{{count} due}}",
+  "@detailsTasksDue": {
+    "description": "Part of the open tasks tile subtitle on a details overview, joined with \" · \". {count} is the number of due tasks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsTasksUpcoming": "{count, plural, other{{count} upcoming}}",
+  "@detailsTasksUpcoming": {
+    "description": "Open tasks tile subtitle on a details overview when no task is due or overdue. {count} is the number of upcoming tasks.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "detailsHistoryLastEntry": "Last: {date}",
+  "@detailsHistoryLastEntry": {
+    "description": "Subtitle of the History tile on the component overview. {date} is the date of the newest installation change or completed task.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsTimelineLastChange": "Changed {date}",
+  "@detailsTimelineLastChange": {
+    "description": "Subtitle of the Installation Timeline tile on the bike overview. {date} is the date of the newest installation change on this bike.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "detailsTimelineNoChanges": "No changes yet",
+  "@detailsTimelineNoChanges": {
+    "description": "Subtitle of the Installation Timeline tile on the bike overview when nothing changed since the initial setup."
+  },
+  "detailsNoHistory": "No history yet",
+  "@detailsNoHistory": {
+    "description": "Subtitle of the Installation Timeline and History tiles on the bike and component overviews when there is nothing to show yet."
   },
   "noComponentsTitle": "No components yet",
   "@noComponentsTitle": {
@@ -3258,15 +3303,11 @@
   "@startTestSession": {
     "description": "Button that starts a new test session."
   },
-  "bikeDetailsSetupHistoryTitle": "Setup History",
-  "@bikeDetailsSetupHistoryTitle": {
-    "description": "Section title of the setup table on the bike details."
-  },
-  "bikeDetailsSetupHistoryInfo": "All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Green values are new (no prior value), orange values have changed from the previous setup. Select rows to compare setups in the charts below.",
+  "bikeDetailsSetupHistoryInfo": "All setups of this bike. Add or remove columns via the Columns button, or long-press a column header to remove it. Select rows to compare setups in the chart above, or pick them with the chips above the table.",
   "@bikeDetailsSetupHistoryInfo": {
     "description": "Info text of the setup history section on the bike details."
   },
-  "bikeDetailsMergedColumnsInfo": "\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor's column and starts with a green value. Red values belong to a component that was not installed at that setup.",
+  "bikeDetailsMergedColumnsInfo": "\n\nComponents that followed each other in the same position (e.g. the tire on the front wheel) share a column, so a replacement continues its predecessor's column and starts with a green value.",
   "@bikeDetailsMergedColumnsInfo": {
     "description": "Second paragraph of the setup history info text, appended to it."
   },
@@ -3274,16 +3315,16 @@
   "@noSetupsTitle": {
     "description": "Title of the empty state of the setup history when the bike has no setups."
   },
-  "bikeDetailsNoSetupsSubtitle": "No setups reference this bike",
+  "bikeDetailsNoSetupsSubtitle": "Record a setup for this bike to compare its settings over time.",
   "@bikeDetailsNoSetupsSubtitle": {
     "description": "Subtitle of the empty state of the setup history when the bike has no setups."
   },
-  "bikeDetailsFilterEmptyTitle": "Nothing matches this filter",
-  "@bikeDetailsFilterEmptyTitle": {
+  "analysisFilterEmptyTitle": "Nothing matches this filter",
+  "@analysisFilterEmptyTitle": {
     "description": "Title of the empty state of the setup history while the filters hide every setup."
   },
-  "bikeDetailsFilterEmptySubtitle": "Your filters are hiding all setups.",
-  "@bikeDetailsFilterEmptySubtitle": {
+  "analysisFilterEmptySubtitle": "Your filters are hiding all setups.",
+  "@analysisFilterEmptySubtitle": {
     "description": "Subtitle of the empty state of the setup history while the filters hide every setup."
   },
   "tableNoColumnsTitle": "No columns",
@@ -3294,11 +3335,15 @@
   "@tableNoColumnsSubtitle": {
     "description": "Subtitle of the empty state of the setup history when every column is hidden."
   },
+  "tableNoColumnsAction": "Reset columns",
+  "@tableNoColumnsAction": {
+    "description": "Button of the empty state of the setup history when every column is hidden; restores the default columns."
+  },
   "chartLineTitle": "Line Chart",
   "@chartLineTitle": {
     "description": "Section title of the line chart on the bike details."
   },
-  "bikeDetailsLineChartInfo": "• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.",
+  "bikeDetailsLineChartInfo": "• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove its column.",
   "@bikeDetailsLineChartInfo": {
     "description": "Info text of the line chart section on the bike details."
   },
@@ -3306,7 +3351,7 @@
   "@chartRadialTitle": {
     "description": "Section title of the radial chart on the bike details."
   },
-  "chartRadialInfo": "• Shows the setups selected in the table above.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.",
+  "chartRadialInfo": "• Shows the setups selected in the table below.\n• Axes are normalized across all data for stable comparison.\n• Tap a legend entry to highlight a specific graph.\n• Long-press a legend entry to remove it from the selection.",
   "@chartRadialInfo": {
     "description": "Info text of the radial chart section on the bike details."
   },
@@ -3314,7 +3359,7 @@
   "@chartHistogramTitle": {
     "description": "Section title of the activity histogram on the bike details."
   },
-  "bikeDetailsHistogramInfo": "• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.",
+  "bikeDetailsHistogramInfo": "• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Components that followed each other in the same position are counted together in one column.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.",
   "@bikeDetailsHistogramInfo": {
     "description": "Info text of the activity histogram section on the bike details."
   },
@@ -3340,42 +3385,37 @@
   },
   "componentDetailsHistory": "History",
   "@componentDetailsHistory": {
-    "description": "Title of the expandable installation history section of the component details."
+    "description": "Title of the tile on the component overview that opens its installation history, and of that page."
   },
-  "componentDetailsSubcomponentsTitle": "Subcomponents ({count})",
-  "@componentDetailsSubcomponentsTitle": {
-    "description": "Title of the expandable subcomponents section of the component details. {count} is the number of subcomponents.",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
+  "detailsSubcomponentsTitle": "Subcomponents",
+  "@detailsSubcomponentsTitle": {
+    "description": "Title of the tile on the component overview that opens the list of its subcomponents, and of that page."
   },
   "componentDetailsNoSubcomponentsSubtitle": "Install a component on this component",
   "@componentDetailsNoSubcomponentsSubtitle": {
     "description": "Subtitle of the empty state of the subcomponents section."
   },
-  "componentDetailsAdjustmentHistoryTitle": "Adjustment History",
-  "@componentDetailsAdjustmentHistoryTitle": {
-    "description": "Section title of the setup table on the component details."
-  },
-  "componentDetailsAdjustmentHistoryInfo": "• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the charts below.\n\nValue colors:\n• Green: new value (no prior value).\n• Orange: changed from the previous setup.\n• Red: dangling value (component not installed or rider not linked at setup time).",
+  "componentDetailsAdjustmentHistoryInfo": "• Add or remove columns via the Columns button.\n• Long-press a column header to remove it.\n• Tap a column header to sort.\n• Use the filter button to narrow down by bike or tags.\n• Select rows to compare setups in the chart above, or pick them with the chips above the table.",
   "@componentDetailsAdjustmentHistoryInfo": {
     "description": "Info text of the adjustment history section on the component details."
   },
-  "componentDetailsNoAdjustmentsTitle": "No adjustments",
+  "componentDetailsNoAdjustmentsTitle": "No adjustments yet",
   "@componentDetailsNoAdjustmentsTitle": {
     "description": "Title of the empty state of the adjustment history when the component has no adjustments."
   },
-  "componentDetailsNoAdjustmentsSubtitle": "No adjustments are defined for this component",
+  "componentDetailsNoAdjustmentsSubtitle": "Add the settings you change, like rebound or pressure, to track them across setups.",
   "@componentDetailsNoAdjustmentsSubtitle": {
     "description": "Subtitle of the empty state of the adjustment history when the component has no adjustments."
   },
-  "componentDetailsLineChartInfo": "• Shows the setups selected in the table above in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.",
+  "componentDetailsNoSetupsSubtitle": "Record a setup with this component's settings to see its history here.",
+  "@componentDetailsNoSetupsSubtitle": {
+    "description": "Subtitle of the empty state of the adjustment history when no setup records the component's adjustments."
+  },
+  "componentDetailsLineChartInfo": "• Shows the setups selected in the table below in their current sort order.\n• The y-axis represents adjustment values.\n• Select at least two setups to display a trend.\n• Tap a legend entry to highlight a specific line.\n• Long-press a legend entry to remove it from the selection.",
   "@componentDetailsLineChartInfo": {
     "description": "Info text of the line chart section on the component details."
   },
-  "componentDetailsHistogramInfo": "• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table above, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.",
+  "componentDetailsHistogramInfo": "• Shows how many Strava activities were ridden with each adjustment value.\n• Counts all setups in the table below, not just the selected ones.\n• Numerical values are grouped into ranges when there are many distinct values.\n• Bars are split by where the component was mounted, e.g. front or rear wheel. Touch a bar to see the activities per mount.\n• Tap a legend entry to show a different adjustment.\n• Long-press a legend entry to remove its column.",
   "@componentDetailsHistogramInfo": {
     "description": "Info text of the activity histogram section on the component details."
   },
@@ -5404,9 +5444,9 @@
   "@setupFormSessionRunning": {
     "description": "Label next to a bike in the bike dropdown that has a running test session."
   },
-  "setupFormRunOrder": "A run must be after the previous run of its test session.",
+  "setupFormRunOrder": "A run must keep its place among the runs and locks of its test session.",
   "@setupFormRunOrder": {
-    "description": "Snackbar shown when a run is dated before the previous run."
+    "description": "Snackbar shown when a run of a test session is dated before the run or lock before it, or after the one after it."
   },
   "setupFormLocationDisabled": "Location services are disabled.",
   "@setupFormLocationDisabled": {
@@ -5717,6 +5757,10 @@
   "@adjustmentChipAnyValue": {
     "description": "Shown on an adjustment card that has no constraints."
   },
+  "legendTitle": "Legend",
+  "@legendTitle": {
+    "description": "Heading above the value colour legend in a section's info tooltip."
+  },
   "legendInitialValue": "Initial Value",
   "@legendInitialValue": {
     "description": "Legend entry for a value recorded for the first time."
@@ -5728,6 +5772,18 @@
   "legendDanglingValue": "Dangling Value",
   "@legendDanglingValue": {
     "description": "Legend entry for a value whose owner was not part of the setup."
+  },
+  "legendInitialValueHint": "No prior value.",
+  "@legendInitialValueHint": {
+    "description": "Explains the initial-value colour next to its legend entry in the analysis info sheet."
+  },
+  "legendChangedValueHint": "Changed from the previous setup.",
+  "@legendChangedValueHint": {
+    "description": "Explains the changed-value colour next to its legend entry in the analysis info sheet."
+  },
+  "legendDanglingValueHint": "The component was not installed, or the rider not linked, at the time of the setup.",
+  "@legendDanglingValueHint": {
+    "description": "Explains the dangling-value colour next to its legend entry in the analysis info sheet."
   },
   "adjustmentPresetAlreadyAdded": "Already added ({count})",
   "@adjustmentPresetAlreadyAdded": {
@@ -7486,6 +7542,64 @@
   "@filterAnyValue": {
     "description": "Value of a range filter while no limit is set."
   },
+  "filterWeatherTitle": "Weather",
+  "@filterWeatherTitle": {
+    "description": "Section title of the weather and trail condition filters."
+  },
+  "filterTemperature": "Temperature",
+  "@filterTemperature": {
+    "description": "Title of the temperature range filter."
+  },
+  "filterPrecipitation": "Precipitation",
+  "@filterPrecipitation": {
+    "description": "Title of the filter for the day's precipitation."
+  },
+  "filterCountConditions": "{count, plural, =1{1 Condition} other{{count} Conditions}}",
+  "@filterCountConditions": {
+    "description": "Filter chip text for the number of selected trail conditions.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterCountWeatherTypes": "{count, plural, =1{1 Weather type} other{{count} Weather types}}",
+  "@filterCountWeatherTypes": {
+    "description": "Filter chip text for the number of selected weather types (clear, rain, snow, ...).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weatherTypeClear": "Clear",
+  "@weatherTypeClear": {
+    "description": "Weather type filter chip: clear or mainly clear sky."
+  },
+  "weatherTypeCloudy": "Cloudy",
+  "@weatherTypeCloudy": {
+    "description": "Weather type filter chip: partly cloudy or overcast."
+  },
+  "weatherTypeFog": "Fog",
+  "@weatherTypeFog": {
+    "description": "Weather type filter chip: fog."
+  },
+  "weatherTypeDrizzle": "Drizzle",
+  "@weatherTypeDrizzle": {
+    "description": "Weather type filter chip: drizzle, including freezing drizzle."
+  },
+  "weatherTypeRain": "Rain",
+  "@weatherTypeRain": {
+    "description": "Weather type filter chip: rain and rain showers, including freezing rain."
+  },
+  "weatherTypeSnow": "Snow",
+  "@weatherTypeSnow": {
+    "description": "Weather type filter chip: snow fall, snow grains and snow showers."
+  },
+  "weatherTypeThunderstorm": "Thunderstorm",
+  "@weatherTypeThunderstorm": {
+    "description": "Weather type filter chip: thunderstorm, with or without hail."
+  },
   "filterVisibilityTitle": "Visibility",
   "@filterVisibilityTitle": {
     "description": "Section title of the filter that shows or hides entry kinds."
@@ -7525,74 +7639,6 @@
   "filterNoBikesHint": "Add a bike to filter this list by bike.",
   "@filterNoBikesHint": {
     "description": "Hint shown in the bike filter when no bike exists."
-  },
-  "feedbackEndFront": "Front",
-  "@feedbackEndFront": {
-    "description": "The front end of the bike in feedback."
-  },
-  "feedbackEndRear": "Rear",
-  "@feedbackEndRear": {
-    "description": "The rear end of the bike in feedback."
-  },
-  "feedbackAttributeGripQuality": "Grip",
-  "@feedbackAttributeGripQuality": {
-    "description": "Feedback attribute grip, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeGripProblem": "Low grip",
-  "@feedbackAttributeGripProblem": {
-    "description": "Feedback problem chip for too little grip."
-  },
-  "feedbackAttributeGripHint": "Wheel slides or lets go",
-  "@feedbackAttributeGripHint": {
-    "description": "Explanation of the low grip problem."
-  },
-  "feedbackAttributeComfortQuality": "Comfort",
-  "@feedbackAttributeComfortQuality": {
-    "description": "Feedback attribute comfort, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeComfortProblem": "Harsh",
-  "@feedbackAttributeComfortProblem": {
-    "description": "Feedback problem chip for a harsh ride."
-  },
-  "feedbackAttributeComfortHint": "Hits come through to hands or feet",
-  "@feedbackAttributeComfortHint": {
-    "description": "Explanation of the harsh problem."
-  },
-  "feedbackAttributeSupportQuality": "Support",
-  "@feedbackAttributeSupportQuality": {
-    "description": "Feedback attribute support, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeSupportProblem": "Sinks / dives",
-  "@feedbackAttributeSupportProblem": {
-    "description": "Feedback problem chip for too little support."
-  },
-  "feedbackAttributeSupportHint": "Sits low, dives under braking, wallows in berms",
-  "@feedbackAttributeSupportHint": {
-    "description": "Explanation of the sinks / dives problem."
-  },
-  "feedbackAttributeCalmQuality": "Calm",
-  "@feedbackAttributeCalmQuality": {
-    "description": "Feedback attribute calm, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeCalmProblem": "Unsettled",
-  "@feedbackAttributeCalmProblem": {
-    "description": "Feedback problem chip for an unsettled ride."
-  },
-  "feedbackAttributeCalmHint": "Bouncy, kicks, doesn't settle after hits",
-  "@feedbackAttributeCalmHint": {
-    "description": "Explanation of the unsettled problem."
-  },
-  "feedbackAttributeBottomingQuality": "Bottoming",
-  "@feedbackAttributeBottomingQuality": {
-    "description": "Feedback attribute bottoming, as a quality for goals and comparisons."
-  },
-  "feedbackAttributeBottomingProblem": "Bottoms out",
-  "@feedbackAttributeBottomingProblem": {
-    "description": "Feedback problem chip for bottoming out."
-  },
-  "feedbackAttributeBottomingHint": "Hits the end of travel hard or often",
-  "@feedbackAttributeBottomingHint": {
-    "description": "Explanation of the bottoms out problem."
   },
   "feedbackOutcomeWorse": "Worse",
   "@feedbackOutcomeWorse": {
@@ -7659,13 +7705,13 @@
       }
     }
   },
-  "feedbackNoIssues": "No issues",
-  "@feedbackNoIssues": {
-    "description": "Chip and summary that say no problem was felt."
-  },
   "feedbackNotesHelper": "Not used for ranking or proposals.",
+  "feedbackNotesHint": "e.g. harsh up front in rock gardens, rear washes out in wet turns",
   "@feedbackNotesHelper": {
     "description": "Helper text of the feedback notes field."
+  },
+  "@feedbackNotesHint": {
+    "description": "Hint inside the feedback notes field: examples of what stood out on the ride."
   },
   "feedbackDeletedSetup": "a deleted setup",
   "@feedbackDeletedSetup": {
@@ -7674,18 +7720,6 @@
   "feedbackTapAFace": "Tap a face",
   "@feedbackTapAFace": {
     "description": "Prompt under the outcome faces while no answer is chosen."
-  },
-  "feedbackIssueOther": "Other",
-  "@feedbackIssueOther": {
-    "description": "Heading of the rider-defined problems in the feedback form."
-  },
-  "feedbackAddIssue": "Add issue",
-  "@feedbackAddIssue": {
-    "description": "Chip that adds a rider-defined problem."
-  },
-  "feedbackAllIssues": "All issues",
-  "@feedbackAllIssues": {
-    "description": "Chip that opens the list of all rider-defined problems."
   },
   "feedbackWhatChanged": "What changed",
   "@feedbackWhatChanged": {
@@ -7789,6 +7823,15 @@
       }
     }
   },
+  "feedbackFormKeepsRun": "This feedback rates '{name}', so pick a time while it was active.",
+  "@feedbackFormKeepsRun": {
+    "description": "Snackbar when the time of a test session run's feedback is moved outside the run: the feedback stays on the run, so the time doesn't change. {name} is the run.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "feedbackFormNoSetupActive": "No setup was active at this time.",
   "@feedbackFormNoSetupActive": {
     "description": "Snackbar when a changed date leaves the feedback without a setup."
@@ -7850,29 +7893,9 @@
   "@feedbackFormCompareAnother": {
     "description": "Button that adds another comparison card."
   },
-  "feedbackFormOpenIssuesChanged": "Did its open issues change?",
-  "@feedbackFormOpenIssuesChanged": {
-    "description": "Heading above the follow-up rows for the open issues of the reference."
-  },
-  "feedbackFormGoalImproved": "Did your goal improve?",
-  "@feedbackFormGoalImproved": {
-    "description": "Heading above the follow-up rows for the goal of a test session."
-  },
-  "feedbackFormSomethingElse": "Something else changed",
-  "@feedbackFormSomethingElse": {
-    "description": "Button that shows the follow-up rows of the other aspects."
-  },
   "feedbackFormAnythingTitle": "Anything stand out?",
   "@feedbackFormAnythingTitle": {
     "description": "Section title of the problem chips and title of the problems card."
-  },
-  "feedbackFormAnythingInfo": "Optional. Flagged problems show on the setup as open issues until a later ride says otherwise.",
-  "@feedbackFormAnythingInfo": {
-    "description": "Info text of the problems section."
-  },
-  "feedbackFormDetailsTitle": "Details",
-  "@feedbackFormDetailsTitle": {
-    "description": "Section title of the notes, place and weather of the feedback form."
   },
   "feedbackDetailsNotFoundTitle": "Feedback not found",
   "@feedbackDetailsNotFoundTitle": {
@@ -7894,10 +7917,6 @@
   "feedbackDetailsStravaNotSynced": "Strava ride not synced",
   "@feedbackDetailsStravaNotSynced": {
     "description": "Shown when the Strava ride of a feedback is not on this device."
-  },
-  "feedbackDetailsNotAnswered": "Not answered",
-  "@feedbackDetailsNotAnswered": {
-    "description": "Shown on the problems card when the question was skipped."
   },
   "feedbackDeletedSetupTitle": "A deleted setup",
   "@feedbackDeletedSetupTitle": {
@@ -7936,18 +7955,6 @@
   "@feedbackRestoredFromTrash": {
     "description": "Snackbar after restoring feedback."
   },
-  "customIssuesTitle": "Issues",
-  "@customIssuesTitle": {
-    "description": "Title of the sheet with the rider-defined problems."
-  },
-  "customIssuesInfo": "Your own problems, beside the built-in ones. An issue disappears once no feedback uses it.",
-  "@customIssuesInfo": {
-    "description": "Info line of the sheet with the rider-defined problems."
-  },
-  "customIssueEnterName": "Enter a name",
-  "@customIssueEnterName": {
-    "description": "Validation error when adding a problem without a name."
-  },
   "addTagTooltip": "Add tag",
   "@addTagTooltip": {
     "description": "Tooltip of the plus button that starts adding a tag."
@@ -7955,10 +7962,6 @@
   "addTagHint": "New tag",
   "@addTagHint": {
     "description": "Hint of the inline field that adds a tag."
-  },
-  "addIssueHint": "New issue",
-  "@addIssueHint": {
-    "description": "Hint of the inline field that adds a rider-defined problem."
   },
   "addTagConfirm": "Add",
   "@addTagConfirm": {
@@ -7985,18 +7988,6 @@
         "type": "String"
       },
       "date": {
-        "type": "String"
-      }
-    }
-  },
-  "testSessionGoalLabel": "{end} · {attribute}",
-  "@testSessionGoalLabel": {
-    "description": "Name of a session goal: the end of the bike and the quality, e.g. Front · Calm.",
-    "placeholders": {
-      "end": {
-        "type": "String"
-      },
-      "attribute": {
         "type": "String"
       }
     }
@@ -8076,6 +8067,23 @@
   "@testSessionErrRecordSetup": {
     "description": "Snackbar when starting a session on a bike without a setup."
   },
+  "testSessionBikeNoAdjustments": "No adjustments",
+  "@testSessionBikeNoAdjustments": {
+    "description": "Badge on a bike in the start form of a test session: none of its components has an adjustment the session could tune, so the bike can't be picked."
+  },
+  "testSessionBikeNoSetup": "No setup",
+  "@testSessionBikeNoSetup": {
+    "description": "Badge on a bike in the start form of a test session: it has no setup for the first run to copy, so it can't be picked."
+  },
+  "testSessionCompareNeedsSetups": "Compare needs {count} setups of this bike that differ.",
+  "@testSessionCompareNeedsSetups": {
+    "description": "Tooltip of the disabled Compare method in the start form of a test session, and snackbar when starting it anyway.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "testSessionPickAdjustmentsTitle": "Adjustments to test",
   "@testSessionPickAdjustmentsTitle": {
     "description": "Title of the sheet that picks the adjustments of a test session."
@@ -8083,6 +8091,15 @@
   "testSessionNoAdjustments": "This bike has no adjustments.",
   "@testSessionNoAdjustments": {
     "description": "Shown in the adjustment picker when the bike has none."
+  },
+  "testSessionNoSuggestedAdjustments": "None of this bike’s adjustments can be suggested. Pick “{free}” to set them by hand.",
+  "@testSessionNoSuggestedAdjustments": {
+    "description": "Shown in the adjustment picker of a Fine-tune or Explore session when the bike only has adjustments the method can't move, such as multi-select options. {free} is the name of the free method.",
+    "placeholders": {
+      "free": {
+        "type": "String"
+      }
+    }
   },
   "testSessionTooManyAdjustments": "More than {max} adjustments make it hard to tell which one helped. 1–3 work best.",
   "@testSessionTooManyAdjustments": {
@@ -8123,10 +8140,6 @@
   "testSessionAdjustmentNotFoundCaps": "ADJUSTMENT NOT FOUND",
   "@testSessionAdjustmentNotFoundCaps": {
     "description": "Shown in red for an adjustment of a session that no longer exists."
-  },
-  "testSessionNoGoal": "No goal",
-  "@testSessionNoGoal": {
-    "description": "Shown when a session has no goal."
   },
   "testSessionPickAtLeastOne": "Pick at least one adjustment to test.",
   "@testSessionPickAtLeastOne": {
@@ -8203,14 +8216,6 @@
   "@testSessionSectionAdjustmentsInfo": {
     "description": "Info text of the adjustments section of a session."
   },
-  "testSessionSectionGoal": "Goal (optional)",
-  "@testSessionSectionGoal": {
-    "description": "Section title of the goal of a test session."
-  },
-  "testSessionGoalPrompt": "What should get better? Each run asks if it did.",
-  "@testSessionGoalPrompt": {
-    "description": "Explanation under the goal section title."
-  },
   "testSessionNameLabel": "Name (optional)",
   "@testSessionNameLabel": {
     "description": "Label of the name field of a test session."
@@ -8223,9 +8228,18 @@
   "@testSessionEnded": {
     "description": "Meta line of a test session that has ended."
   },
-  "testSessionLockInfo": "Tap an adjustment to lock it at its value in the latest run, so the next runs keep it and you can tell what made the difference.",
+  "testSessionLockInfo": "Tap an adjustment to lock it at its value in {run}, the latest run. The next runs keep it, so you can tell what made the difference.",
   "@testSessionLockInfo": {
-    "description": "Hint below the adjustments title of a running session."
+    "description": "Hint below the adjustments title of a running session. {run} is the latest run, whose value a new lock holds.",
+    "placeholders": {
+      "run": {
+        "type": "String"
+      }
+    }
+  },
+  "testSessionLockAfterPattern": "Every adjustment moves during the pattern, so they can be locked once it is ridden.",
+  "@testSessionLockAfterPattern": {
+    "description": "Hint below the adjustments title of a running Explore session while its pattern is still being ridden: the lock chips are disabled."
   },
   "testSessionRunsTitle": "Runs",
   "@testSessionRunsTitle": {
@@ -8234,10 +8248,6 @@
   "testSessionRunTableTitle": "Run overview",
   "@testSessionRunTableTitle": {
     "description": "Section title of the table that shows the runs of a test session side by side."
-  },
-  "testSessionRunTableIssues": "Issues",
-  "@testSessionRunTableIssues": {
-    "description": "Column of the run table: the problems flagged in the feedbacks on a run."
   },
   "testSessionRunTableEvaluation": "Evaluation",
   "@testSessionRunTableEvaluation": {
@@ -8255,9 +8265,84 @@
   "@testSessionLockedTooltip": {
     "description": "Tooltip of a locked adjustment chip."
   },
-  "testSessionLockTooltip": "Tap to lock it at its value in the latest run.",
+  "testSessionLockTooltip": "Tap to lock it at its value in {run}.",
   "@testSessionLockTooltip": {
-    "description": "Tooltip of an unlocked adjustment chip."
+    "description": "Tooltip of an unlocked adjustment chip.",
+    "placeholders": {
+      "run": {
+        "type": "String"
+      }
+    }
+  },
+  "testSessionLockEventLocked": "{adjustment} locked at {value}",
+  "@testSessionLockEventLocked": {
+    "description": "Item between the runs of a test session: the rider locked an adjustment at a value.",
+    "placeholders": {
+      "adjustment": {
+        "type": "String",
+        "example": "Rebound"
+      },
+      "value": {
+        "type": "String",
+        "example": "8 clicks"
+      }
+    }
+  },
+  "testSessionLockEventReleased": "{adjustment} unlocked",
+  "@testSessionLockEventReleased": {
+    "description": "Item between the runs of a test session: the rider released the lock of an adjustment.",
+    "placeholders": {
+      "adjustment": {
+        "type": "String",
+        "example": "Rebound"
+      }
+    }
+  },
+  "testSessionRunLockedHint": "Locked while this run was ridden. A different value records that it was ridden differently.",
+  "@testSessionRunLockedHint": {
+    "description": "Below the locks listed at the top of the form of a run being edited: these adjustments were locked while the run was ridden."
+  },
+  "testSessionLockCorrectTitle": "Move the lock too?",
+  "@testSessionLockCorrectTitle": {
+    "description": "Title of the dialog after correcting a locked adjustment on the run the lock was taken from."
+  },
+  "testSessionLockCorrectBody": "{adjustment} was locked at {locked} after this run. Lock it at the corrected {corrected}?",
+  "@testSessionLockCorrectBody": {
+    "description": "Body of the dialog after correcting a locked adjustment on the run the lock was taken from.",
+    "placeholders": {
+      "adjustment": {
+        "type": "String",
+        "example": "Rebound"
+      },
+      "locked": {
+        "type": "String",
+        "example": "8 clicks"
+      },
+      "corrected": {
+        "type": "String",
+        "example": "9 clicks"
+      }
+    }
+  },
+  "testSessionLockCorrectKeep": "Keep {value}",
+  "@testSessionLockCorrectKeep": {
+    "description": "Button keeping the lock at its value.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "8 clicks"
+      }
+    }
+  },
+  "testSessionLockCorrectApply": "Lock at {value}",
+  "@testSessionLockCorrectApply": {
+    "description": "Button moving the lock to the corrected value.",
+    "placeholders": {
+      "value": {
+        "type": "String",
+        "example": "9 clicks"
+      }
+    }
   },
   "testSessionNoRuns": "No runs yet.",
   "@testSessionNoRuns": {
@@ -8293,6 +8378,24 @@
       }
     }
   },
+  "testSessionStepSettled": "{name} is rated. With every adjustment locked, this is your setup: end the session, or unlock an adjustment to keep testing.",
+  "@testSessionStepSettled": {
+    "description": "Next step text of a running test session whose adjustments are all locked, once its latest run has feedback.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "testSessionStepConverged": "{best} is the best.",
+  "@testSessionStepConverged": {
+    "description": "Next step text of a running test session whose method found its result. {best} is the best run, or for Compare the best setup.",
+    "placeholders": {
+      "best": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionStepRide": "Ride {name}, then tell how it went.",
   "@testSessionStepRide": {
     "description": "Next step text when the latest run waits for feedback.",
@@ -8302,13 +8405,80 @@
       }
     }
   },
+  "testSessionFeedbackPreviewTitle": "How did {name} ride?",
+  "@testSessionFeedbackPreviewTitle": {
+    "description": "Ghost feedback item below the latest run of a test session while it waits for feedback.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "testSessionFeedbackPreviewReference": "Better or worse than {reference}?",
+  "@testSessionFeedbackPreviewReference": {
+    "description": "Subtitle of the ghost feedback item: the run the feedback compares the latest run with.",
+    "placeholders": {
+      "reference": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionNextRun": "Next run",
   "@testSessionNextRun": {
     "description": "Button that records the next run of a session."
   },
+  "testSessionContinue": "Continue session",
+  "@testSessionContinue": {
+    "description": "Home button while test sessions run on several bikes in view: picks one, then takes its next step."
+  },
+  "testSessionPickSession": "Which session?",
+  "@testSessionPickSession": {
+    "description": "Title of the sheet that picks one of the test sessions running on the bikes in view."
+  },
+  "testSessionStepOnBike": "{step} · {bike}",
+  "@testSessionStepOnBike": {
+    "description": "Tooltip of the home button that takes a test session's next step while several bikes are in view. {step} is the step, such as Next run; {bike} the bike the session runs on.",
+    "placeholders": {
+      "step": {
+        "type": "String"
+      },
+      "bike": {
+        "type": "String"
+      }
+    }
+  },
   "testSessionEndSession": "End session",
   "@testSessionEndSession": {
     "description": "Button that ends a test session."
+  },
+  "testSessionTryAnotherValue": "Try another value",
+  "@testSessionTryAnotherValue": {
+    "description": "Button of a test session whose method found its best run, with the bike on it: records one more run, starting from the best run, with a value the rider picks by hand."
+  },
+  "testSessionRideAnotherSetup": "Ride another setup",
+  "@testSessionRideAnotherSetup": {
+    "description": "Button of a Compare test session that found its best setup, with the bike on it: records one more run on a setup the rider picks."
+  },
+  "testSessionSameValuesTitle": "Same values again?",
+  "@testSessionSameValuesTitle": {
+    "description": "Title of the dialog after saving a run (tried by hand after the test session found its result) whose values equal the bike's current setup."
+  },
+  "testSessionSameValuesBody": "This run has the same values as {name}, the setup on your bike now. A run only tells something new when a value changes.",
+  "@testSessionSameValuesBody": {
+    "description": "Body of the dialog after saving a run whose values equal the bike's current setup. {name} is that setup, usually the latest run.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "testSessionChangeValues": "Change values",
+  "@testSessionChangeValues": {
+    "description": "Dialog button: reopens the run form to change its values instead of recording the same setup again."
+  },
+  "testSessionRecordAnyway": "Record anyway",
+  "@testSessionRecordAnyway": {
+    "description": "Dialog button: records the run although its values equal the bike's current setup."
   },
   "testSessionProgressLeft": "{count, plural, =1{1 more run} other{{count} more runs}}",
   "@testSessionProgressLeft": {
@@ -8361,6 +8531,10 @@
   "@testSessionProgressDone": {
     "description": "Label under the full progress bar of a running test session whose method has its result."
   },
+  "testSessionProgressSettled": "Nothing left to tune — end the session",
+  "@testSessionProgressSettled": {
+    "description": "Label under the full progress bar of a running test session whose adjustments are all locked: the rider settled on the setup, the method found no best run."
+  },
   "testSessionActionsTooltip": "Test session actions",
   "@testSessionActionsTooltip": {
     "description": "Tooltip of the menu button of a test session."
@@ -8377,9 +8551,14 @@
   "@testSessionPickNextSetup": {
     "description": "Title of the sheet that picks the setup of the next run of a compare session."
   },
-  "testSessionNoValueToLock": "The latest run has no value to lock for this adjustment.",
+  "testSessionNoValueToLock": "{run} has no value to lock for this adjustment.",
   "@testSessionNoValueToLock": {
-    "description": "Snackbar when locking an adjustment that has no value."
+    "description": "Snackbar when locking an adjustment that has no value.",
+    "placeholders": {
+      "run": {
+        "type": "String"
+      }
+    }
   },
   "testSessionEndedSnack": "Test session '{name}' ended.",
   "@testSessionEndedSnack": {
@@ -8389,6 +8568,10 @@
         "type": "String"
       }
     }
+  },
+  "testSessionApplyBest": "Apply best setup",
+  "@testSessionApplyBest": {
+    "description": "Button on the result of a test session and in the snackbar after ending it: records a copy of the best run (or Compare candidate) as a normal setup, dated now. Shown only when the bike's current setup differs from it."
   },
   "testSessionResume": "Resume",
   "@testSessionResume": {
@@ -8419,6 +8602,18 @@
   "testSessionEndFirstTitle": "End the session first?",
   "@testSessionEndFirstTitle": {
     "description": "Title of the dialog shown when recording a setup during a running session."
+  },
+  "testSessionDiscardTitle": "Discard this test session?",
+  "@testSessionDiscardTitle": {
+    "description": "Title of the dialog when leaving the form of a test session's first run: the session is only stored once that run is saved."
+  },
+  "testSessionDiscardBody": "The session starts once its first run is saved. Leaving now discards its method, adjustments and goal.",
+  "@testSessionDiscardBody": {
+    "description": "Body of the dialog when leaving the form of a test session's first run."
+  },
+  "testSessionDiscardConfirm": "Discard session",
+  "@testSessionDiscardConfirm": {
+    "description": "Button of the dialog that discards a test session whose first run isn't saved."
   },
   "testSessionEndFirstBody": "'{name}' is running on this bike. A setup recorded now would confuse its runs. Use Next run to continue the session.",
   "@testSessionEndFirstBody": {
@@ -10046,6 +10241,290 @@
       }
     }
   },
+  "dataSelectEmptyHint": "Select at least one item",
+  "@dataSelectEmptyHint": {
+    "description": "Hint above the disabled confirm button while no item is selected."
+  },
+  "dataSelectIssueBanner": "{count, plural, =1{1 selected item needs items that aren't selected} other{{count} selected items need items that aren't selected}}",
+  "@dataSelectIssueBanner": {
+    "description": "Warning above the item list: how many selected items reference an item that isn't selected (and, on import, isn't on this device).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dataSelectSelectMissing": "Select missing",
+  "@dataSelectSelectMissing": {
+    "description": "Banner action that selects every referenced item that isn't selected."
+  },
+  "dataSelectShowIssues": "Show",
+  "@dataSelectShowIssues": {
+    "description": "Banner action that expands the groups with the affected items."
+  },
+  "dataSelectMissingPerson": "Rider '{name}' not selected",
+  "@dataSelectMissingPerson": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSelectMissingBike": "Bike '{name}' not selected",
+  "@dataSelectMissingBike": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSelectMissingComponent": "Component '{name}' not selected",
+  "@dataSelectMissingComponent": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSelectMissingSetup": "Setup '{name}' not selected",
+  "@dataSelectMissingSetup": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSelectMissingTaskRule": "Task '{name}' not selected",
+  "@dataSelectMissingTaskRule": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSelectMissingTaskEntry": "Task entry '{name}' not selected",
+  "@dataSelectMissingTaskEntry": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSelectMissingFeedback": "Feedback '{name}' not selected",
+  "@dataSelectMissingFeedback": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dataSelectMissingTestSession": "Test session '{name}' not selected",
+  "@dataSelectMissingTestSession": {
+    "description": "Error line on an item row: a referenced item that isn't selected, with its name (a feedback's name is its date and time).",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummaryLoading": "Comparing with the data on this device…",
+  "@importSummaryLoading": {
+    "description": "Import summary step: shown while the data on this device is read for the comparison."
+  },
+  "importSummaryLoadError": "Couldn't read the data on this device: {error}",
+  "@importSummaryLoadError": {
+    "description": "Import summary step: the data on this device could not be read.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummarySource": "{source, select, backup{Backup} other{File}}",
+  "@importSummarySource": {
+    "description": "Import summary step: column header for the item in the imported file or backup.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummaryDevice": "This device",
+  "@importSummaryDevice": {
+    "description": "Import summary step: column header for the item on this device before the import."
+  },
+  "importSummaryAdded": "{count, plural, =1{1 new} other{{count} new}}",
+  "@importSummaryAdded": {
+    "description": "Import summary step, group subtitle: items the import adds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSummaryUpdated": "{count, plural, =1{1 to overwrite} other{{count} to overwrite}}",
+  "@importSummaryUpdated": {
+    "description": "Import summary step, group subtitle: device items the import will overwrite with the file version.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSummaryUnchanged": "{count, plural, =1{1 unchanged} other{{count} unchanged}}",
+  "@importSummaryUnchanged": {
+    "description": "Import summary step, group subtitle: items the import leaves as they are.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSummaryTrashed": "{count, plural, =1{1 to trash} other{{count} to trash}}",
+  "@importSummaryTrashed": {
+    "description": "Import summary step, group subtitle: device items the import will move to the trash.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "importSummaryEmpty": "Nothing on this device changes",
+  "@importSummaryEmpty": {
+    "description": "Import summary step: the import changes nothing on this device."
+  },
+  "importSummaryConfirm": "Import",
+  "@importSummaryConfirm": {
+    "description": "Import summary step: button that runs the import."
+  },
+  "importSummaryRiders": "Riders",
+  "@importSummaryRiders": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importSummaryBikes": "Bikes",
+  "@importSummaryBikes": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importSummaryComponents": "Components",
+  "@importSummaryComponents": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importSummarySetups": "Setups",
+  "@importSummarySetups": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importSummaryTasks": "Tasks",
+  "@importSummaryTasks": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importSummaryTaskEntries": "Task Entries",
+  "@importSummaryTaskEntries": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importSummaryFeedback": "Feedback",
+  "@importSummaryFeedback": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importSummaryTestSessions": "Test Sessions",
+  "@importSummaryTestSessions": {
+    "description": "Import summary step: title of one item type group."
+  },
+  "importMethodTitle": "Select Import Method",
+  "@importMethodTitle": {
+    "description": "Title of the import step that picks overwrite, merge or replace."
+  },
+  "importSummaryTitle": "Import Summary",
+  "@importSummaryTitle": {
+    "description": "Title of the import step that shows what the import changes before it runs."
+  },
+  "importSummaryIntro": "Check what changes on this device before you import.",
+  "@importSummaryIntro": {
+    "description": "Import summary step: one line under the chosen method."
+  },
+  "importSummaryBadgeNew": "New",
+  "@importSummaryBadgeNew": {
+    "description": "Import summary badge on the file card: the import adds this item."
+  },
+  "importSummaryBadgeRestored": "Will be restored",
+  "@importSummaryBadgeRestored": {
+    "description": "Import summary badge on the file card: the import brings back an item that is in the trash on this device."
+  },
+  "importSummaryBadgeOverwritten": "Will be overwritten",
+  "@importSummaryBadgeOverwritten": {
+    "description": "Import summary badge on the device card: the file version replaces it."
+  },
+  "importSummaryBadgeIdentical": "Identical",
+  "@importSummaryBadgeIdentical": {
+    "description": "Import summary badge on the file card: the item is the same on this device, nothing changes."
+  },
+  "importSummaryBadgeOlder": "Older, will be skipped",
+  "@importSummaryBadgeOlder": {
+    "description": "Import summary badge on the file card: Merge keeps the newer version on this device and skips the file version."
+  },
+  "importSummaryBadgeTrashed": "Will be moved to trash",
+  "@importSummaryBadgeTrashed": {
+    "description": "Import summary badge on the device card: the import moves this item to the trash."
+  },
+  "importSummaryNotOnDevice": "Not on this device",
+  "@importSummaryNotOnDevice": {
+    "description": "Import summary placeholder in the device column: the item does not exist on this device."
+  },
+  "importSummaryNotInSource": "{source, select, backup{Not in the backup} other{Not in the file}}",
+  "@importSummaryNotInSource": {
+    "description": "Import summary placeholder in the file or backup column: the file or backup does not contain the item.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummaryDeletedInSource": "{source, select, backup{Deleted in the backup} other{Deleted in the file}}",
+  "@importSummaryDeletedInSource": {
+    "description": "Import summary placeholder in the file or backup column: the file or backup marks the item as deleted.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummaryInTrash": "In the trash",
+  "@importSummaryInTrash": {
+    "description": "Import summary badge on the device card: the item is in the trash on this device (the import will restore it)."
+  },
+  "importSummaryExplainMerge": "{source, select, backup{For each item, the version edited last wins, whether it's in the backup or on this device.} other{For each item, the version edited last wins, whether it's in the file or on this device.}}",
+  "@importSummaryExplainMerge": {
+    "description": "Import summary step: what Merge does, under the method name.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummaryExplainOverwrite": "{source, select, backup{Items from the backup replace the same items on this device. Everything else on this device stays.} other{Items from the file replace the same items on this device. Everything else on this device stays.}}",
+  "@importSummaryExplainOverwrite": {
+    "description": "Import summary step: what Overwrite does, under the method name.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "importSummaryExplainReplace": "{source, select, backup{Items from the backup replace the same items on this device. Everything else on this device moves to the trash.} other{Items from the file replace the same items on this device. Everything else on this device moves to the trash.}}",
+  "@importSummaryExplainReplace": {
+    "description": "Import summary step: what Replace does, under the method name.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
   "stravaGearLinkedCount": "{linked} of {total} linked",
   "@stravaGearLinkedCount": {
     "description": "Note next to the Strava gear title with how many gear items are linked to a bike.",
@@ -10198,10 +10677,6 @@
   "exportColOutcome": "Outcome",
   "@exportColOutcome": {
     "description": "Spreadsheet export: column header for the overall outcome of a feedback."
-  },
-  "exportColIssues": "Issues",
-  "@exportColIssues": {
-    "description": "Spreadsheet export: column header for the flagged problems of a feedback."
   },
   "exportLinkComponent": "Component: {name}",
   "@exportLinkComponent": {
@@ -10501,7 +10976,7 @@
   "@chartNoSetupsSelectedTitle": {
     "description": "Empty state title of a chart when no setup row is selected."
   },
-  "chartNoSetupsSelectedSubtitle": "Select setups in the table above to visualize the chart",
+  "chartNoSetupsSelectedSubtitle": "Select setups in the table below to visualize the chart",
   "@chartNoSetupsSelectedSubtitle": {
     "description": "Empty state subtitle of a chart when no setup row is selected."
   },
@@ -12111,6 +12586,10 @@
   "@suggestionAllLocked": {
     "description": "Why a test session strategy has nothing to propose."
   },
+  "suggestionNoneMovable": "The method can't suggest values for the adjustments that aren't locked. Set them by hand.",
+  "@suggestionNoneMovable": {
+    "description": "Why a test session strategy has nothing to propose: the unlocked adjustments are of a kind it can't move, such as multi-select options."
+  },
   "suggestionNotCompare": "This session does not compare setups.",
   "@suggestionNotCompare": {
     "description": "Problem with the data of a test session."
@@ -13361,5 +13840,195 @@
   "accountSyncStorageFull": "Your 500 MB of cloud storage is full. New files stay on this device only.",
   "@accountSyncStorageFull": {
     "description": "Shown when attachments can't be uploaded because the 500 MB cloud storage is full."
+  },
+  "driveMoveOfferTitle": "Move to cloud sync",
+  "@driveMoveOfferTitle": {
+    "description": "Title of the one-time offer to move the Google Drive data into cloud sync."
+  },
+  "driveMoveOfferBody": "Cloud sync now keeps your data on all your devices. Bring in the latest copy from Google Drive once, then Google Drive sync turns off. Nothing is deleted from Google Drive.",
+  "@driveMoveOfferBody": {
+    "description": "Text of the offer to move the Google Drive data into cloud sync."
+  },
+  "driveMoveStart": "Move now",
+  "@driveMoveStart": {
+    "description": "Button that starts the move from Google Drive into cloud sync."
+  },
+  "driveNotNow": "Not now",
+  "@driveNotNow": {
+    "description": "Button that closes a Google Drive notice without doing anything."
+  },
+  "driveMoveRunning": "Moving your Google Drive data…",
+  "@driveMoveRunning": {
+    "description": "Shown while the Google Drive data is read and merged into this device."
+  },
+  "driveMoveDoneTitle": "Moved to cloud sync",
+  "@driveMoveDoneTitle": {
+    "description": "Title shown when the Google Drive data was moved into cloud sync."
+  },
+  "driveMoveDoneBody": "Your Google Drive data is on this device and syncs with your account. Google Drive sync is off.",
+  "@driveMoveDoneBody": {
+    "description": "Text shown when the Google Drive data was moved into cloud sync."
+  },
+  "driveMoveNothingTitle": "Nothing to move",
+  "@driveMoveNothingTitle": {
+    "description": "Title shown when Google Drive had no data to move."
+  },
+  "driveMoveNothingBody": "Google Drive has no data from this app. Google Drive sync is off, and cloud sync keeps your data from now on.",
+  "@driveMoveNothingBody": {
+    "description": "Text shown when Google Drive had no data to move. Google Drive sync was turned off."
+  },
+  "driveMoveSignInFailedTitle": "Couldn't sign in to Google",
+  "@driveMoveSignInFailedTitle": {
+    "description": "Title shown when the Google sign-in for the move failed or was canceled."
+  },
+  "driveMoveSignInFailedBody": "Sign in to Google to bring in your Drive data. Nothing has changed yet.",
+  "@driveMoveSignInFailedBody": {
+    "description": "Text shown when the Google sign-in for the move failed or was canceled."
+  },
+  "driveMoveOfflineTitle": "You're offline",
+  "@driveMoveOfflineTitle": {
+    "description": "Title shown when Google Drive could not be reached for the move."
+  },
+  "driveMoveOfflineBody": "Connect to the internet and try again. Nothing has changed yet.",
+  "@driveMoveOfflineBody": {
+    "description": "Text shown when Google Drive could not be reached for the move."
+  },
+  "driveMoveFailedTitle": "Moving didn't work",
+  "@driveMoveFailedTitle": {
+    "description": "Title shown when the move from Google Drive failed for another reason."
+  },
+  "driveMoveFailedBody": "Google Drive sync stays on. Try again later.",
+  "@driveMoveFailedBody": {
+    "description": "Text shown when the move from Google Drive failed for another reason."
+  },
+  "driveMoveRetry": "Try again",
+  "@driveMoveRetry": {
+    "description": "Button that tries the move from Google Drive again."
+  },
+  "driveMoveTileSubtitle": "Bring your Google Drive data into cloud sync once",
+  "@driveMoveTileSubtitle": {
+    "description": "Subtitle of the Google Drive sheet entry that opens the move into cloud sync."
+  },
+  "driveEndingTitle": "Google Drive sync is ending",
+  "@driveEndingTitle": {
+    "description": "Title of the notice for Google Drive users without a subscription: a later update removes Google Drive sync."
+  },
+  "driveEndingBody": "A coming update removes Google Drive sync. Your data stays on this device. To keep a copy elsewhere, save a backup file, or subscribe to get cloud sync across your devices.",
+  "@driveEndingBody": {
+    "description": "Text of the notice for Google Drive users without a subscription."
+  },
+  "driveEndingSaveFile": "Save backup file",
+  "@driveEndingSaveFile": {
+    "description": "Button that saves all data as a backup file the user picks a place for."
+  },
+  "driveEndingGetCloudSync": "Get cloud sync",
+  "@driveEndingGetCloudSync": {
+    "description": "Button that opens the subscription offer, which includes cloud sync."
+  },
+  "driveEndingTileSubtitle": "Save a backup file or switch to cloud sync",
+  "@driveEndingTileSubtitle": {
+    "description": "Subtitle of the Google Drive sheet entry that opens the notice that Google Drive sync is ending."
+  },
+  "driveEndingBodySync": "A coming update removes Google Drive sync. Your data stays on this device. To keep a copy elsewhere, save a backup file, or turn on cloud sync, which your subscription includes.",
+  "@driveEndingBodySync": {
+    "description": "Text of the notice that Google Drive sync is ending, for subscribers who haven't turned on cloud sync."
+  },
+  "driveEndingTurnOnSync": "Turn on cloud sync",
+  "@driveEndingTurnOnSync": {
+    "description": "Button in the notice that Google Drive sync is ending: turns on cloud sync for a subscriber."
+  },
+  "driveEndingSyncTurnedOn": "Cloud sync is on.",
+  "@driveEndingSyncTurnedOn": {
+    "description": "Shown after cloud sync was turned on from the notice that Google Drive sync is ending."
+  },
+  "driveEndingBodyConnect": "A coming update removes Google Drive sync. Your data stays on this device. To keep a copy elsewhere, save a backup file, or connect Strava to start cloud sync, which your subscription includes.",
+  "@driveEndingBodyConnect": {
+    "description": "Text of the notice that Google Drive sync is ending, for subscribers with cloud sync on but no account on this device yet (it comes with the Strava connection)."
+  },
+  "driveEndingConnectStrava": "Connect Strava",
+  "@driveEndingConnectStrava": {
+    "description": "Button in the notice that Google Drive sync is ending: opens the Strava sheet to connect Strava, which starts cloud sync."
+  },
+  "accountStorageTitle": "Cloud storage",
+  "@accountStorageTitle": {
+    "description": "Title of the account page row showing how much of the cloud storage quota is used."
+  },
+  "accountStorageUsed": "{used} MB of {total} MB used",
+  "@accountStorageUsed": {
+    "description": "Cloud storage in use and the quota, both in megabytes, already formatted (e.g. 123, 0.4, 500).",
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "accountStorageLoadFailed": "Couldn't load your storage use. Tap to try again.",
+  "@accountStorageLoadFailed": {
+    "description": "Shown when the cloud storage use could not be read. Tapping the row reads it again."
+  },
+  "analysisTitle": "Analysis",
+  "@analysisTitle": {
+    "description": "Title of the analysis page (setup table and charts) of a bike or component, and of the tile on its details page that opens it."
+  },
+  "analysisInfoTitle": "How to read the analysis",
+  "@analysisInfoTitle": {
+    "description": "Title of the info sheet on the analysis page that explains its charts and setup table."
+  },
+  "analysisInfoSetupTableTitle": "Setup History Table",
+  "@analysisInfoSetupTableTitle": {
+    "description": "Heading of the setup table part of the analysis info sheet on the bike analysis page."
+  },
+  "analysisInfoAdjustmentTableTitle": "Adjustment History Table",
+  "@analysisInfoAdjustmentTableTitle": {
+    "description": "Heading of the setup table part of the analysis info sheet on the component analysis page."
+  },
+  "analysisSetupsCount": "{count, plural, =1{1 setup} other{{count} setups}}",
+  "@analysisSetupsCount": {
+    "description": "Subtitle of the Analysis tile on the bike and component details pages. {count} is the number of setups.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chartSegmentLine": "Line",
+  "@chartSegmentLine": {
+    "description": "Short segment label on the analysis page that shows the line chart."
+  },
+  "chartSegmentRadial": "Radial",
+  "@chartSegmentRadial": {
+    "description": "Short segment label on the analysis page that shows the radial chart."
+  },
+  "chartSegmentHistogram": "Histogram",
+  "@chartSegmentHistogram": {
+    "description": "Short segment label on the analysis page that shows the activity histogram."
+  },
+  "setupQuickPickLast": "Last {count}",
+  "@setupQuickPickLast": {
+    "description": "Chip on the analysis page that selects the newest {count} setups (by date) for the chart.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setupQuickPickAll": "All",
+  "@setupQuickPickAll": {
+    "description": "Chip on the analysis page that selects every setup in the filter for the chart."
+  },
+  "setupQuickPickBookmarked": "Bookmarked",
+  "@setupQuickPickBookmarked": {
+    "description": "Chip on the analysis page that selects the bookmarked setups for the chart."
+  },
+  "setupQuickPickCustom": "Custom",
+  "@setupQuickPickCustom": {
+    "description": "Chip on the analysis page shown while the chart setups were ticked by hand in the table."
+  },
+  "setupQuickPickNone": "None selected",
+  "@setupQuickPickNone": {
+    "description": "Quick-pick chip on the analysis page while no setup is selected for the chart; a tap selects the last 3 again."
   }
 }

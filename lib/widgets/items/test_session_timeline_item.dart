@@ -97,12 +97,6 @@ class TestSessionTimelineItem extends StatelessWidget {
         text: context.l10n.testSessionRunsCount(entry.runs.length),
         muted: true,
       ),
-      for (final aspect in session.goal)
-        TileMetaRow(
-          icon: Icons.track_changes,
-          text: testSessionGoalLabel(aspect, appRepository.customIssues.labelOf, context.l10n),
-          muted: true,
-        ),
     ];
 
     Widget itemWidget(TimelineEntry item) => switch (item) {

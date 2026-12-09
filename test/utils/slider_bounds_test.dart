@@ -30,4 +30,50 @@ void main() {
       }
     });
   });
+
+  group('sliderRangeBounds', () {
+    test('rounds both ends outwards to the step, below 0 too', () {
+      expect(
+        sliderRangeBounds(-7.3, 9.2, fallbackMin: -10, fallbackMax: 40, minStep: 1),
+        (min: -8.0, max: 10.0, step: 2.0),
+      );
+      expect(
+        sliderRangeBounds(-23, 41, fallbackMin: -10, fallbackMax: 40, minStep: 1),
+        (min: -24.0, max: 42.0, step: 2.0),
+      );
+    });
+
+    test('uses the fallback without data', () {
+      expect(
+        sliderRangeBounds(null, null, fallbackMin: -10, fallbackMax: 40, minStep: 1),
+        (min: -10.0, max: 40.0, step: 2.0),
+      );
+      expect(
+        sliderRangeBounds(0, null, fallbackMin: 0, fallbackMax: 50, minStep: 0.1),
+        (min: 0.0, max: 50.0, step: 2.0),
+      );
+    });
+
+    test('spans at least ten of the minimum step and never goes finer', () {
+      expect(sliderRangeBounds(12.5, 12.5, fallbackMin: -10, fallbackMax: 40, minStep: 1), (
+        min: 12.0,
+        max: 23.0,
+        step: 1.0,
+      ));
+      final precipitation = sliderRangeBounds(0, 0.3, fallbackMin: 0, fallbackMax: 50, minStep: 0.1);
+      expect(precipitation.min, 0);
+      expect(precipitation.max, closeTo(1, 1e-9));
+      expect(precipitation.step, closeTo(0.1, 1e-9));
+    });
+
+    test('never exceeds the division budget by more than the rounded ends and always covers the data', () {
+      for (final (low, high) in [(-40.0, 45.0), (-3.3, 2.1), (0.0, 0.7), (263.15, 313.15), (14.0, 104.0)]) {
+        final bounds = sliderRangeBounds(low, high, fallbackMin: -10, fallbackMax: 40, minStep: 0.1);
+        final divisions = ((bounds.max - bounds.min) / bounds.step).round();
+        expect(divisions, inInclusiveRange(10, 42), reason: '$low..$high');
+        expect(bounds.min, lessThanOrEqualTo(low), reason: '$low..$high');
+        expect(bounds.max, greaterThanOrEqualTo(high), reason: '$low..$high');
+      }
+    });
+  });
 }

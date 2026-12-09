@@ -80,8 +80,13 @@ void main() {
     personAdjustmentValues: const {},
   );
 
+  // The repository listens from setUp, outside the test's fake async, and its
+  // components and setups re-read after the write: real and fake time in turn.
   Future<void> settle(WidgetTester tester) async {
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    for (var i = 0; i < 2; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 150)));
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
   }
 

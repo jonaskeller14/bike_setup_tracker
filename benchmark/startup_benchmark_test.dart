@@ -7,14 +7,15 @@ import 'dart:io';
 import 'package:bike_setup_tracker/database/app_database.dart';
 import 'package:bike_setup_tracker/models/strava/strava_activity.dart';
 import 'package:bike_setup_tracker/repositories/app_repository.dart';
+import 'package:bike_setup_tracker/services/setup_resolution_service.dart';
 import 'package:bike_setup_tracker/services/task_forecast_service.dart';
 import 'package:bike_setup_tracker/services/trash_cleanup_service.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
-import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'startup_dataset.dart';
 
@@ -38,7 +39,7 @@ void main() {
   late File dbFile;
   late StartupDataset dataset;
 
-  AppDatabase open() => AppDatabase.forTesting(NativeDatabase.createInBackground(dbFile));
+  AppDatabase open() => AppDatabase.forTesting(AppDatabase.openFile(dbFile));
 
   setUpAll(() async {
     tempDir = await Directory.systemTemp.createTemp('startup_benchmark');
@@ -77,15 +78,18 @@ void main() {
 
   test('app start', () async {
     final samples = [for (var i = 0; i < _runs; i++) await _measureStart(open())];
+    _printMedians('App start, median of $_runs (min-max), ms since the repository is created:', samples);
 
-    debugPrint('\nApp start, median of $_runs (min-max), ms since the repository is created:');
-    for (final phase in samples.first.keys) {
-      final values = samples.map((s) => s[phase]!).toList()..sort();
-      debugPrint(
-        '  ${phase.padRight(28)} ${_fmt(values[values.length ~/ 2]).padLeft(7)}'
-        '  (${_fmt(values.first)}-${_fmt(values.last)})',
-      );
-    }
+    // Separate runs: the probe's timer slows the start down, so the timings
+    // above stay comparable with rows from before it existed.
+    final stallSamples = [for (var i = 0; i < _runs; i++) await _measureStart(open(), probeStalls: true)];
+    _printMedians(
+      'UI isolate during start, median of $_runs (min-max), ms (gaps of a ${_probeTick.inMilliseconds} ms timer):',
+      [
+        for (final sample in stallSamples)
+          {for (final key in const ['UI blocked (stalls > 16 ms)', 'longest stall']) key: sample[key]!},
+      ],
+    );
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('startup queries', () async {
@@ -102,6 +106,7 @@ void main() {
       'taskEntries': (db) => db.taskDao.watchAllEntries().first,
       'setups': (db) => db.setupsDao.watchAllSetupsWithValues().first,
       'feedbacks': (db) => db.feedbackDao.watchAllFeedbacksWithChildren().first,
+      'testSessions': (db) => db.feedbackDao.watchAllTestSessions().first,
       'componentStats': (db) => db.stravaDao.watchComponentStats().first,
       'bikeStats': (db) => db.stravaDao.watchBikeStats().first,
       'activityBounds': (db) => db.stravaDao.watchActivityBounds().first,
@@ -111,7 +116,11 @@ void main() {
             maxLookback: TaskForecastService.maxLookback,
           )
           .first,
-      'trash cleanup': TrashCleanupService.run,
+      'trash cleanup': (db) {
+        // It runs at most once a day; a fresh store lets every run purge.
+        SharedPreferences.setMockInitialValues({});
+        return TrashCleanupService.run(db);
+      },
       // What forms use for a single snapshot.
       'one task snapshot': (db) =>
           db.stravaDao.getComponentStatsAt(snapshotEntry.componentId!, snapshotEntry.dateTimeUTC),
@@ -139,6 +148,54 @@ void main() {
       debugPrint('  ${name.padRight(28)} ${_fmt(durations[durations.length ~/ 2]).padLeft(7)}');
     }
     debugPrint('  (a full snapshot refresh covers ${entries.length} task entries)');
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('setup resolution and save', () async {
+    final editFile = File(p.join(tempDir.path, 'edit.sqlite'));
+    final samples = <Map<String, double>>[];
+    for (var i = 0; i < _runs; i++) {
+      // A copy, so the edit doesn't reach the other tests' data.
+      dbFile.copySync(editFile.path);
+      final database = AppDatabase.forTesting(AppDatabase.openFile(editFile));
+      final repository = AppRepository(database);
+      await repository.initialize();
+      await repository.initialDataLoaded;
+      await _settled(repository);
+      final sample = <String, double>{};
+
+      final resolve = Stopwatch()..start();
+      SetupResolutionService.resolveSetups(
+        setups: repository.setups,
+        bikes: repository.bikes,
+        persons: repository.persons,
+        components: repository.components,
+      );
+      sample['resolveSetups (loaded data)'] = resolve.elapsedMicroseconds / 1000;
+
+      final history = repository.setupHistory;
+      final resolved = Completer<double>();
+      final save = Stopwatch()..start();
+      void onNotify() {
+        if (!resolved.isCompleted && !identical(repository.setupHistory, history)) {
+          resolved.complete(save.elapsedMicroseconds / 1000);
+        }
+      }
+
+      repository.addListener(onNotify);
+      final probe = _StallProbe();
+      await repository.editSetups([repository.setups.values.last.copyWith(name: 'Edited $i')]);
+      sample['save one setup (resolved)'] = await resolved.future;
+      await _settled(repository);
+      probe.stop();
+      sample['save: UI blocked'] = probe.blocked;
+      sample['save: longest stall'] = probe.longest;
+      samples.add(sample);
+
+      repository.removeListener(onNotify);
+      await repository.disposeAndAwaitCancellation();
+      await database.close();
+    }
+    _printMedians('Setup resolution and saving one setup on a settled app, median of $_runs (min-max), ms:', samples);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('strava sync', () async {
@@ -175,7 +232,7 @@ void main() {
       for (var i = 0; i < _runs; i++) {
         // A copy, so every run starts from the seeded data.
         dbFile.copySync(syncFile.path);
-        final database = AppDatabase.forTesting(NativeDatabase.createInBackground(syncFile));
+        final database = AppDatabase.forTesting(AppDatabase.openFile(syncFile));
         final repository = AppRepository(database);
         await repository.initialize();
         await repository.initialDataLoaded;
@@ -194,17 +251,29 @@ void main() {
 
 /// Mirrors `main()` and `LoadingGate`: the repository subscribes on
 /// construction, then the gate awaits `initialize()` and the initial data.
-Future<Map<String, double>> _measureStart(AppDatabase database) async {
+/// With [probeStalls], also records how long the UI isolate was blocked.
+Future<Map<String, double>> _measureStart(AppDatabase database, {bool probeStalls = false}) async {
+  // Trash cleanup runs at most once a day: time the launch that runs it.
+  SharedPreferences.setMockInitialValues({});
   final stopwatch = Stopwatch()..start();
   double now() => stopwatch.elapsedMicroseconds / 1000;
+  final probe = probeStalls ? _StallProbe() : null;
 
   final repository = AppRepository(database);
   var notifications = 0;
   var lastNotification = 0.0;
+  // Every resolve builds a new history, so a changed one means setups were
+  // resolved again. Resolves before the setups have loaded cost nothing.
+  var setupResolves = 0;
+  var lastHistory = repository.setupHistory;
   final statsLoaded = Completer<double>();
   void onNotify() {
     notifications++;
     lastNotification = now();
+    if (!identical(repository.setupHistory, lastHistory)) {
+      lastHistory = repository.setupHistory;
+      if (repository.setups.isNotEmpty) setupResolves++;
+    }
     if (!statsLoaded.isCompleted &&
         repository.componentStats.isNotEmpty &&
         repository.bikeStats.isNotEmpty &&
@@ -217,7 +286,7 @@ Future<Map<String, double>> _measureStart(AppDatabase database) async {
 
   final sample = <String, double>{};
   await repository.initialize();
-  sample['initialize (trash cleanup)'] = now();
+  sample['initialize'] = now();
   await repository.initialDataLoaded;
   sample['gate opens (UI mounts)'] = now();
   sample['stats loaded'] = await statsLoaded.future;
@@ -232,6 +301,12 @@ Future<Map<String, double>> _measureStart(AppDatabase database) async {
   }
   sample['settled (last notification)'] = lastNotification;
   sample['notifications'] = notifications.toDouble();
+  sample['setup resolves (with setups)'] = setupResolves.toDouble();
+  if (probe != null) {
+    probe.stop();
+    sample['UI blocked (stalls > 16 ms)'] = probe.blocked;
+    sample['longest stall'] = probe.longest;
+  }
 
   repository.removeListener(onNotify);
   await repository.disposeAndAwaitCancellation();
@@ -239,8 +314,53 @@ Future<Map<String, double>> _measureStart(AppDatabase database) async {
   return sample;
 }
 
-/// Completes once [repository] has gone [_quietPeriod] without a notification.
+const _probeTick = Duration(milliseconds: 1);
+
+/// A periodic timer that records the gaps between its ticks: a gap is time
+/// the UI isolate spent on other work and could not have produced a frame.
+class _StallProbe {
+  static const _frameBudgetMs = 16;
+
+  final _stopwatch = Stopwatch()..start();
+  late final Timer _timer;
+  double _lastTick = 0;
+
+  /// The sum of the gaps longer than a frame, in ms.
+  double blocked = 0;
+
+  /// The longest gap, in ms.
+  double longest = 0;
+
+  _StallProbe() {
+    _timer = Timer.periodic(_probeTick, (_) {
+      final now = _stopwatch.elapsedMicroseconds / 1000;
+      final gap = now - _lastTick;
+      _lastTick = now;
+      if (gap > _frameBudgetMs) blocked += gap;
+      if (gap > longest) longest = gap;
+    });
+  }
+
+  void stop() => _timer.cancel();
+}
+
+void _printMedians(String title, List<Map<String, double>> samples) {
+  debugPrint('\n$title');
+  for (final phase in samples.first.keys) {
+    final values = samples.map((s) => s[phase]!).toList()..sort();
+    debugPrint(
+      '  ${phase.padRight(28)} ${_fmt(values[values.length ~/ 2]).padLeft(7)}'
+      '  (${_fmt(values.first)}-${_fmt(values.last)})',
+    );
+  }
+}
+
+/// Completes once the stats, which load after the gate, are in and
+/// [repository] has gone [_quietPeriod] without a notification.
 Future<void> _settled(AppRepository repository) async {
+  while (repository.componentStats.isEmpty || repository.bikeStats.isEmpty || repository.bikeActivityRates.isEmpty) {
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
   final stopwatch = Stopwatch()..start();
   void onNotify() => stopwatch.reset();
   repository.addListener(onNotify);

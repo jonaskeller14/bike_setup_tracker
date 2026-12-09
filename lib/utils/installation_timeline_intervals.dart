@@ -1,3 +1,5 @@
+import 'package:collection/collection.dart';
+
 import '../models/component/component.dart';
 import '../models/component/component_ancestor.dart';
 import '../models/component/installation.dart';
@@ -24,6 +26,21 @@ class TimelineInterval {
   });
 
   bool get isNested => parentComponentId != null;
+
+  bool contains(DateTime at) => !at.isBefore(startUTC) && (endUTC == null || at.isBefore(endUTC!));
+}
+
+/// The local time of the newest install, move or removal in [intervals]; null
+/// when nothing changed since the initial setup.
+DateTime? lastIntervalChangeLocal(Map<String, List<TimelineInterval>> intervals) {
+  ({DateTime utc, DateTime local})? last;
+  for (final interval in intervals.values.flattened) {
+    for (final (utc, local) in [(interval.startUTC, interval.startLocal), (interval.endUTC, interval.endLocal)]) {
+      if (utc == null || utc.millisecondsSinceEpoch == 0) continue;
+      if (last == null || utc.isAfter(last.utc)) last = (utc: utc, local: local!);
+    }
+  }
+  return last?.local;
 }
 
 /// Every component's effective intervals on [bikeId], split whenever the

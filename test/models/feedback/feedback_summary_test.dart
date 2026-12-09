@@ -3,10 +3,7 @@ import 'package:bike_setup_tracker/l10n/l10n.dart';
 import 'package:bike_setup_tracker/models/app_settings.dart';
 import 'package:bike_setup_tracker/models/bike.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_observation.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_summary.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/selected_data.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -31,7 +28,6 @@ Setup _setup(String id, DateTime local, {String bike = 'b1', bool isDeleted = fa
 );
 
 RideFeedback _feedback({
-  Set<FeedbackObservation> observations = const {},
   Set<FeedbackComparison> comparisons = const {},
   DateTime? local,
 }) {
@@ -41,13 +37,12 @@ RideFeedback _feedback({
     setupId: 's2',
     dateTimeUTC: at.toUtc(),
     dateTimeLocal: at,
-    observations: observations,
     comparisons: comparisons,
   );
 }
 
 FeedbackComparison _overall(String reference, int outcome) =>
-    FeedbackComparison(referenceSetupId: reference, aspect: const OverallAspect(), outcome: outcome);
+    FeedbackComparison(referenceSetupId: reference, outcome: outcome);
 
 void main() {
   setUpAll(() => initializeDateFormatting('en'));
@@ -73,71 +68,19 @@ void main() {
       expect(_feedback(comparisons: {_overall('gone', -2)}).verdict(setups, englishL10n), 'Worse than a deleted setup');
     });
 
-    test('ignores aspect rows and out-of-range outcomes', () {
-      final feedback = _feedback(
-        comparisons: {
-          _overall('s1', 5),
-          const FeedbackComparison(
-            referenceSetupId: 's1',
-            aspect: EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
-            outcome: 1,
-          ),
-        },
-      );
-      expect(feedback.verdict(setups, englishL10n), isNull);
+    test('ignores out-of-range outcomes', () {
+      expect(_feedback(comparisons: {_overall('s1', 5)}).verdict(setups, englishL10n), isNull);
     });
   });
 
   group('verdicts', () {
-    test('lists every overall comparison, the most recent reference first', () {
+    test('lists every comparison, the most recent reference first', () {
       final feedback = _feedback(comparisons: {_overall('s1', 2), _overall('gone', 0), _overall('s2', -1)});
       expect(feedback.verdicts(setups, englishL10n), ['Slightly worse than S2', 'Better than S1', 'Same as a deleted setup']);
     });
 
-    test('ignores aspect rows and out-of-range outcomes', () {
-      final feedback = _feedback(
-        comparisons: {
-          _overall('s1', 5),
-          const FeedbackComparison(
-            referenceSetupId: 's2',
-            aspect: EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
-            outcome: 1,
-          ),
-        },
-      );
-      expect(feedback.verdicts(setups, englishL10n), isEmpty);
-    });
-  });
-
-  group('issuesSummary', () {
-    test('orders front before rear, in vocabulary order', () {
-      final feedback = _feedback(
-        observations: {
-          const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.grip)),
-          const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.bottoming)),
-          const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort)),
-        },
-      );
-      expect(feedback.issuesSummaryText(englishL10n), 'Front: Harsh · Front: Bottoms out · Rear: Low grip');
-    });
-
-    test('reads in German', () {
-      final feedback = _feedback(
-        observations: {
-          const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.grip)),
-          const FeedbackObservation.flag(IssueKey(FeedbackEnd.front, FeedbackAttribute.comfort)),
-        },
-      );
-      expect(feedback.issuesSummaryText(germanL10n), 'Vorne: Hart · Hinten: Wenig Grip');
-      expect(
-        _feedback(observations: {const FeedbackObservation.flag(NoIssueKey())}).issuesSummaryText(germanL10n),
-        'Keine Probleme',
-      );
-    });
-
-    test('is "No issues" for nothing stood out, and null without answers', () {
-      expect(_feedback(observations: {const FeedbackObservation.flag(NoIssueKey())}).issuesSummaryText(englishL10n), 'No issues');
-      expect(_feedback().issuesSummaryText(englishL10n), isNull);
+    test('ignores out-of-range outcomes', () {
+      expect(_feedback(comparisons: {_overall('s1', 5)}).verdicts(setups, englishL10n), isEmpty);
     });
   });
 
@@ -162,10 +105,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final settings = AppSettings();
     addTearDown(settings.dispose);
-    final feedback = _feedback(
-      comparisons: {_overall('s1', 2)},
-      observations: {const FeedbackObservation.flag(IssueKey(FeedbackEnd.rear, FeedbackAttribute.calm))},
-    );
+    final feedback = _feedback(comparisons: {_overall('s1', 2)});
     final data = SelectedData(
       bikes: {'b1': Bike(id: 'b1', name: 'Hightower', person: null)},
       setups: setups,
@@ -177,6 +117,6 @@ void main() {
     settings.enableRating = true;
     final csv = SpreadsheetExport.toCsv(data, settings, englishL10n);
     expect(csv, contains('"Feedback"'));
-    expect(csv, contains('"Hightower","S2","S1","Better","Rear: Unsettled",""'));
+    expect(csv, contains('"Hightower","S2","S1","Better",""'));
   });
 }

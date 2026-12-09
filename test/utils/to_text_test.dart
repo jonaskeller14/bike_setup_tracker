@@ -5,7 +5,6 @@ import 'package:bike_setup_tracker/models/component/component.dart';
 import 'package:bike_setup_tracker/models/component_stats.dart';
 import 'package:bike_setup_tracker/models/context/context_weather.dart';
 import 'package:bike_setup_tracker/models/feedback/feedback_comparison.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
 import 'package:bike_setup_tracker/models/feedback/ride_feedback.dart';
 import 'package:bike_setup_tracker/models/selected_data.dart';
 import 'package:bike_setup_tracker/models/setup.dart';
@@ -77,7 +76,7 @@ void main() {
     dateTimeUTC: DateTime.utc(2026, 5, 3, 12),
     dateTimeLocal: DateTime(2026, 5, 3, 12),
     comparisons: {
-      const FeedbackComparison(referenceSetupId: 's0', aspect: OverallAspect(), outcome: 2),
+      const FeedbackComparison(referenceSetupId: 's0', outcome: 2),
     },
   );
 

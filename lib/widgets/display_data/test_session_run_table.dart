@@ -19,8 +19,8 @@ import '../../services/bike_adjustment_column_service.dart';
 import '../../services/test_session_service.dart';
 import '../../utils/table_column.dart';
 import '../../utils/table_column_comparator.dart';
+import '../current_setup_highlight.dart';
 import '../empty_state_placeholder.dart';
-import '../initial_changed_value_legend.dart';
 import '../sheets/column_filter.dart';
 import 'setup_table_cells.dart';
 
@@ -133,7 +133,6 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
     };
 
     String labelOf(SelectableColumn column) => switch (column) {
-      RunFeedbackColumn(field: RunFeedbackField.issues) => l10n.testSessionRunTableIssues,
       RunFeedbackColumn(field: RunFeedbackField.evaluation) => l10n.testSessionRunTableEvaluation,
       RunFeedbackColumn(field: RunFeedbackField.notes) => l10n.testSessionRunTableNotes,
       SetupTableColumn(column: final setupColumn) => setupColumn.label(l10n),
@@ -203,9 +202,8 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
       }
     }
 
-    final showLegend = activeColumns.any((column) => column is BikeAdjustmentColumn || column is PersonAttributeColumn);
-    final hasDanglingValues = activeColumns.whereType<TableColumn>().any(
-      (column) => runs.any((run) => valueFor(run, column) != null && isDangling(run, column)),
+    final currentRowColor = WidgetStatePropertyAll(
+      Theme.of(context).colorScheme.primary.withValues(alpha: CurrentSetupHighlight.fillAlpha),
     );
 
     return Column(
@@ -245,7 +243,7 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
             title: l10n.tableNoColumnsTitle,
             subtitle: l10n.tableNoColumnsSubtitle,
           )
-        else ...[
+        else
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -275,13 +273,12 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
                 for (final run in runs)
                   DataRow(
                     key: ValueKey(run.id),
+                    color: appRepository.setupHistory.isCurrent(run.id) ? currentRowColor : null,
                     cells: [for (final column in activeColumns) cellFor(run, column)],
                   ),
               ],
             ),
           ),
-          if (showLegend) InitialChangedValueLegend(showDangling: hasDanglingValues),
-        ],
       ],
     );
   }
@@ -291,16 +288,13 @@ class _TestSessionRunTableState extends State<TestSessionRunTable> {
 List<RideFeedback> _feedbacksOf(Setup run, AppRepository appRepository) =>
     appRepository.feedbacksForSetup(run.id).reversed.toList();
 
-/// Each feedback's issues or notes on a line of their own, or each comparison's
-/// verdict.
+/// Each feedback's notes on a line of their own, or each comparison's verdict.
 String _feedbackText(
   RunFeedbackField field,
   List<RideFeedback> feedbacks,
   AppRepository appRepository,
   AppLocalizations l10n,
 ) => switch (field) {
-  RunFeedbackField.issues =>
-    feedbacks.map((feedback) => feedback.issuesSummaryText(l10n, separator: ', ')).nonNulls.join('\n'),
   RunFeedbackField.evaluation =>
     feedbacks.expand((feedback) => feedback.verdicts(appRepository.setups, l10n)).join('\n'),
   RunFeedbackField.notes => _notesText(feedbacks),
@@ -320,19 +314,13 @@ DataCell _feedbackCell(String text) => DataCell(
 );
 
 /// Ascending puts the best run first and the runs without an answer last, like
-/// the rank column: the fewest issues, the best mean verdict. Notes have no
-/// best, so they sort alphabetically.
+/// the rank column: the best mean verdict. Notes have no best, so they sort
+/// alphabetically.
 Comparator<Setup> _feedbackComparator(RunFeedbackField field, AppRepository appRepository) {
   Comparator<Setup> byScore(double Function(List<RideFeedback> feedbacks) score) =>
       (a, b) => score(_feedbacksOf(a, appRepository)).compareTo(score(_feedbacksOf(b, appRepository)));
 
   return switch (field) {
-    RunFeedbackField.issues => byScore((feedbacks) {
-      final answered = feedbacks.where((feedback) => feedback.nothingStoodOut || feedback.orderedIssues.isNotEmpty);
-      return answered.isEmpty
-          ? double.infinity
-          : answered.map((feedback) => feedback.orderedIssues.length).sum.toDouble();
-    }),
     RunFeedbackField.evaluation => byScore((feedbacks) {
       final outcomes = [
         for (final feedback in feedbacks)

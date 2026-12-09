@@ -1,9 +1,8 @@
 import 'package:bike_setup_tracker/l10n/entity_names.dart';
 import 'package:bike_setup_tracker/l10n/l10n.dart';
 import 'package:bike_setup_tracker/models/adjustment/adjustment.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_key.dart';
-import 'package:bike_setup_tracker/models/feedback/feedback_vocabulary.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session.dart';
+import 'package:bike_setup_tracker/models/feedback/test_session_lock_event.dart';
 import 'package:bike_setup_tracker/models/feedback/test_session_method.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -21,11 +20,20 @@ void main() {
     name: 'Fork rebound',
     method: const PatternSearch(),
     adjustmentIds: const ['lsr', 'pressure'],
-    goal: const [
-      EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
-      EndAspect(FeedbackEnd.front, FeedbackAttribute.grip),
+    lockEvents: [
+      TestSessionLockEvent(
+        adjustmentId: 'lsr',
+        value: const StepValue(8),
+        atUTC: DateTime.utc(2026, 10, 1, 10),
+        atLocal: DateTime(2026, 10, 1, 12),
+      ),
+      TestSessionLockEvent(
+        adjustmentId: 'pressure',
+        value: null,
+        atUTC: DateTime.utc(2026, 10, 1, 11),
+        atLocal: DateTime(2026, 10, 1, 13),
+      ),
     ],
-    locks: const {'lsr': StepValue(8)},
     startedAtUTC: DateTime.utc(2026, 10, 1, 9),
     startedAtLocal: DateTime(2026, 10, 1, 11),
     endedAtUTC: DateTime.utc(2026, 10, 1, 12),
@@ -41,11 +49,45 @@ void main() {
     test('roundtrips all fields', () {
       final session = build();
       final json = session.toJson();
-      expect(json['version'], 1);
-      expect(json['goal'], ['front.calm', 'front.grip']);
+      expect(json['version'], 2);
       final restored = TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes);
       expect(restored, session);
       expect(restored.hashCode, session.hashCode);
+    });
+
+    test('the locks are what the lock events leave: a release drops its lock', () {
+      final session = build();
+      expect(session.locks, {'lsr': const StepValue(8)});
+      final released = session.copyWith(
+        lockEvents: [
+          ...session.lockEvents,
+          TestSessionLockEvent(
+            adjustmentId: 'lsr',
+            value: null,
+            atUTC: DateTime.utc(2026, 10, 1, 11, 30),
+            atLocal: DateTime(2026, 10, 1, 13, 30),
+          ),
+        ],
+      );
+      expect(released.locks, isEmpty);
+    });
+
+    test('reads the locks of version 1 as held from the start', () {
+      final json = build().toJson()
+        ..['version'] = 1
+        ..remove('lockEvents')
+        ..['locks'] = {'lsr': 8};
+
+      final session = TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes);
+
+      expect(session.lockEvents, [
+        TestSessionLockEvent(
+          adjustmentId: 'lsr',
+          value: const StepValue(8),
+          atUTC: DateTime.utc(2026, 10, 1, 9),
+          atLocal: DateTime(2026, 10, 1, 11),
+        ),
+      ]);
     });
 
     test('defaults when optional fields are missing', () {
@@ -61,7 +103,6 @@ void main() {
       expect(session.method, isNull);
       expect(session.endedAtUTC, isNull);
       expect(session.endedAtLocal, isNull);
-      expect(session.goal, isEmpty);
       expect(session.locks, isEmpty);
       expect(session.proposals, isEmpty);
       expect(session.isRunning, isTrue);
@@ -107,13 +148,9 @@ void main() {
       expect(TestSession.fromJson(json: restored.toJson(), adjustmentTypes: adjustmentTypes), build());
     });
 
-    test('keeps unknown goal aspects', () {
-      final json = build().toJson()..['goal'] = ['front.calm', 'front.speed'];
-      final restored = TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes);
-      expect(restored.goal, [
-        const EndAspect(FeedbackEnd.front, FeedbackAttribute.calm),
-        const UnknownAspect('front.speed'),
-      ]);
+    test('ignores a stored goal', () {
+      final json = build().toJson()..['goal'] = ['front.calm'];
+      expect(TestSession.fromJson(json: json, adjustmentTypes: adjustmentTypes), build());
     });
 
     test('rejects an unknown method or version', () {
@@ -125,7 +162,7 @@ void main() {
         throwsException,
       );
       expect(
-        () => TestSession.fromJson(json: build().toJson()..['version'] = 2, adjustmentTypes: adjustmentTypes),
+        () => TestSession.fromJson(json: build().toJson()..['version'] = 3, adjustmentTypes: adjustmentTypes),
         throwsException,
       );
     });
@@ -164,7 +201,6 @@ void main() {
       final cleared = build().copyWith(name: null, notes: null);
       expect(cleared.name, isNull);
       expect(cleared.notes, isNull);
-      expect(cleared.goal, build().goal);
     });
   });
 }

@@ -39,6 +39,7 @@ class TestSessionProgress extends StatefulWidget {
       count > 0 && (width - gap * (count - 1)) / count >= minSegmentWidth;
 
   static String label(SessionProgress progress, AppLocalizations l10n) {
+    if (progress.settled && !progress.pending) return l10n.testSessionProgressSettled;
     if (progress.isDone) return l10n.testSessionProgressDone;
     if (progress.confirming) return l10n.testSessionProgressConfirm;
     final left = progress.left;

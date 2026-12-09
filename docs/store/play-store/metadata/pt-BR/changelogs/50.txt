@@ -1,0 +1,5 @@
+• Páginas de bike e componente redesenhadas: visão geral clara e página de Análise com um gráfico por vez e seleções rápidas como “Últimos 3” ou “Todos”
+• Veja o que uma importação muda neste dispositivo antes de confirmar
+• Ao exportar ou importar, tudo o que cada item precisa é incluído, e o que falta é sinalizado
+• Filtre seus setups por clima e condição da trilha (Filtros avançados)
+• Inicialização mais rápida, correções e ajustes visuais

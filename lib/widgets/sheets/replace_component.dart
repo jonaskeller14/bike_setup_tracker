@@ -196,11 +196,9 @@ class _ReplaceComponentSheetState extends State<_ReplaceComponentSheet> {
                   spacing: 2,
                   children: [
                     Icon(Icons.route, size: 11, color: cs.onSurfaceVariant),
-                    Flexible(
-                      child: Text(
-                        '${NumberFormat.decimalPattern(context.l10n.localeName).format(AppSettings.convertDistanceFromMeters(stats.distance, appSettings.distanceUnit)!.round())} ${appSettings.distanceUnit}',
-                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-                      ),
+                    Text(
+                      '${NumberFormat.decimalPattern(context.l10n.localeName).format(AppSettings.convertDistanceFromMeters(stats.distance, appSettings.distanceUnit)!.round())} ${appSettings.distanceUnit}',
+                      style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -208,11 +206,9 @@ class _ReplaceComponentSheetState extends State<_ReplaceComponentSheet> {
                   spacing: 2,
                   children: [
                     Icon(Icons.timer_outlined, size: 11, color: cs.onSurfaceVariant),
-                    Flexible(
-                      child: Text(
-                        '${stats.movingTime.inHours}h ${stats.movingTime.inMinutes.remainder(60)}m',
-                        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-                      ),
+                    Text(
+                      '${stats.movingTime.inHours}h ${stats.movingTime.inMinutes.remainder(60)}m',
+                      style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                     ),
                   ],
                 ),

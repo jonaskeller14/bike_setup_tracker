@@ -200,7 +200,7 @@ void _appendFeedbackText(
   final context = [?setup?.label(l10n), ?data.bikes[feedback.bike]?.name].join(', ');
 
   buffer.writeln("💬 $dateString $timeString${context.isEmpty ? '' : ' ($context)'}");
-  for (final line in [?feedback.verdict(data.setups, l10n), ?feedback.issuesSummaryText(l10n), ?feedback.notes]) {
+  for (final line in [?feedback.verdict(data.setups, l10n), ?feedback.notes]) {
     if (line.isNotEmpty) buffer.writeln(line);
   }
 }

@@ -8,12 +8,15 @@ import '../models/adjustment/adjustment.dart';
 import '../models/component/component.dart';
 import '../models/feedback/ride_feedback.dart';
 import '../models/feedback/test_session.dart';
+import '../models/feedback/test_session_lock_event.dart';
 import '../models/feedback/test_session_method.dart';
 import '../models/person.dart';
 import '../models/setup.dart';
 import '../models/timeline_entry.dart';
 import 'bike_adjustment_column_service.dart';
 import 'setup_carry_over.dart';
+import 'test_session/strategy_knob.dart';
+import 'test_session/test_session_strategy.dart';
 
 /// An adjustment a test session can tune, with the component or rider it
 /// belongs to.
@@ -34,6 +37,9 @@ class TestSessionKnob {
   });
 }
 
+/// Why a session with a method can't start on a bike yet, or [ready].
+enum TestSessionReadiness { ready, noTunableAdjustment, noSetup, tooFewSetups }
+
 /// Pure rules of test sessions: which adjustments are knobs, what a run copies
 /// from the run before it, and what the method picker tells the rider.
 class TestSessionService {
@@ -49,6 +55,36 @@ class TestSessionService {
   /// A text has no direction to move in, so it can't be tuned.
   static bool isTunable(Adjustment adjustment) =>
       adjustment is! TextAdjustment && adjustment is! DurationAdjustment;
+
+  /// Whether a session with [method] can test [adjustment]: Fine-tune and
+  /// Explore only take the knobs their strategy can move (see
+  /// [StrategyKnob.of]), a free session any tunable one.
+  static bool canTest(Adjustment adjustment, TestSessionMethod? method) => switch (method) {
+    PatternSearch() || OrthogonalArray() => StrategyKnob.of(adjustment) != null,
+    _ => isTunable(adjustment),
+  };
+
+  /// Whether a session with [method] can start on a bike whose [knobs] are
+  /// these, whose run 1 would copy [currentSetup], and whose [setups] outside
+  /// any session are the candidates to compare. The rider's attributes can't
+  /// be tuned between runs, so they don't count.
+  static TestSessionReadiness readiness(
+    TestSessionMethod? method, {
+    required Iterable<TestSessionKnob> knobs,
+    required Setup? currentSetup,
+    required Iterable<Setup> setups,
+  }) {
+    if (method is Tournament) {
+      final all = setups.toList();
+      final differing = all.length >= minCompareSetups &&
+          all.any((setup) => TestSessionHistory.differingIds(setup, all.first).isNotEmpty);
+      return differing ? TestSessionReadiness.ready : TestSessionReadiness.tooFewSetups;
+    }
+    if (!knobs.any((knob) => !knob.isRider && canTest(knob.adjustment, method))) {
+      return TestSessionReadiness.noTunableAdjustment;
+    }
+    return currentSetup == null ? TestSessionReadiness.noSetup : TestSessionReadiness.ready;
+  }
 
   /// The tunable adjustments of the bike's components and its rider.
   static List<TestSessionKnob> knobsFor({required Iterable<Component> bikeComponents, Person? rider}) {
@@ -132,6 +168,84 @@ class TestSessionService {
     if (!session.isRunning) return const {};
     return session.adjustmentIds.toSet().difference(session.locks.keys.toSet());
   }
+
+  /// The span a run of [session] must stay strictly inside, so it never
+  /// changes places with another of its [runs] or a lock event: the run
+  /// [runId] between its neighbours, a new run ([runId] null) after them all.
+  /// The session's start and end bound it too.
+  static ({DateTime after, DateTime? before}) runWindow(
+    TestSession session, {
+    required Iterable<Setup> runs,
+    String? runId,
+  }) {
+    final at = runs.where((run) => run.id == runId).firstOrNull?.datetime;
+    // The first run may sit right at the start and the last right at the end.
+    var after = session.startedAtUTC.subtract(const Duration(microseconds: 1));
+    DateTime? before = session.endedAtUTC?.add(const Duration(microseconds: 1));
+    final marks = [
+      for (final run in runs)
+        if (run.id != runId) run.datetime,
+      for (final event in session.lockEvents) event.atUTC,
+    ];
+    for (final mark in marks) {
+      if (at == null || mark.isBefore(at)) {
+        if (mark.isAfter(after)) after = mark;
+      } else if (mark.isAfter(at) && (before == null || mark.isBefore(before))) {
+        before = mark;
+      }
+    }
+    return (after: after, before: before);
+  }
+
+  /// [session]'s lock events once [adjustmentId] is locked at [value], or
+  /// released when it is null, at [now]. Only a decision that holds over a run
+  /// is kept: an event for the knob after [lastRunUtc] is replaced, and none
+  /// is added when the knob ends up as it was at that run.
+  static List<TestSessionLockEvent> lockEventsWith(
+    TestSession session, {
+    required String adjustmentId,
+    required AdjustmentValue? value,
+    required DateTime? lastRunUtc,
+    required DateTime now,
+  }) {
+    final since = lastRunUtc ?? session.startedAtUTC;
+    final kept = [
+      for (final event in session.lockEvents)
+        if (event.adjustmentId != adjustmentId || !event.atUTC.isAfter(since)) event,
+    ];
+    if (TestSessionLockEvent.locksAfter(kept)[adjustmentId] == value) return kept;
+    return [...kept, TestSessionLockEvent(adjustmentId: adjustmentId, value: value, atUTC: now.toUtc(), atLocal: now)];
+  }
+
+  /// The locks that held while [run] of [session] was ridden.
+  static Map<String, AdjustmentValue> locksDuring(TestSession session, Setup run) =>
+      TestSessionLockEvent.locksAfter(session.lockEvents.where((event) => event.atUTC.isBefore(run.datetime)));
+
+  /// The locks taken after [edited], the latest run of a running [session],
+  /// that hold a value [edited] now corrects: adjustment id → the corrected
+  /// value. A lock holds what was ridden, so it may follow the correction.
+  static Map<String, AdjustmentValue> locksToCorrect(
+    TestSession session, {
+    required Iterable<Setup> runs,
+    required Setup edited,
+  }) {
+    if (!session.isRunning || runs.lastOrNull?.id != edited.id) return const {};
+    final during = locksDuring(session, edited);
+    return {
+      for (final MapEntry(key: id, value: lock) in session.locks.entries)
+        if (during[id] != lock)
+          if (edited.bikeAdjustmentValues[id] ?? edited.personAdjustmentValues[id] case final value? when value != lock)
+            id: value,
+    };
+  }
+
+  /// Whether the rider locked every adjustment of a running [session], so
+  /// nothing is left to tune. A Compare session has nothing to lock.
+  static bool isSettled(TestSession session) =>
+      session.isRunning &&
+      session.method is! Tournament &&
+      session.adjustmentIds.isNotEmpty &&
+      session.adjustmentIds.every(session.locks.containsKey);
 
   /// Whether an ended [session] may run again: only while it is still the latest
   /// thing on its bike, so no change slips in between its runs. Setups count from
